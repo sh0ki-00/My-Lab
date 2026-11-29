@@ -27,7 +27,6 @@
 長さは ms のほか、秒（2.5 秒、0.9s）も ms に直して読む。
 寸法（px）と時間（ms、秒）は、フィボナッチの数列の値だけを使う（依頼者の決め、2026-11-27。systems.md の 7 節）。計画書と演出計画書と
 トークンで、数列の外の値は [数列] で落とす。既存に合わせる型の既存の値、見せ場の合計の長さ、時刻の列は見ない。
-数列の前の版の完成例（LEGACY の名前で、examples と evals/fixtures に置いたもの）は、次の PR で直すまで数列で見ない。
 """
 import pathlib
 import re
@@ -55,23 +54,9 @@ SCENE_MIN, SCENE_MAX, REPEAT_MAX = 600, 1400, 600
 # フィボナッチの数列（依頼者の決め、2026-11-27）。寸法（px）と時間（ms、秒）は、この値だけを使う
 FIB = (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181)
 FIB_SET = set(FIB)
-# 数列の前の版の完成例と試験の材料。見本アプリと実測につながるので、次の PR で直すまで数列で見ない（承認記録 A-24）。
-# 名前と置き場の両方で見るので、ほかの置き場に同じ名前のファイルを置いても外れない
-LEGACY = {"design-plan-order-list.md", "design-plan-dive-log.md", "motion-plan-dive-log.md", "tokens-order-list.css",
-          "design-review-order-list.md", "design-review-dive-log.md", "design-plan-pane-memo.md",
-          "tokens-dive-log.css", "tokens-drift.css", "current-type-600ms.md"}
 FIB_UNIT = re.compile(r"(?<![\w.#-])-?(\d+(?:\.\d+)?)(px|ms|s)\b")
 FIB_SEC = re.compile(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*秒")
 FIB_PX = re.compile(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*px")
-
-
-def is_legacy(path):
-    """数列の前の版の完成例と試験の材料か。名前と置き場（examples か evals/fixtures）の両方で見る。"""
-    try:
-        q = pathlib.Path(path).resolve()
-    except OSError:
-        return False
-    return q.name in LEGACY and q.parent in (SKILL / "examples", SKILL / "evals" / "fixtures")
 
 
 def fib_hint(v):
@@ -426,7 +411,7 @@ def check_plan(name, lines, ts, r):
     if immersive:
         check_immersive_plan(lines, ts, r)
     # 数列。既存に合わせる型は既存の値を使うので見ない（足す値は fib-check が見る）
-    if stype and not existing and not is_legacy(name):
+    if stype and not existing:
         check_plan_fib(ts, r)
     # キーボード
     ts_key = section_tables(ts, "キーボード")
@@ -813,15 +798,14 @@ def check_motion_plan(name, lines, ts, r):
         if not silent and (MUTE_NEG.search(vs) or not named):
             r.fail(nos, "音", "音を鳴らすのに消音の操作が無いか、打ち消している。消音の操作の名前を書き、常に画面に置く（WCAG 2.2 の 1.4.2）")
     # 数列。時刻の列と合計の長さは足し算で決まるので見ない
-    if not is_legacy(name):
-        for b in beats:
-            for val, fix in fib_text_problems(b["length"] + " " + b["change"]):
-                r.fail(b["no"], "数列", f"{val} は数列の外。{fix}（拍の長さと動く量はフィボナッチの数列だけ。systems.md の 7 節）")
-        for tt_ in section_tables(ts, "トークン")[:1]:
-            kv_ = col(tt_, "値")
-            for no, cells in tt_["rows"]:
-                for val, fix in fib_text_problems(cell(cells, 1 if kv_ is None else kv_)):
-                    r.fail(no, "数列", f"トークンの {val} は数列の外。{fix}")
+    for b in beats:
+        for val, fix in fib_text_problems(b["length"] + " " + b["change"]):
+            r.fail(b["no"], "数列", f"{val} は数列の外。{fix}（拍の長さと動く量はフィボナッチの数列だけ。systems.md の 7 節）")
+    for tt_ in section_tables(ts, "トークン")[:1]:
+        kv_ = col(tt_, "値")
+        for no, cells in tt_["rows"]:
+            for val, fix in fib_text_problems(cell(cells, 1 if kv_ is None else kv_)):
+                r.fail(no, "数列", f"トークンの {val} は数列の外。{fix}")
     # トークンの外の長さ
     tk = section_tables(ts, "トークン")
     if not tk:
@@ -1320,9 +1304,6 @@ def check_fib(tokens_path, plan_path, r):
                         r.fail(no, "数列", f"{plan_path} の足す値 {val} は数列の外。{fix}（既存の値は残し、足す値だけを数列から選ぶ）")
             print(f"数列: 既存に合わせる型。既存の値は見ず、足す値 {seen} 個を見た")
             return
-    if is_legacy(tokens_path):
-        r.warn(0, "数列", "数列の前の版の完成例（承認記録 A-24）。値は見本アプリと実測につながるので、次の PR で直すまで数列で見ない")
-        return
     text = blank_comments(pathlib.Path(tokens_path).read_text(encoding="utf-8"))
     seen = 0
     for no, line in enumerate(text.split("\n"), 1):
@@ -1586,30 +1567,25 @@ def selftest(kind):
         checks.append(("[雛形の穴]" in out, "雛形（穴埋めのまま）が通った"))
         rc, out = quiet("plan", [str(EX_DIVE)])
         checks.append((rc == 0, f"没入の型の完成例が落ちた: {out[-300:]}"))
-        checks.append(("[数列]" not in out, f"数列の前の版の完成例を数列で見た: {out[-300:]}"))
-        with tempfile.TemporaryDirectory() as tmp:
-            cp = pathlib.Path(tmp) / EX_DIVE.name
-            cp.write_text(EX_DIVE.read_text(encoding="utf-8"), encoding="utf-8")
-            rc, out = quiet("plan", [str(cp)])
-            checks.append((rc == 1 and "[数列]" in out, f"置き場の外に写した数列の前の版が、数列で落ちない: {out[-300:]}"))
-        rc, out = quiet("plan", [str(FIX / "current-type-600ms.md")])
-        checks.append((rc == 1 and "600ms は 300ms 超" in out and len(fail_lines(out)) == 1,
-                       f"今の型の 600ms が、それだけで落ちない: {out[-300:]}"))
+        checks.append(("[数列]" not in out, f"没入の型の完成例が数列で落ちた: {out[-300:]}"))
+        rc, out = quiet("plan", [str(FIX / "current-type-610ms.md")])
+        checks.append((rc == 1 and "610ms は 300ms 超" in out and len(fail_lines(out)) == 1,
+                       f"今の型の 610ms が、それだけで落ちない: {out[-300:]}"))
         checks += variants("plan", EX_DIVE.read_text(encoding="utf-8"), [
-            ("今の型にすると見せ場の 1,400ms が落ちる", r"^(\| 画面の型 \| )没入の型", r"\1今の型", "1,400ms は 300ms 超"),
+            ("今の型にすると見せ場の 987ms が落ちる", r"^(\| 画面の型 \| )没入の型", r"\1今の型", "987ms は 300ms 超"),
             ("既存に合わせる型でも 300ms の線のまま", r"^(\| 画面の型 \| )没入の型", r"\1既存に合わせる型", "300ms 超"),
             ("画面の型の行が無いと落ちる", r"^\| 画面の型 \|.*\n", "", "[画面の型]"),
             ("3 つ以外の型は落ちる", r"^(\| 画面の型 \| )没入の型", r"\1ゲームの型", "[画面の型]"),
-            ("没入の型でも移動の 600ms は落ちる", r"^(\| 移動 \|.*?)400ms", r"\g<1>600ms", "移動は 500ms まで"),
-            ("見せ場の 2 回目が 600ms を超えると落ちる", r"^(\| 見せ場 \|.*?)2 回目から 600ms", r"\g<1>2 回目から 800ms", "2 回目以降が 800ms"),
-            ("環境の周期が 4 秒未満だと落ちる", r"^(\| 環境 \|.*?)周期 4\.2 秒", r"\g<1>周期 2 秒", "4 秒未満"),
+            ("没入の型でも移動の 600ms は落ちる", r"^(\| 移動 \|[^|]*\| )377ms", r"\g<1>600ms", "移動は 500ms まで"),
+            ("見せ場の 2 回目が 600ms を超えると落ちる", r"^(\| 見せ場 \|.*?)2 回目から 377ms", r"\g<1>2 回目から 800ms", "2 回目以降が 800ms"),
+            ("環境の周期が 4 秒未満だと落ちる", r"^(\| 環境 \|.*?)周期 5 秒", r"\g<1>周期 2 秒", "4 秒未満"),
             ("世界観の設定が 10 行に足りないと落ちる", r"^\| 取らない方向 \|.*\n", "", "[世界観の設定]"),
             ("方向が 2 案だと落ちる", r"^\| C \|.*\n", "", "[方向の 3 案]"),
             ("動きの語彙が技法の名前だけだと落ちる", r"^(\| 動きの語彙 \| ).*\|$", r"\1フェード、スライド、ズーム |", "技法の名前だけ"),
             # 秒で書いても ms に直して枠で見る
-            ("見せ場を秒で書いても枠で落ちる", r"^(\| 見せ場 \|.*?)初回 1,400ms", r"\g<1>初回 4 秒", "見せ場は 1,400ms まで"),
-            ("移動を秒で書いても枠で落ちる", r"^(\| 移動 \|.*?)400ms", r"\g<1>2.5 秒", "移動は 500ms まで"),
-            ("2 回目を秒で書いても読む", r"^(\| 見せ場 \|.*?)2 回目から 600ms", r"\g<1>2 回目から 0.8 秒", "2 回目以降が 800ms"),
+            ("見せ場を秒で書いても枠で落ちる", r"^(\| 見せ場 \|.*?)初回 987ms", r"\g<1>初回 4 秒", "見せ場は 1,400ms まで"),
+            ("移動を秒で書いても枠で落ちる", r"^(\| 移動 \|[^|]*\| )377ms", r"\g<1>2.5 秒", "移動は 500ms まで"),
+            ("2 回目を秒で書いても読む", r"^(\| 見せ場 \|.*?)2 回目から 377ms", r"\g<1>2 回目から 0.8 秒", "2 回目以降が 800ms"),
             # 環境の動きの止める手段を打ち消すと落ちる
             ("環境を止められないと書くと落ちる", r"^(\| 環境 \|.*\| )隅の「動きを止める」で止める \|$", r"\1止められない |", "環境の動きに止める手段が無い"),
             # 既存に合わせる型は、足す値の表が要る
@@ -1621,18 +1597,18 @@ def selftest(kind):
         ex_text = EX_EXISTING.read_text(encoding="utf-8")
         checks += variants("plan", ex_text, [
             ("既存に無い色を名前つきの表に書くと落ちる", r"^(\| 藍 \| )#2F5C9E", r"\1#2F5C9F", "色 #2F5C9F（藍）は既存の UI に無い"),
-            ("既存に無い時間を動きの表に書くと落ちる", r"^(\| メモ欄のホバーで枠が濃くなる \| )80ms", r"\g<1>90ms", "時間 90ms"),
+            ("既存に無い時間を動きの表に書くと落ちる", r"^(\| メモ欄のホバーで枠が濃くなる \| )89ms", r"\g<1>90ms", "時間 90ms"),
             ("既存に無い書体を書くと落ちる", r"^(\| 本文 \| )BIZ UDPGothic（既存の --font-text）", r"\1Inter", "書体の行「本文」の書体が既存の UI の書体"),
-            ("既存に無い字の大きさを書くと落ちる", r"^(\| 補助 \|.*?)12px", r"\g<1>13px", "大きさ 13px"),
+            ("既存に無い字の大きさを書くと落ちる", r"^(\| 補助 \|.*?)13px", r"\g<1>14px", "大きさ 14px"),
             ("棚卸しの表が無いと落ちる", r"^\| 種類 \| 値 \| 出現数 \| 最初の場所 \|\n(?:\|.*\n)+", "", "棚卸しの表（種類 | 値 | 出現数 | 最初の場所）が無い"),
             ("棚卸しの出どころが無いと落ちる", r"`bash skills/designer/scripts/fidelity-check.sh --inventory samples/app`", "手で数えた表", "棚卸しの出どころ"),
             ("既存の値の節が無いと落ちる", r"(?s)^## 既存の値.*?(?=^## 色)", "", "「## 既存の値」が無い"),
             ("今の型にすると既定との差が要る", r"^(\| 画面の型 \| )既存に合わせる型", r"\1今の型", "「## 既定との差」が無い"),
         ])
         # 足す値の表に理由を書けば、既存に無い値も通る
-        added = re.sub(r"^(\| メモ欄のホバーで枠が濃くなる \| )80ms", r"\g<1>90ms", ex_text, count=1, flags=re.M)
+        added = re.sub(r"^(\| メモ欄のホバーで枠が濃くなる \| )89ms", r"\g<1>90ms", ex_text, count=1, flags=re.M)
         added = added.replace("| なし | － | 既存の値だけで足りる。メモ欄は既存の検索欄と同じ枠・字・焦点の枠で描く |",
-                              "| 90ms | 時間 | 試験のために足した値。既存の 80ms では短すぎると仮に決めた |", 1)
+                              "| 90ms | 時間 | 試験のために足した値。既存の 89ms では短すぎると仮に決めた |", 1)
         with tempfile.TemporaryDirectory() as tmp:
             p3 = pathlib.Path(tmp) / "existing.md"
             p3.write_text(added, encoding="utf-8")
@@ -1640,7 +1616,7 @@ def selftest(kind):
             checks.append((rc == 0, f"足す値の表に理由を書いた 90ms が落ちた: {out[-300:]}"))
         with tempfile.TemporaryDirectory() as tmp:
             p2 = pathlib.Path(tmp) / "plan.md"
-            p2.write_text((FIX / "current-type-600ms.md").read_text(encoding="utf-8").replace("| 伝票を開く | 600ms、", "| 伝票を開く | 1 秒、", 1), encoding="utf-8")
+            p2.write_text((FIX / "current-type-610ms.md").read_text(encoding="utf-8").replace("| 伝票を開く | 610ms、", "| 伝票を開く | 1 秒、", 1), encoding="utf-8")
             rc, out = quiet("plan", [str(p2)])
             checks.append((rc == 1 and "1,000ms は 300ms 超" in out, f"今の型で 1 秒と書いた動きが通った: {out[-300:]}"))
     elif kind == "motion":
@@ -1651,11 +1627,6 @@ def selftest(kind):
         checks += variants("motion", EX_TITLE_MOTION.read_text(encoding="utf-8"), [
             ("拍の長さが数列の外だと落ちる", r"^(\| 377ms \|.*?)233ms", r"\g<1>240ms", "[数列]"),
         ])
-        with tempfile.TemporaryDirectory() as tmp:
-            cp = pathlib.Path(tmp) / EX_MOTION.name
-            cp.write_text(EX_MOTION.read_text(encoding="utf-8"), encoding="utf-8")
-            rc, out = quiet("motion", [str(cp)])
-            checks.append((rc == 1 and "[数列]" in out, f"置き場の外に写した数列の前の版が、数列で落ちない: {out[-300:]}"))
         rc, out = quiet("motion", [str(SKILL / "templates" / "motion-plan.md")])
         checks.append(("[雛形の穴]" in out, "雛形（穴埋めのまま）が通った"))
         rc, out = quiet("motion", [str(FIX / "just-slide.md")])
@@ -1664,13 +1635,13 @@ def selftest(kind):
         checks += variants("motion", EX_MOTION.read_text(encoding="utf-8"), [
             ("点滅が 1 秒に 5 回だと落ちる", r"^(\| 点滅 \| ).*\|$", r"\1白と黒を 1 秒に 5 回切り替える |", "[点滅]"),
             ("点滅の行が無いと落ちる", r"^\| 点滅 \|.*\n", "", "[点滅]"),
-            ("トークンに無い長さは落ちる", r"^(\| 120ms \|.*?)880ms", r"\g<1>900ms", "[トークンの外の長さ]"),
-            ("2 回目以降が 600ms を超えると落ちる", r"^(\| 2 回目以降 \|.*?)600ms", r"\g<1>700ms", "[2 回目以降]"),
+            ("トークンに無い長さは落ちる", r"^(\| 89ms \|.*?)610ms", r"\g<1>900ms", "[トークンの外の長さ]"),
+            ("2 回目以降が 600ms を超えると落ちる", r"^(\| 2 回目以降 \|.*?)377ms", r"\g<1>700ms", "[2 回目以降]"),
             ("消音の無い音は落ちる", r"^(\| 音 \| ).*\|$", r"\1スタートを押すと 2 秒の音を鳴らす |", "[音]"),
             ("止める手段の無い 5 秒超えは落ちる", r"^(\| 5 秒を超える動き \| ).*\|$", r"\1マリンスノーは流れ続ける |", "[5 秒を超える動き]"),
             ("共有要素の行が無いと落ちる", r"^\| 共有要素 \|.*\n", "", "[共有要素が 1 つ]"),
             ("今の型の演出計画書は落ちる", r"^(\| 画面の型 \| )没入の型", r"\1今の型", "[画面の型]"),
-            ("初回が 1,400ms を超えると落ちる", r"^(\| 長さ \| )初回 1,400ms", r"\1初回 1,600ms", "[長さ]"),
+            ("初回が 1,400ms を超えると落ちる", r"^(\| 長さ \| )初回 987ms", r"\1初回 1,600ms", "[長さ]"),
             ("動きを減らす設定の行が無いと落ちる", r"^\| 動きを減らす設定 \|.*\n", "", "[守りが 5 行]"),
             # 守りの値が「なし」だけ・打ち消し・中身の印が無いのは落ちる
             ("動きを減らす設定が「なし」だと落ちる", r"^(\| 動きを減らす設定 \| ).*\|$", r"\1なし |", "「動きを減らす設定」: 「なし」だけ"),
@@ -1687,7 +1658,7 @@ def selftest(kind):
              r"\1| 0ms | 入り | 灯・水・題字 | 右から 24px 滑る | 120ms、標準 | 動いた |\n| 50ms | 見せ場 | 灯・水・題字 | 右から 24px 滑る | 120ms、標準 | 動いた |\n| 100ms | 収まり | 灯・水・題字 | 右から 24px 滑る | 120ms、標準 | 動いた |\n",
              "[レイヤーが 3 つ以上]"),
             # 共有要素は 2 つの段にまたがる
-            ("共有要素が 1 つの段の中だけだと落ちる", r"^\| 200ms \| 見せ場 \| 灯 \|", "| 200ms | 入り | 灯 |", "の中でしか動かない"),
+            ("共有要素が 1 つの段の中だけだと落ちる", r"^\| 144ms \| 見せ場 \| 灯 \|", "| 144ms | 入り | 灯 |", "の中でしか動かない"),
         ])
     elif kind == "ailook":
         rc, out = quiet("ailook", [str(FIX / "ai-slop")])
@@ -1721,19 +1692,19 @@ def selftest(kind):
         rc, out = quiet("fidelity", [str(EX_DIVE), str(dive_tokens), "--motion", str(EX_MOTION)])
         checks.append((rc == 0, f"没入の型の計画とトークンが落ちた: {out[-300:]}"))
         rc, out = quiet("fidelity", [str(EX_PLAN), str(dive_tokens)])
-        checks.append((rc == 1 and "1,400ms は 300ms 超" in out, f"今の型の計画で見せ場のトークンが通った: {out[-200:]}"))
+        checks.append((rc == 1 and "987ms は 300ms 超" in out, f"今の型の計画で見せ場のトークンが通った: {out[-200:]}"))
         with tempfile.TemporaryDirectory() as tmp:
             p = pathlib.Path(tmp) / "tokens.css"
-            p.write_text(dive_tokens.read_text(encoding="utf-8").replace("--dive-water: 880ms", "--dive-water: 900ms"), encoding="utf-8")
+            p.write_text(dive_tokens.read_text(encoding="utf-8").replace("--dive-water: 610ms", "--dive-water: 900ms"), encoding="utf-8")
             rc, out = quiet("fidelity", [str(EX_DIVE), str(p), "--motion", str(EX_MOTION)])
             checks.append((rc == 1 and "--dive-water" in out, f"演出計画書と違うトークンが通った: {out[-200:]}"))
             # 時間のトークンは名前によらず見る: 今の型の計画書に --motion-* と --dive-* の長いトークンを当てる
-            p.write_text(EX_TOKENS.read_text(encoding="utf-8").replace("--duration-3: 180ms;", "--duration-3: 180ms;\n  --motion-sheet: 900ms;\n  --dive-water: 1400ms;\n  --fade-x: 0.9s;", 1), encoding="utf-8")
+            p.write_text(EX_TOKENS.read_text(encoding="utf-8").replace("--duration-233: 233ms;", "--duration-233: 233ms;\n  --motion-sheet: 900ms;\n  --dive-water: 1400ms;\n  --fade-x: 0.9s;", 1), encoding="utf-8")
             rc, out = quiet("fidelity", [str(EX_PLAN), str(p), str(FIX / "clean" / "orders.css")])
             checks.append((rc == 1 and all(x in out for x in ("--motion-sheet: 900ms は 300ms 超", "--dive-water: 1,400ms は 300ms 超", "--fade-x: 900ms は 300ms 超")),
                            f"名前の違う長い時間のトークンが通った: {out[-300:]}"))
             # 没入の型でも、演出計画書にも計画書にも無い長さのトークンは落ちる
-            p.write_text(dive_tokens.read_text(encoding="utf-8").replace("--stagger: 60ms;", "--stagger: 60ms;\n  --dive-glow: 9000ms;", 1), encoding="utf-8")
+            p.write_text(dive_tokens.read_text(encoding="utf-8").replace("--stagger: 55ms;", "--stagger: 55ms;\n  --dive-glow: 9000ms;", 1), encoding="utf-8")
             rc, out = quiet("fidelity", [str(EX_DIVE), str(p), "--motion", str(EX_MOTION)])
             checks.append((rc == 1 and "--dive-glow: 9,000ms" in out, f"計画に無い 9,000ms のトークンが通った: {out[-300:]}"))
             # 既存に合わせる型: 既存の UI の値と突き合わせる
@@ -1781,8 +1752,8 @@ def selftest(kind):
             ("没入の型でフレームの一覧の行が無いと落ちる", r"^\| フレームの一覧 \|.*\n", "", "[フレームの一覧]"),
             ("没入の型で静止の画面の行が無いと落ちる", r"^\| 静止の画面 \|.*\n", "", "静止の画面の行が無い"),
             ("没入の型で飛ばしたときの行が無いと落ちる", r"^\| 飛ばしたとき \|.*\n", "", "飛ばしたときの行が無い"),
-            ("没入の型でフレームの所見に空の欄があると落ちる", r"^(\| 200ms \|.*\| )なし \| なし \|$", r"\1 | なし |", "[フレームの所見] 空の欄"),
-            ("重さ「高」の指摘があるのに条件つき受け入れだと落ちる", r"^判定は差し戻しです。", "判定は条件つき受け入れです。確認は別の監修者が行います。", "高が 1 つ以上なら差し戻し"),
+            ("没入の型でフレームの所見に空の欄があると落ちる", r"^(\| 300ms \|.*\| )なし \| なし \|$", r"\1 | なし |", "[フレームの所見] 空の欄"),
+            ("重さ「高」の指摘があるのに条件つき受け入れだと落ちる", r"^(\| 1\. 灯の弧と題字.*\| )低 \|$", r"\1高 |", "高が 1 つ以上なら差し戻し"),
         ])
         checks += variants("review", EX_REVIEW.read_text(encoding="utf-8"), [
             ("今の型の監修記録でも、高の指摘があるのに受け入れだと落ちる", r"^判定は差し戻しです。", "判定は受け入れです。", "高が 1 つ以上なら差し戻し"),
@@ -1793,7 +1764,7 @@ def selftest(kind):
         rc, out = quiet("fib", [str(SKILL / "templates" / "tokens.css")])
         checks.append((rc == 0, f"雛形のトークンが数列で落ちた: {out[-300:]}"))
         rc, out = quiet("fib", [str(EX_TOKENS)])
-        checks.append((rc == 0 and "数列の前の版" in out, f"数列の前の版の完成例が、外れずに落ちた: {out[-300:]}"))
+        checks.append((rc == 0, f"注文一覧の完成例のトークンが数列で落ちた: {out[-300:]}"))
         base = EX_TITLE_TOKENS.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
             for label, extra, want in (("4px", "--bad-space: 4px;", "4px は段に無い"),
@@ -1805,10 +1776,11 @@ def selftest(kind):
                 cp.write_text(base + "\n:root { " + extra + " }\n", encoding="utf-8")
                 rc, out = quiet("fib", [str(cp)])
                 checks.append((rc == 1 and want in out, f"{label} を足したトークンが落ちない: {out[-300:]}"))
-            cp = pathlib.Path(tmp) / EX_TOKENS.name
-            cp.write_text(EX_TOKENS.read_text(encoding="utf-8"), encoding="utf-8")
+            # 既存の UI に数列の外の値（4px）がある見立て。--plan が無ければ落ちる
+            cp = pathlib.Path(tmp) / "existing-tokens.css"
+            cp.write_text(EX_TOKENS.read_text(encoding="utf-8") + "\n:root { --legacy-gap: 4px; }\n", encoding="utf-8")
             rc, out = quiet("fib", [str(cp)])
-            checks.append((rc == 1 and "[数列]" in out, f"置き場の外に写した数列の前の版が、数列で落ちない: {out[-300:]}"))
+            checks.append((rc == 1 and "4px は段に無い" in out, f"既存の値 4px を足したトークンが、--plan なしで落ちない: {out[-300:]}"))
             # 既存に合わせる型: 既存の値は見ず、足す値だけを見る
             rc, out = quiet("fib", [str(cp), "--plan", str(EX_EXISTING)])
             checks.append((rc == 0, f"既存に合わせる型で、既存の値まで数列で見た: {out[-300:]}"))

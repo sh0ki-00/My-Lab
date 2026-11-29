@@ -64,15 +64,17 @@
   --font-title: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
   --font-text: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
   --font-num: Menlo, monospace;
-  /* 題字は 56px（狭い幅では 10vw、下限 32px）。計器盤の題は 24px。本文は 16px と 14px（下限 14px）。
-     行の高さは、字の大きさに掛けて整数の px になる値にする（計器盤の位置が端数にならず、seek の絵が毎回同じになる） */
-  --size-title: clamp(32px, 10vw, 56px);
-  --size-panel-title: 24px;
-  --size-lede: 16px;
-  --size-body: 16px;
-  --size-label: 14px;
-  --size-sub: 14px;
-  --leading: 1.5;
+  /* 字の大きさと寸法と時間は、フィボナッチの数列（0、1、2、3、5、8、13、21、34、55、89、144、233、377、610、987）の段だけ
+     （skills/designer/references/systems.md の 7 節）。
+     題字は 55px（狭い幅では 10vw、下限 34px）。計器盤の題は 21px。本文・ラベル・補助は 13px で、色と太さで分ける。
+     行間は 1.6（8÷5）。題字の行の高さは 1.25 倍 */
+  --size-title: clamp(34px, 10vw, 55px);
+  --size-panel-title: 21px;
+  --size-lede: 13px;
+  --size-body: 13px;
+  --size-label: 13px;
+  --size-sub: 13px;
+  --leading: 1.6;
   --leading-title: 1.25;
   --tracking-title: 0.2em;
   --tracking-label: 0.04em;
@@ -80,39 +82,35 @@
   --weight-title: 700;
   --weight-bold: 600;
 
-  /* 余白は 4px の倍数 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-14: 56px;
-  --gutter: 16px;
+  /* 余白は数列の段。部品の内側は 5 と 8、塊の間は 13 と 21、大きな区切りは 55 */
+  --space-5: 5px;
+  --space-8: 8px;
+  --space-13: 13px;
+  --space-21: 21px;
+  --space-55: 55px;
+  --gutter: 21px;
 
-  /* 大きさ */
-  --panel-width: 400px;
-  --panel-pad: 28px;
-  --radius-panel: 6px;
-  --radius-control: 4px;
+  /* 大きさ。押せる領域は、PC で 34px、指で触る画面（pointer: coarse）で 55px（標準の下限 24px と 44px を、数列の次の段へ切り上げた） */
+  --panel-width: 377px;
+  --panel-pad: 34px;
+  --radius-panel: 8px;
+  --radius-control: 5px;
   --radius-field: 0;
   --rim: 1px;
-  --control-height: 44px;
-  --start-height: 56px;
-  --start-pad: 24px;
+  --control-height: 34px;
+  --start-height: 55px;
+  --start-pad: 21px;
   --focus-width: 2px;
   --focus-offset: 3px;
-  --lamp-size: 12px;
-  --lamp-glow-size: 48px;
-  --indicator-size: 6px;
+  --lamp-size: 13px;
+  --lamp-glow-size: 55px;
+  --indicator-size: 5px;
   --calm-mark-size: 8px;
   --screw-size: 8px;
-  --screw-inset: 10px;
+  --screw-inset: 8px;
   --tick-height: 8px;
-  --tick-gap: 8px;
-  --tick-major: 40px;
+  --tick-gap: 5px;
+  --tick-major: 55px;
 
   /* 灯の姿。押すと 0.96 倍に沈み、広がった光（1.6 倍、0.2）が灯に集まる（1 倍、0.35）。電源ランプは集まった姿 */
   --lamp-press-scale: 0.96;
@@ -120,27 +118,37 @@
   --lamp-glow-rest: 0.2;
   --lamp-glow-lit: 0.35;
 
-  /* 動き（演出計画書のトークンの表）。応答は 3 段で、どれも 200ms まで */
-  --duration-1: 80ms;
-  --duration-2: 120ms;
-  --duration-3: 180ms;
-  /* 移動と見せ場。没入の型だけ */
-  --duration-move: 400ms;
-  --duration-scene: 1400ms;
-  --duration-scene-repeat: 600ms;
-  --stagger: 60ms;
+  /* 動き（演出計画書のトークンの表）。応答は 89ms と 144ms で、どちらも 200ms まで。--duration-3 は見せ場の部品（入力欄が灯る） */
+  --duration-1: 89ms;
+  --duration-2: 144ms;
+  --duration-3: 233ms;
+  /* 移動と見せ場。没入の型だけ。見せ場の合計（初回 987ms、2 回目以降 377ms）も、数列の段に収めた */
+  --duration-move: 377ms;
+  --duration-scene: 987ms;
+  --duration-scene-repeat: 377ms;
+  --stagger: 55ms;
+  /* 戻るの入れ替え。盤の層が 0〜144ms で去り、海面の層が 144〜377ms で現れる（足して --duration-move） */
+  --return-leave: 144ms;
+  --return-arrive: 233ms;
   /* 拍の長さと縮小版の長さ（skills/designer/examples/motion-plan-dive-log.md のトークンの表）。
      拍の時刻と長さは台帳が正で、check.mjs が台帳の拍の長さとこの値を突き合わせる */
-  --dive-water: 880ms;
-  --dive-snow: 640ms;
-  --dive-light-arc: 700ms;
-  --duration-scene-reduced: 150ms;
+  --dive-water: 610ms;
+  --dive-snow: 377ms;
+  --dive-light-arc: 377ms;
+  --duration-scene-reduced: 144ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-leave: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-arrive: cubic-bezier(0.05, 0.7, 0.1, 1);
-  /* 収まる曲線は計画の値のまま残す。48px の上がりでは 4.69px しか行き過ぎないので、
-     計器盤の「6px 行き過ぎて戻る」は台帳の 3 点のキーフレーム（区間の曲線は着くと標準）で描く */
+  /* 収まる曲線は計画の値のまま残す。34px の上がりでは行き過ぎが小さいので、
+     計器盤の「5px 行き過ぎて戻る」は台帳の 3 点のキーフレーム（区間の曲線は着くと標準）で描く */
   --ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 指で触る画面では、入力欄とボタンと隅の札を 55px にする */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 55px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,8 +157,11 @@
     --duration-2: 0ms;
     --duration-3: 0ms;
     --duration-move: 0ms;
-    --duration-scene: 150ms;
-    --duration-scene-repeat: 150ms;
+    --duration-scene: 144ms;
+    --duration-scene-repeat: 144ms;
     --stagger: 0ms;
+    /* 戻るの縮小版は 144ms。盤の層が 0〜55ms、海面の層が 55〜144ms */
+    --return-leave: 55ms;
+    --return-arrive: 89ms;
   }
 }

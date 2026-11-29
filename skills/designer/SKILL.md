@@ -15,7 +15,7 @@ description: 利用者の用事の上に、AI の既定に落ちない見た目�
 - 受付票 `tmp/flow/<件名>/intake.md` と、CEO の事業判断メモ（あれば）。利用者の像と用事と画面の型は、ここから取る。無ければ秘書に戻し、根拠の無い利用者像で設計しない。型の欄が空なら秘書に戻し、型を自分で選ばない。
 - `references/ai-look-catalog.md`（既定の見た目の目録と帯。5 節は没入の型の既定）、`references/power-patterns.md`（超高機能 UI の 7 つの型）、`references/systems.md`（型・色・余白・動きの数値と WCAG 2.2 AA の見た目側。4.2〜4.5 節は没入の型だけ）、`references/review-method.md`（監修の 5 観点と許容差。6 節はフレームの見方）。
 - `templates/`（計画書、演出計画書、tokens.css、画面仕様、監修記録の雛形）。
-- `examples/` の完成例。数列で組んだ完成例は、起動からメニューへの演出計画書 `motion-plan-title-menu.md` とトークン `tokens-title-menu.css` の 2 本。今の型は注文一覧の 4 点、没入の型は深海の探査日誌の計画書・演出計画書・監修記録の 3 点。既存に合わせる型は、samples/app の伝票にメモ欄を足す計画書 1 点。この 3 組は、2026-11-27 より前に書いた数列の前の版で、値は次の PR で数列に直す。
+- `examples/` の完成例。どれも寸法と時間をフィボナッチの数列で組んである。今の型は注文一覧の 4 点、没入の型は深海の探査日誌の計画書・演出計画書・監修記録の 3 点と、起動からメニューへの演出計画書 `motion-plan-title-menu.md` とトークン `tokens-title-menu.css` の 2 本。既存に合わせる型は、samples/app の伝票にメモ欄を足す計画書 1 点。
 
 ## 判断の観点
 

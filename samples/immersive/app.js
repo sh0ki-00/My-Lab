@@ -137,7 +137,7 @@ const curveOf = (name) => {
   return curves[name];
 };
 
-// 焦点を動かした手段。入力欄をポインターで押したときだけ data-modality="pointer" を置き、焦点の輪が 120ms で灯る。
+// 焦点を動かした手段。入力欄をポインターで押したときだけ data-modality="pointer" を置き、焦点の輪が 144ms で灯る。
 // キーボードとスクリプトからの移しは 0ms で、属性を外す（無いときは書き換えないので、スタートを押した瞬間に属性が変わらない）
 const setModality = (pointer) => {
   if (pointer && root.dataset.modality !== 'pointer') root.dataset.modality = 'pointer';
@@ -569,7 +569,7 @@ function send(type, data = {}) {
 }
 
 // ---- 入力
-// 焦点を動かす手段を控える。入力欄をポインターで押したときだけ pointer にする（そのときだけ焦点の輪が 120ms で灯る）
+// 焦点を動かす手段を控える。入力欄をポインターで押したときだけ pointer にする（そのときだけ焦点の輪が 144ms で灯る）
 document.addEventListener('pointerdown', (e) => setModality(Boolean(e.target.closest && e.target.closest('.field input'))), true);
 document.addEventListener('keydown', () => setModality(false), true);
 el.start.addEventListener('pointerdown', (e) => {

@@ -36,15 +36,15 @@ const r1 = (n) => Math.round(n * 10) / 10;
 
 // 演出計画書（skills/designer/examples/motion-plan-dive-log.md）の時刻ごとの表。台帳の初回の版が、これを写しているかを見る
 const PLAN = [
-  [0, '入り', 120],
-  [120, '入り', 880],
-  [160, '見せ場', 640],
-  [200, '見せ場', 400],
-  [200, '見せ場', 700],
-  [800, '収まり', 400],
-  [900, '収まり', 400],
-  [1100, '収まり', 180],
-  [1400, '収まり', 0],
+  [0, '入り', 144],
+  [89, '入り', 610],
+  [144, '見せ場', 377],
+  [144, '見せ場', 233],
+  [144, '見せ場', 377],
+  [521, '収まり', 377],
+  [521, '収まり', 377],
+  [644, '収まり', 233],
+  [987, '収まり', 0],
 ];
 const GUARDS = ['動きを減らす設定', '飛ばす手段', '2 回目以降', '素材が間に合わないとき', '終わりの焦点', '環境の動き', '点滅と音'];
 const DOM_ELS = ['start-core', 'start-glow', 'flight', 'flight-arc', 'flight-core', 'flight-glow', 'title', 'surface', 'panel', 'panel-text', 'panel-scene', 'field-1', 'field-2', 'field-3', 'ground'];
@@ -116,7 +116,7 @@ function checkLedger(ledger, css) {
   // 長さの枠（提案書 6.2 節の格）
   judge(full.total_ms >= 600 && full.total_ms <= 1400, '長さの枠', `初回 ${full.total_ms}ms（見せ場の枠 600〜1,400ms）`);
   judge(ledger.versions.short.total_ms <= 600, '長さの枠', `短い版 ${ledger.versions.short.total_ms}ms（600ms 以下）`);
-  judge(ledger.versions.reduced.total_ms <= 150, '長さの枠', `縮小版 ${ledger.versions.reduced.total_ms}ms（150ms の溶け込み）`);
+  judge(ledger.versions.reduced.total_ms <= 150, '長さの枠', `縮小版 ${ledger.versions.reduced.total_ms}ms（150ms 前後の溶け込み。数列の段は 144ms）`);
   judge(versions.every((v) => ledger.versions[v].focus_ms === ledger.versions[v].total_ms), '長さの枠', '終わりの焦点は、どの版も最後の時刻に入る');
 
   // ただのスライドでない（5 つの条件）
@@ -144,7 +144,7 @@ function checkLedger(ledger, css) {
   const rideOk = arc.land_below_px === panelKeys[0].y && rideKeys.every((k, i) => k.y === panelKeys[i].y - arc.land_below_px && k.o === panelKeys[i].o);
   judge(rideOk, '共有要素', `灯は盤の ${panelKeys[0].y}px 下に降り、盤と同じ 3 点（${rideKeys.map((k) => k.y).join('・')}px）で乗る`);
   const peak = Math.min(...panelKeys.map((k) => k.y));
-  judge(panelKeys[0].y === 48 && peak === -6, '計画との一致', `計器盤は下から ${panelKeys[0].y}px 上がり、${-peak}px 行き過ぎて戻る`);
+  judge(panelKeys[0].y === 34 && peak === -5, '計画との一致', `計器盤は下から ${panelKeys[0].y}px 上がり、${-peak}px 行き過ぎて戻る`);
 
   // 環境の動きの守り
   const periods = [...ledger.ambient.period_ms, ...ledger.ambient.shafts.period_ms];
@@ -457,13 +457,15 @@ async function checkBrowser(ledger, out) {
     }
     const sea = await page.evaluate(async () => {
       const at = (ms) => window.__scene.seaState(ms, 'full');
-      return { d0: (await at(0)).depth, d1000: (await at(1000)).depth, s160: (await at(160)).speed, s800: (await at(800)).speed, s1200: (await at(1200)).speed };
+      return { d0: (await at(0)).depth, d987: (await at(987)).depth, s144: (await at(144)).speed, s521: (await at(521)).speed, s987: (await at(987)).speed };
     });
-    const seaOk = sea.d0 === 0 && Math.abs(sea.d1000 - 1) < 1e-9 && Math.abs(sea.s160 - 1) < 1e-9 && Math.abs(sea.s800 - 3) < 1e-9 && Math.abs(sea.s1200 - 0.5) < 1e-9;
-    judge(seaOk, '台帳と実装', `背景: 深さ 0ms ${sea.d0}・1000ms ${r1(sea.d1000)}、速さ 160ms ${r1(sea.s160)}・800ms ${r1(sea.s800)}・1200ms ${r1(sea.s1200)} 倍`);
+    const seaOk = sea.d0 === 0 && Math.abs(sea.d987 - 1) < 1e-9 && Math.abs(sea.s144 - 1) < 1e-9 && Math.abs(sea.s521 - 3) < 1e-9 && Math.abs(sea.s987 - 0.5) < 1e-9;
+    judge(seaOk, '台帳と実装', `背景: 深さ 0ms ${sea.d0}・987ms ${r1(sea.d987)}、速さ 144ms ${r1(sea.s144)}・521ms ${r1(sea.s521)}・987ms ${r1(sea.s987)} 倍`);
 
     // seek の再現: 順を変え、reset し、読み込み直しても、同じ時刻なら同じ絵
-    const steps = Array.from({ length: 15 }, (_, i) => i * 100);
+    // 初回の 0ms から終わりまで 100ms ごとと、終わりの時刻
+    const fullMs = ledger.versions.full.total_ms;
+    const steps = Array.from({ length: Math.floor((fullMs - 1) / 100) + 1 }, (_, i) => i * 100).concat(fullMs);
     const shot = {};
     for (const ms of steps) {
       await seek(page, ms, 'full');
@@ -472,25 +474,26 @@ async function checkBrowser(ledger, out) {
       save(`full-${pad(ms)}.png`, buf);
     }
     const unique = new Set(Object.values(shot)).size;
-    judge(unique === steps.length, 'seek の再現', `100ms ごとの 15 枚のフレームが、どれも違う絵（${unique} 種類）`);
-    const shuffled = [1400, 700, 0, 1300, 200, 900, 100, 1100, 500, 300, 1200, 600, 800, 400, 1000];
+    judge(unique === steps.length, 'seek の再現', `100ms ごとと終わりの ${steps.length} 枚のフレームが、どれも違う絵（${unique} 種類）`);
+    // 順を変える（7 と枚数が互いに素なので、全部の時刻を 1 回ずつ通る）
+    const shuffled = steps.map((_, i) => steps[(i * 7 + 3) % steps.length]);
     const differ = [];
     for (const ms of shuffled) {
       await seek(page, ms, 'full');
       if (sha(await page.screenshot()) !== shot[ms]) differ.push(ms);
     }
     await page.evaluate(() => window.__scene.reset());
-    for (const ms of [700, 0, 1400]) {
+    for (const ms of [700, 0, fullMs]) {
       await seek(page, ms, 'full');
       if (sha(await page.screenshot()) !== shot[ms]) differ.push(`reset 後 ${ms}`);
     }
     await page.reload();
     await waitScene(page);
-    for (const ms of [1100, 300]) {
+    for (const ms of [900, 300]) {
       await seek(page, ms, 'full');
       if (sha(await page.screenshot()) !== shot[ms]) differ.push(`読み込み直し後 ${ms}`);
     }
-    judge(differ.length === 0, 'seek の再現', differ.length ? `違う絵になった時刻: ${differ.join('・')}` : '順を変えた 15 回、reset 後の 3 回、読み込み直し後の 2 回で、画面の全画素が同じ');
+    judge(differ.length === 0, 'seek の再現', differ.length ? `違う絵になった時刻: ${differ.join('・')}` : `順を変えた ${steps.length} 回、reset 後の 3 回、読み込み直し後の 2 回で、画面の全画素が同じ`);
 
     // play(): seek のあとでも、押す前の状態から押したときと同じ道で流し、終わりで計器盤に着く
     await seek(page, 700, 'full');
@@ -512,28 +515,30 @@ async function checkBrowser(ledger, out) {
         };
         return { title: c('.title'), lamp: c('.flight .lamp-core'), panel: c('.panel') };
       }, ms);
-    const a400 = await pos(400);
-    const h400 = await canvasHash(page);
-    const a500 = await pos(500);
-    const h500 = await canvasHash(page);
-    const dTitle = a500.title.y - a400.title.y;
-    const dLamp = Math.hypot(a500.lamp.x - a400.lamp.x, a500.lamp.y - a400.lamp.y);
-    judge(h400 !== h500 && Math.abs(dTitle) > 1 && dLamp > 1 && Math.abs(Math.abs(dTitle) - dLamp) > 1, '5 つの条件', `400→500ms で 3 層が違う速さで動く: 背景が変わり、題字 ${r1(dTitle)}px、灯 ${r1(dLamp)}px`);
+    const a200 = await pos(200);
+    const h200 = await canvasHash(page);
+    const a300 = await pos(300);
+    const h300 = await canvasHash(page);
+    const dTitle = a300.title.y - a200.title.y;
+    const dLamp = Math.hypot(a300.lamp.x - a200.lamp.x, a300.lamp.y - a200.lamp.y);
+    judge(h200 !== h300 && Math.abs(dTitle) > 1 && dLamp > 1 && Math.abs(Math.abs(dTitle) - dLamp) > 1, '5 つの条件', `200→300ms で 3 層が違う速さで動く: 背景が変わり、題字 ${r1(dTitle)}px、灯 ${r1(dLamp)}px`);
+    // 灯の弧を、始まりから終わりまで 15 点で拾う
+    const arcTr = ledger.versions.full.beats.flatMap((b) => b.tracks || []).find((t) => t.path === 'arc');
     const path5 = [];
-    for (let ms = 200; ms <= 900; ms += 50) path5.push((await pos(ms)).lamp);
+    for (let i = 0; i <= 14; i += 1) path5.push((await pos(Math.round(arcTr.at_ms + (arcTr.ms * i) / 14))).lamp);
     const [p0, pN] = [path5[0], path5[path5.length - 1]];
     const len = Math.hypot(pN.x - p0.x, pN.y - p0.y);
     const bulge = Math.max(...path5.map((p) => Math.abs((pN.x - p0.x) * (p0.y - p.y) - (p0.x - p.x) * (pN.y - p0.y)) / len));
     judge(bulge >= 20, '共有要素', `灯は弧を描く（弦から最大 ${r1(bulge)}px 離れる。まっすぐなら 0px）`);
-    const before = await pos(1399);
-    await seek(page, 1400, 'full');
+    const before = await pos(fullMs - 1);
+    await seek(page, fullMs, 'full');
     const after = await page.evaluate(() => {
       const b = document.querySelector('.power .lamp-core').getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, active: document.activeElement && document.activeElement.id, title: document.title };
     });
     const handoff = Math.hypot(before.lamp.x - after.x, before.lamp.y - after.y);
-    judge(handoff <= 0.5 && Math.abs(before.lamp.w - after.w) <= 0.1, '共有要素', `1,399ms の灯と、最後の電源ランプの差 ${r1(handoff)}px（大きさの差 ${r1(Math.abs(before.lamp.w - after.w))}px）`);
-    judge(after.active === 'email' && after.title === ledger.title, '終わりの焦点', `1,400ms で焦点は ${after.active}、title は「${after.title}」（台帳の title と同じ）`);
+    judge(handoff <= 0.5 && Math.abs(before.lamp.w - after.w) <= 0.1, '共有要素', `${fullMs - 1}ms の灯と、最後の電源ランプの差 ${r1(handoff)}px（大きさの差 ${r1(Math.abs(before.lamp.w - after.w))}px）`);
+    judge(after.active === 'email' && after.title === ledger.title, '終わりの焦点', `${fullMs}ms で焦点は ${after.active}、title は「${after.title}」（台帳の title と同じ）`);
 
     // コントラスト: 題字と海面の字は、背景の水（canvas の画素）と比べる。盤の字は計算した色で比べる
     await seek(page, 0, 'full');
@@ -561,7 +566,7 @@ async function checkBrowser(ledger, out) {
       return out;
     });
     judge(surface['.title'].p995 >= 4.5 && surface['.lede'].p995 >= 4.5 && surface['.logline'].p995 >= 4.5, 'コントラスト', `海面の字と背景の水（明るい側 0.5% の画素を除く）: 題字 ${r1(surface['.title'].p995)}、説明 ${r1(surface['.lede'].p995)}、小見出し ${r1(surface['.logline'].p995)} 対 1（最も明るい粒の上でも ${r1(Math.min(surface['.title'].worst, surface['.lede'].worst, surface['.logline'].worst))} 対 1）`);
-    await seek(page, 1400, 'full');
+    await seek(page, fullMs, 'full');
     const panelC = await page.evaluate(() => {
       const lin = (c) => {
         const s = c / 255;
@@ -621,12 +626,12 @@ async function checkBrowser(ledger, out) {
     const fActive = fCount === 1 && (await focusBox.evaluate((n) => n === document.activeElement));
     judge(fActive, '計測の約束', `計器盤で ${ledger.focus.role}「${ledger.focus.name}」が ${fCount} つに決まり、焦点がそこにある`);
     const liveRects = await rects(page);
-    await seek(page, 1400, 'full');
+    await seek(page, fullMs, 'full');
     const seekRects = await rects(page);
-    judge(rectGap(liveRects, seekRects) <= 0.5, '最後のフレーム', `通しの終わりと seek(1400) の位置の差 ${r1(rectGap(liveRects, seekRects))}px（盤・電源ランプ・入力欄・見出し）`);
-    await seek(page, 1399, 'full');
+    judge(rectGap(liveRects, seekRects) <= 0.5, '最後のフレーム', `通しの終わりと seek(${fullMs}) の位置の差 ${r1(rectGap(liveRects, seekRects))}px（盤・電源ランプ・入力欄・見出し）`);
+    await seek(page, fullMs - 1, 'full');
     const near = await rects(page);
-    judge(rectGap(near, seekRects) <= 0.5, '最後のフレーム', `1,399ms と静止の画面の差 ${r1(rectGap(near, seekRects))}px（終わったあとに部品が跳ばない）`);
+    judge(rectGap(near, seekRects) <= 0.5, '最後のフレーム', `${fullMs - 1}ms と静止の画面の差 ${r1(rectGap(near, seekRects))}px（終わったあとに部品が跳ばない）`);
 
     // 飛ばす（キー）: Enter で始め、300ms で字のキーを押す
     await page.evaluate(() => window.__scene.reset());
@@ -657,7 +662,7 @@ async function checkBrowser(ledger, out) {
     const ptrMs = byPointer.p.panelAt - byPointer.p.press[0];
     judge(ptrMs >= 0 && ptrMs <= 100 && byPointer.active === 'email' && byPointer.status === '', '飛ばす', `途中でどこかを押してから最後の状態まで ${r1(ptrMs)}ms。焦点 ${byPointer.active}、送信 0 回`);
 
-    // 2 回目: 戻る（View Transitions）で海面へ帰り、もう一度押すと 600ms の短い版
+    // 2 回目: 戻る（View Transitions）で海面へ帰り、もう一度押すと 377ms の短い版
     await page.evaluate(() => window.__scene.reset());
     await pressStart(page, 30);
     await page.waitForFunction(() => window.__scene.state === 'panel', null, { timeout: 4000 });
@@ -760,20 +765,22 @@ async function checkBrowser(ledger, out) {
     const rMax = rList.length ? Math.max(...rList.map((a) => a.end)) : NaN;
     judge(rLive.version === 'reduced' && onlyFade && rMax === ledger.versions.reduced.total_ms && pressedCore === 'none' && rLive.active === 'email', '縮小版', `版 ${rLive.version}: 動き ${rList.length} 本がどれも opacity だけで ${rMax}ms。押しても灯の大きさは変わらない（${pressedCore}）。焦点 ${rLive.active}`);
     const rs = [];
-    for (const ms of [0, 50, 75, 100, 150]) {
+    const rMs = ledger.versions.reduced.total_ms;
+    const rHalf = Math.round(rMs / 2);
+    for (const ms of [0, 50, rHalf, 100, rMs]) {
       await seek(rpage, ms, 'reduced');
       const buf = await rpage.screenshot();
       rs.push(sha(buf));
-      if (ms % 50 === 0) save(`reduced-${pad(ms)}.png`, buf);
+      save(`reduced-${pad(ms)}.png`, buf);
     }
-    await seek(rpage, 75, 'reduced');
-    judge(sha(await rpage.screenshot()) === rs[2], 'seek の再現', '縮小版でも、同じ時刻なら同じ絵（75ms を 2 回）');
+    await seek(rpage, rHalf, 'reduced');
+    judge(sha(await rpage.screenshot()) === rs[2], 'seek の再現', `縮小版でも、同じ時刻なら同じ絵（${rHalf}ms を 2 回）`);
     const rSeries = [];
-    for (let ms = 0; ms <= 150; ms += 25) {
-      await seek(rpage, ms, 'reduced');
+    for (let i = 0; i <= 6; i += 1) {
+      await seek(rpage, Math.round((rMs * i) / 6), 'reduced');
       rSeries.push(tileLuminance(decodePng(await rpage.screenshot())));
     }
-    const rf = flashCount(rSeries, 25);
+    const rf = flashCount(rSeries, rMs / 6);
     judge(rf.flashes === 0, '点滅', `reduced: 閃光 ${rf.flashes} 回（明るさの最大の差 ${r1(rf.biggest * 100)}%）`);
     await rpage.evaluate(() => window.__scene.reset());
     await rpage.click('#start');
@@ -842,7 +849,7 @@ async function checkBrowser(ledger, out) {
         const overlap = !(s.right <= c.left || c.right <= s.left || s.bottom <= c.top || c.bottom <= s.top);
         return { scroll: document.documentElement.scrollWidth, panel: r('.panel'), title: r('.title'), overlap };
       });
-    await sleep(500); // 背景の溶け込み（400ms）が終わってから撮る
+    await sleep(500); // 背景の溶け込み（377ms）が終わってから撮る
     const ph1 = await phone();
     save('phone-surface.png', await ppage.screenshot());
     await seek(ppage, 500, 'full');

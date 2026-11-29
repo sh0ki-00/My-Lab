@@ -9,10 +9,10 @@
 |---|---|
 | 画面の型 | 既存に合わせる型。材料は、直近 1 年の commit の作者が 3 人で、既存の UI のトークン（samples/app/tokens.css）があること。依頼者が受付で決めた（架空） |
 | 作成日 | 2026-11-26 |
+| 改訂日 | 2026-11-27 |
 | 状態 | 完成例。既存の注文一覧に 1 つの欄を足すだけの計画 |
 | 入力 | 受付票（架空）、既存の UI（samples/app）、棚卸しの表（この計画書の「既存の値」の節） |
 | 置き場 | 本番の案件では tmp/flow/pane-memo/design-plan.md |
-| 数列 | 数列の前の版（2026-11-27 より前）。値は見本アプリと実測につながるので、次の PR で数列に直す |
 
 画面の型は受付票の欄を写したもので、デザイナーは選び直していません。既存に合わせる型では、新しい色を選ばず、既定との差も書きません。その代わりに、計画書の値が既存の値か「足す値」の表にあるかを検査で突き合わせます。
 
@@ -42,57 +42,45 @@
 
 ## 既存の値
 
-既存の UI の値は、`bash skills/designer/scripts/fidelity-check.sh --inventory samples/app` で棚卸しの表にしました（2026-11-26 に回した）。次の表は、その出力をそのまま写したものです。色 12、時間 3、大きさ 32、書体 1 の値があります。
+既存の UI の値は、`bash skills/designer/scripts/fidelity-check.sh --inventory samples/app` で棚卸しの表にしました（2026-11-27 に回した）。次の表は、その出力をそのまま写したものです。色 12、時間 3、大きさ 20、書体 1 の値があります。既存の値はフィボナッチの数列の段に直したあとの値で、列を隠す幅（534、623、712、856、861px）だけは列の幅の足し算です。
 
 | 種類 | 値 | 出現数 | 最初の場所 |
 |---|---|---|---|
 | 色 | #1C2321 | 3 | samples/app/tokens.css:8 |
-| 色 | #0E1714 | 1 | samples/app/tokens.css:119 |
-| 色 | #17221E | 1 | samples/app/tokens.css:120 |
+| 色 | #0E1714 | 1 | samples/app/tokens.css:123 |
+| 色 | #17221E | 1 | samples/app/tokens.css:124 |
 | 色 | #2F5C9E | 1 | samples/app/tokens.css:11 |
 | 色 | #4F6F67 | 1 | samples/app/tokens.css:9 |
-| 色 | #86AEE6 | 1 | samples/app/tokens.css:124 |
-| 色 | #8FA8A0 | 1 | samples/app/tokens.css:122 |
+| 色 | #86AEE6 | 1 | samples/app/tokens.css:128 |
+| 色 | #8FA8A0 | 1 | samples/app/tokens.css:126 |
 | 色 | #B9321A | 1 | samples/app/tokens.css:10 |
-| 色 | #D4E2DC | 1 | samples/app/tokens.css:121 |
-| 色 | #E2694F | 1 | samples/app/tokens.css:123 |
+| 色 | #D4E2DC | 1 | samples/app/tokens.css:125 |
+| 色 | #E2694F | 1 | samples/app/tokens.css:127 |
 | 色 | #E5F0ED | 1 | samples/app/tokens.css:6 |
 | 色 | #FFFFFF | 1 | samples/app/tokens.css:7 |
-| 時間 | 120ms | 1 | samples/app/tokens.css:71 |
-| 時間 | 180ms | 1 | samples/app/tokens.css:72 |
-| 時間 | 80ms | 1 | samples/app/tokens.css:70 |
-| 大きさ | 2px | 8 | samples/app/tokens.css:68 |
-| 大きさ | 4px | 5 | samples/app/tokens.css:59 |
-| 大きさ | 16px | 4 | samples/app/tokens.css:53 |
-| 大きさ | 44px | 3 | samples/app/tokens.css:75 |
-| 大きさ | 88px | 3 | samples/app/tokens.css:102 |
-| 大きさ | 8px | 3 | samples/app/tokens.css:60 |
-| 大きさ | 120px | 2 | samples/app/tokens.css:104 |
-| 大きさ | 12px | 2 | samples/app/tokens.css:51 |
-| 大きさ | 24px | 2 | samples/app/tokens.css:63 |
-| 大きさ | 40px | 2 | samples/app/tokens.css:77 |
-| 大きさ | 56px | 2 | samples/app/tokens.css:78 |
-| 大きさ | 640px | 2 | samples/app/app.css:129 |
-| 大きさ | 64px | 2 | samples/app/tokens.css:64 |
-| 大きさ | 100px | 1 | samples/app/tokens.css:105 |
-| 大きさ | 1023px | 1 | samples/app/app.css:174 |
-| 大きさ | 104px | 1 | samples/app/tokens.css:103 |
-| 大きさ | 1279px | 1 | samples/app/app.css:168 |
-| 大きさ | 1464px | 1 | samples/app/app.css:167 |
-| 大きさ | 14px | 1 | samples/app/tokens.css:52 |
-| 大きさ | 1520px | 1 | samples/app/tokens.css:114 |
-| 大きさ | 20px | 1 | samples/app/tokens.css:54 |
-| 大きさ | 220px | 1 | samples/app/tokens.css:83 |
-| 大きさ | 28px | 1 | samples/app/tokens.css:89 |
-| 大きさ | 360px | 1 | samples/app/tokens.css:82 |
-| 大きさ | 3px | 1 | samples/app/tokens.css:113 |
-| 大きさ | 480px | 1 | samples/app/tokens.css:81 |
-| 大きさ | 544px | 1 | samples/app/app.css:188 |
-| 大きさ | 6px | 1 | samples/app/tokens.css:86 |
-| 大きさ | 728px | 1 | samples/app/app.css:128 |
-| 大きさ | 848px | 1 | samples/app/app.css:127 |
-| 大きさ | 892px | 1 | samples/app/app.css:62 |
-| 大きさ | 96px | 1 | samples/app/tokens.css:107 |
+| 時間 | 144ms | 1 | samples/app/tokens.css:72 |
+| 時間 | 233ms | 1 | samples/app/tokens.css:73 |
+| 時間 | 89ms | 1 | samples/app/tokens.css:71 |
+| 大きさ | 2px | 9 | samples/app/tokens.css:69 |
+| 大きさ | 13px | 6 | samples/app/tokens.css:52 |
+| 大きさ | 34px | 6 | samples/app/tokens.css:55 |
+| 大きさ | 89px | 6 | samples/app/tokens.css:106 |
+| 大きさ | 21px | 4 | samples/app/tokens.css:54 |
+| 大きさ | 3px | 4 | samples/app/tokens.css:60 |
+| 大きさ | 55px | 4 | samples/app/tokens.css:65 |
+| 大きさ | 5px | 3 | samples/app/tokens.css:61 |
+| 大きさ | 8px | 3 | samples/app/tokens.css:62 |
+| 大きさ | 144px | 2 | samples/app/tokens.css:107 |
+| 大きさ | 1597px | 2 | samples/app/app.css:167 |
+| 大きさ | 610px | 2 | samples/app/app.css:179 |
+| 大きさ | 987px | 2 | samples/app/app.css:168 |
+| 大きさ | 233px | 1 | samples/app/tokens.css:85 |
+| 大きさ | 377px | 1 | samples/app/tokens.css:84 |
+| 大きさ | 534px | 1 | samples/app/app.css:188 |
+| 大きさ | 623px | 1 | samples/app/app.css:129 |
+| 大きさ | 712px | 1 | samples/app/app.css:128 |
+| 大きさ | 856px | 1 | samples/app/app.css:127 |
+| 大きさ | 861px | 1 | samples/app/app.css:62 |
 | 書体 | biz udpgothic | 2 | samples/app/tokens.css:48 |
 
 この計画書の色・動きの長さ・書体と字の大きさは、どれもこの表の値です。design-plan-check は、計画書の値とこの表を突き合わせ、表に無い値を落とします。
@@ -137,9 +125,9 @@
 
 | 役 | 書体 | 大きさと太さ | 使う場所 | 理由 |
 |---|---|---|---|---|
-| 欄の名前 | BIZ UDPGothic（既存の --font-text。並びは "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", sans-serif） | 14px、太さ 700 | 「梱包の注意」の欄の名前 | 伝票の明細の見出しと同じ字にする |
-| 本文 | BIZ UDPGothic（既存の --font-text） | 14px、太さ 400 | 入力した字と例文 | 既存の検索欄と同じ字にする |
-| 補助 | BIZ UDPGothic（既存の --font-text） | 12px、太さ 400 | 残りの字数 | 既存の補助の文字と同じ大きさにする |
+| 欄の名前 | BIZ UDPGothic（既存の --font-text。並びは "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", sans-serif） | 13px、太さ 700 | 「梱包の注意」の欄の名前 | 伝票の明細の見出しと同じ字にする |
+| 本文 | BIZ UDPGothic（既存の --font-text） | 13px、太さ 400 | 入力した字と例文 | 既存の検索欄と同じ字にする |
+| 補助 | BIZ UDPGothic（既存の --font-text） | 13px、太さ 400 | 残りの字数 | 既存の補助の文字と同じ大きさにする。本文と同じ大きさなので、罫の色で分ける |
 
 ## レイアウトと密度
 
@@ -147,10 +135,10 @@
 
 | 項目 | 値 | 理由 |
 |---|---|---|
-| 欄の高さ | 88px（既存の 44px の 2 段） | 2 行を書ける。既存の大きさの値から選んだ |
+| 欄の高さ | 55px（既存の 2 段の一覧の 1 件と同じ） | 2 行を書ける（13px の行間 1.6 で 2 行と、上下の余白 5px）。既存の大きさの値から選んだ |
 | 欄の幅 | 伝票の内側いっぱい | 明細の線とそろえる |
-| 欄の上下の余白 | 上 16px、下 8px | 既存の --space-4 と --space-2 |
-| 残りの字数 | 欄の右下。12px の補助の文字 | 書きながら上限が分かる |
+| 欄の上下の余白 | 上 21px、下 8px | 既存の --space-21 と --space-8 |
+| 残りの字数 | 欄の右下。13px の補助の文字 | 書きながら上限が分かる |
 
 ## シグネチャ: 検印（既存）
 
@@ -158,19 +146,19 @@
 
 | 項目 | 決めたこと |
 |---|---|
-| 形 | 既存の検印（直径 28px の朱の円）。メモ欄には足さない |
+| 形 | 既存の検印（直径 21px の朱の円）。メモ欄には足さない |
 | 伝える情報 | 出荷指示を済ませた伝票であること（既存）。メモは字だけで伝える |
 | 出る場所 | 既存のまま、伝票の検印の欄 |
 
 ## 動き
 
-動きは既存の 3 段（80・120・180ms）だけを使い、新しい動きは足しません。
+動きは既存の 3 段（89・144・233ms）だけを使い、新しい動きは足しません。
 
 | 場面 | 時間と曲線 | 何を伝えるか | 動きを減らす設定のとき | キーボード起点のとき |
 |---|---|---|---|---|
-| メモ欄のホバーで枠が濃くなる | 80ms、標準 | 書ける欄であること | 0ms | 0ms |
-| 焦点の枠が欄に移る | 120ms、標準 | 次に打つ所 | 0ms | 0ms |
-| 上限を超えたとき、残りの字数の文が替わる | 180ms、標準 | 書きすぎたこと | 0ms | 0ms |
+| メモ欄のホバーで枠が濃くなる | 89ms、標準 | 書ける欄であること | 0ms | 0ms |
+| 焦点の枠が欄に移る | 144ms、標準 | 次に打つ所 | 0ms | 0ms |
+| 上限を超えたとき、残りの字数の文が替わる | 233ms、標準 | 書きすぎたこと | 0ms | 0ms |
 
 ## キーボードと操作の型
 
@@ -193,7 +181,7 @@
 | 1.4.11 非テキストのコントラスト | 欄の枠と焦点の枠 | 最小 3.99 対 1（入力枠と紙面） | `contrast-check.sh` |
 | 2.4.7 フォーカスの可視化 | 既存の藍の outline、2px | 見えない要素 0 | Tab で欄に入る |
 | 2.4.11 フォーカスの非遮蔽（最低限） | 下の一括操作の帯と重ならない位置 | 隠れる要素 0 | 帯を出したまま欄に入る |
-| 2.5.8 ターゲットのサイズ（最低限） | 欄の高さ | 88px | DOM の寸法を測る |
+| 2.5.8 ターゲットのサイズ（最低限） | 欄の高さ | 55px | DOM の寸法を測る |
 
 ## 引き渡し
 
