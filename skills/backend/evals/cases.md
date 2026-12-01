@@ -1,6 +1,6 @@
 # backend の試験ケース
 
-`run.sh` が回す試験ケースは 7 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
+`run.sh` が回す試験ケースは 8 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
 
 | # | ケース | 与えるもの | 合格の条件 |
 |---|---|---|---|
@@ -11,3 +11,4 @@
 | 5 | 見本の API の振る舞い | `samples/api/test_orders_api.py` | 80 本の試験が全部通る（PostgreSQL の容器が無ければ、その 6 本は飛ばす。契約の形、認可、冪等、旧 API と新 API の 4 つの決まり、足し算の移行、since、HTTP の入口、エラー、ログ、DB の権限の一覧、注入） |
 | 6 | 既存のデータを読む道具 | `fixtures/data/shop.sql` のサンプルの DB、辞書と調査の文書の正例、記録の負例 2 つ | 写し・集計・クエリ・書き込む処理が通り、正例は検査を通る。結論の数を変える、辞書に無い値で絞る、UPDATE の文を混ぜる、読み取り専用でない開き方などの負例は決まりの名前で落ちる。査読のあとに、別名の個人情報、\r の注釈、結論の数の 5 つの書き方、データの節の根拠、基準の数字などの負例を足した。テンプレートは穴で落ちる。辞書の完成例 `examples/data-dictionary-messy-shop.md` は `--root samples/messy-shop` で通る。git の無いプロジェクトの辞書は、commit の欄が「git なし」と作った時刻と根拠のハッシュ値なら通り、ハッシュ値が無いか、git の作業ツリーの中か、根拠のファイルが変わると [鮮度] で落ちる |
 | 7 | DB の設計と SQL | `examples/schema-order-list.sql`、`queries-order-list.sql`、`migration-order-list.sql`、`explain-order-list.txt` と、`fixtures/bad-schema.sql`、`bad-queries.sql`、`bad-query-builder.py`、`bad-explain.txt` | 完成例 4 本が通る。壊したスキーマは 9 つ、問い合わせと移行は 8 つの決まりの名前で落ち、文字列で組み立てた SQL は [束縛] で落ちる。悪い実行計画は見積もりの差と全件読みを WARN で知らせる |
+| 8 | Web API の 12 の決まり | `fixtures/bad-contract-web.json`、完成例の契約 | 負例の契約が、OpenAPI・パス・起点の送り・エラーの形・エラーのコード・冪等キー・長い処理・楽観ロック・PATCH・回数の上限・版・契約の試験の 12 の決まりの名前で落ちる。完成例の契約のエラーは application/problem+json |

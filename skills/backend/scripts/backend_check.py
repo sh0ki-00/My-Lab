@@ -37,15 +37,21 @@ NAMES = {"contract": "contract-check", "plan": "backend-plan-check", "queries": 
 WRITE = ("post", "put", "patch", "delete")
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 ERROR_FIELDS = {"category", "cause", "action", "traceId"}
+PROBLEM_FIELDS = {"type", "title", "status"}  # RFC 9457 の problem details
+KEBAB = re.compile(r"^(v\d+|[a-z0-9]+(-[a-z0-9]+)*)$")
+UPPER_SNAKE = re.compile(r"^[A-Z][A-Z0-9_]{0,62}$")  # AIP-193: 大文字の snake_case で 63 字まで
 EXITS = ["公開設定", "権限の持たせすぎ", "ログへの混入", "他人の ID での閲覧", "依存部品", "放置された複製"]
 
 
 class Report:
     def __init__(self, check, name):
-        self.check, self.name, self.items, self.notes = check, name, [], []
+        self.check, self.name, self.items, self.notes, self.warns = check, name, [], [], []
 
     def fail(self, where, rule, detail):
         self.items.append((where, rule, detail))
+
+    def warn(self, where, rule, detail):
+        self.warns.append((where, rule, detail))
 
     def note(self, text):
         self.notes.append(text)
@@ -58,6 +64,8 @@ class Report:
             print(f"MEASURE {n}")
         for where, rule, detail in self.items:
             print(f"FAIL {self.name}{':' + str(where) if where else ''} [{rule}] {detail}")
+        for where, rule, detail in self.warns:
+            print(f"WARN {self.name}{':' + str(where) if where else ''} [{rule}] {detail}")
         print(f"RESULT: {'PASS' if not self.items else 'FAIL'} {self.check} {self.name} (FAIL {len(self.items)})")
         return not self.items
 
@@ -104,11 +112,61 @@ def has_error_fields(doc, s, depth=0):
     return any(has_error_fields(doc, p, depth + 1) for p in (s.get("properties") or {}).values())
 
 
+def code_enums(doc):
+    """components の schema のうち、code の欄の enum を全部返す。"""
+    out = []
+    for s in ((doc.get("components") or {}).get("schemas") or {}).values():
+        c = ((s or {}).get("properties") or {}).get("code") or {}
+        out += [v for v in (c.get("enum") or []) if isinstance(v, str)]
+    return out
+
+
+def header_keys(doc, resp):
+    return {str(k).lower() for k in (resolve(doc, resp).get("headers") or {})}
+
+
+def check_doc_rules(doc, r):
+    """契約の全体の決まり: OpenAPI 3.1、operationId、版の決め方、エラーのコードの一覧、使う側の名指し。"""
+    if not str(doc.get("openapi", "")).startswith("3.1"):
+        r.fail("(全体)", "OpenAPI", "openapi は 3.1 にする（OpenAPI 3.1.0）")
+    info = doc.get("info") or {}
+    if not info.get("title") or not info.get("version"):
+        r.fail("(全体)", "OpenAPI", "info に title と version を書く（OpenAPI 3.1.0）")
+    seen = {}
+    for (m, path), (op, _) in ops(doc).items():
+        oid = op.get("operationId")
+        if not oid:
+            r.fail(f"{m.upper()} {path}", "OpenAPI", "operationId が無い")
+        elif oid in seen:
+            r.fail(f"{m.upper()} {path}", "OpenAPI", f"operationId {oid} が {seen[oid]} と重なる")
+        else:
+            seen[oid] = f"{m.upper()} {path}"
+    paths = list((doc.get("paths") or {}).keys())
+    by_path = all(re.match(r"^/v\d+/", p) for p in paths)
+    by_query = all(any(p.get("in") == "query" and p.get("name") == "api-version" for p in params) for _, params in ops(doc).values())
+    if paths and not (by_path or by_query):
+        r.fail("(全体)", "版", "版の決め方が無い。全部のパスを /v1/ のような大きな版で始めるか、api-version の引数を全部の操作に置く（AIP-185、Microsoft の指針）")
+    codes = code_enums(doc)
+    if not codes:
+        r.fail("(全体)", "エラーのコード", "エラーの code の一覧（enum）が契約に無い。使う側が分岐できるコードを並べる（AIP-193）")
+    for c in codes:
+        if not UPPER_SNAKE.match(c):
+            r.fail("(全体)", "エラーのコード", f"{c} は大文字の snake_case で 63 字までにする（AIP-193）")
+    cons = info.get("x-consumers")
+    if not (isinstance(cons, list) and cons and all(isinstance(c, dict) and c.get("name") and c.get("contractTest") for c in cons)):
+        r.warn("(全体)", "契約の試験", "info.x-consumers に使う側の名前と契約の試験（contractTest）が無い。使う側ごとに Pact の契約を持ち、CI で配る前に can-i-deploy を回す（Pact の文書）")
+
+
 def check_rules(doc, r):
+    check_doc_rules(doc, r)
     schemes = (doc.get("components") or {}).get("securitySchemes") or {}
     top = doc.get("security")
+    gets = {path: op for (m, path), (op, _) in ops(doc).items() if m == "get"}
     for (m, path), (op, params) in ops(doc).items():
         name = f"{m.upper()} {path}"
+        for seg in path.strip("/").split("/"):
+            if seg and not seg.startswith("{") and not KEBAB.match(seg.split(":")[0]):
+                r.fail(name, "パス", f"パスの「{seg}」は小文字の kebab-case にする（Zalando の指針）")
         sec = op.get("security", top)
         if not schemes or not sec or not any(isinstance(x, dict) and x for x in sec):
             r.fail(name, "認可", "認可の方式（securitySchemes と security）が無い。資源 1 件ごとにサーバーで判定する前提を契約に書く")
@@ -119,8 +177,37 @@ def check_rules(doc, r):
         for c in errs:
             if not has_error_fields(doc, json_schema(doc, resolve(doc, resp[c]))):
                 r.fail(name, "エラーの 4 点", f"{c} の本文に分類・原因・対処・追跡番号（category, cause, action, traceId）が揃っていない")
-        if m in WRITE and not any(p.get("in") == "header" and str(p.get("name", "")).lower() == "idempotency-key" and p.get("required") for p in params):
+            content = resolve(doc, resp[c]).get("content") or {}
+            prob = resolve(doc, (content.get("application/problem+json") or {}).get("schema") or {})
+            if "application/problem+json" not in content:
+                r.fail(name, "エラーの形", f"{c} のメディア型が application/problem+json でない（RFC 9457）")
+            elif not PROBLEM_FIELDS <= set(prob.get("required") or []):
+                r.fail(name, "エラーの形", f"{c} の本文に type・title・status が必須で無い（RFC 9457）")
+        if "202" in resp and not ({"retry-after"} <= header_keys(doc, resp["202"]) and header_keys(doc, resp["202"]) & {"location", "operation-location"}):
+            r.fail(name, "長い処理", "202 に Retry-After と、処理の資源の Location か Operation-Location のヘッダーが要る（AIP-151、Microsoft の指針）")
+        if "429" in resp and "retry-after" not in header_keys(doc, resp["429"]):
+            r.fail(name, "回数の上限", "429 に Retry-After のヘッダーが無い（Zalando の指針）")
+        if m in ("put", "patch"):
+            if not any(p.get("in") == "header" and str(p.get("name", "")).lower() == "if-match" for p in params):
+                r.fail(name, "楽観ロック", "更新に If-Match のヘッダーが無い。ETag で競合を見つける（Microsoft の指針、RFC 9110）")
+            if "412" not in resp:
+                r.fail(name, "楽観ロック", "If-Match が合わないときの 412 が無い")
+            g = gets.get(path)
+            if g and "etag" not in header_keys(doc, (g.get("responses") or {}).get("200") or {}):
+                r.fail(name, "楽観ロック", f"GET {path} の 200 に ETag のヘッダーが無い")
+        if m == "patch":
+            body = (resolve(doc, op.get("requestBody") or {}).get("content") or {})
+            if "application/merge-patch+json" not in body:
+                r.fail(name, "PATCH", "PATCH の本文は application/merge-patch+json にする（RFC 7396、Microsoft の指針）")
+        idem = next((p for p in params if p.get("in") == "header" and str(p.get("name", "")).lower() == "idempotency-key"), None)
+        if m in WRITE and not (idem and idem.get("required")):
             r.fail(name, "冪等キー", "書き込みに必須の Idempotency-Key のヘッダーが無い")
+        elif m in WRITE:
+            for c in ("400", "409", "422"):
+                if c not in resp:
+                    r.fail(name, "冪等キー", f"{c} が無い。鍵が無い（400）、同じ鍵が処理中（409）、同じ鍵で違う内容（422）を書く（IETF の Idempotency-Key の草案）")
+            if not re.search(r"保持|retention|expire", str(idem.get("description", "")), re.I):
+                r.fail(name, "冪等キー", "Idempotency-Key の説明に、鍵を保持する期間が無い")
         ok = json_schema(doc, resolve(doc, resp.get("200") or resp.get("206") or {}))
         items = resolve(doc, (ok.get("properties") or {}).get("items") or {})
         if m == "get" and not path.rstrip("/").endswith("}") and "array" in types(items):  # 1 件の取得（/{id}）は一覧でない
@@ -132,6 +219,8 @@ def check_rules(doc, r):
             lim = resolve(doc, (q.get("limit") or {}).get("schema") or {})
             if "maximum" not in lim:
                 r.fail(name, "起点の送り", "limit に上限（maximum）が無い")
+            if "default" not in lim:
+                r.fail(name, "起点の送り", "limit に既定値（default）が無い（AIP-158）")
             if "nextCursor" not in (ok.get("properties") or {}):
                 r.fail(name, "起点の送り", "応答に次の起点（nextCursor）が無い")
 
@@ -558,7 +647,8 @@ def selftest(kind):
         add = copy.deepcopy(doc)  # 足すだけの変更（任意の引数、応答の欄、状態番号）は壊さない
         add["paths"]["/v1/orders"]["get"]["parameters"].append({"name": "region", "in": "query", "schema": {"type": "string"}})
         add["components"]["schemas"]["OrderList"]["properties"]["region"] = {"type": "string"}
-        add["paths"]["/v1/orders"]["get"]["responses"]["429"] = add["paths"]["/v1/orders"]["get"]["responses"]["400"]
+        add["paths"]["/v1/orders"]["get"]["responses"]["429"] = dict(add["paths"]["/v1/orders"]["get"]["responses"]["400"],
+                                                                     headers={"Retry-After": {"schema": {"type": "integer"}}})
         with tempfile.TemporaryDirectory() as tmp:
             pa = pathlib.Path(tmp) / "add.json"
             pa.write_text(json.dumps(add), encoding="utf-8")
@@ -567,6 +657,9 @@ def selftest(kind):
             rc, out = quiet(run_contract, [str(FIX / "bad-contract.json")])
             for rule in ("エラーの 4 点", "冪等キー", "認可", "起点の送り"):
                 checks.append((f"[{rule}]" in out, f"負例の契約で「{rule}」が出ない"))
+            rc, out = quiet(run_contract, [str(FIX / "bad-contract-web.json")])
+            for rule in ("OpenAPI", "パス", "起点の送り", "エラーの形", "エラーのコード", "冪等キー", "長い処理", "楽観ロック", "PATCH", "回数の上限", "版", "契約の試験"):
+                checks.append((rc == 1 and f"[{rule}]" in out, f"Web API の負例の契約で「{rule}」が出ない"))
     elif kind == "plan":
         rc, out = quiet(run_plan, [str(PLAN)])
         checks.append((rc == 0, f"完成例が落ちた: {out[-400:]}"))

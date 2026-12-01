@@ -63,7 +63,8 @@ def validate(v, s, path="$"):
 
 def schema_of(path, method, status):
     resp = CONTRACT["paths"][path][method]["responses"][str(status)]
-    return resp["content"]["application/json"]["schema"]
+    content = resp["content"]
+    return (content.get("application/problem+json") or content["application/json"])["schema"]
 
 
 # ---- 旧 API と新 API が同じ注文に書くときの 4 つの決まり（計画の「版と段の表」と「書き手」。第 9 回の決め 5）
@@ -412,6 +413,8 @@ class OrdersApiTest(unittest.TestCase):
         self.assertEqual(st, 400)
         self.assertEqual(set(d["error"]) >= {"category", "cause", "action", "traceId"}, True)
         self.assertEqual(d["error"]["traceId"], hdr["X-Trace-Id"])
+        # RFC 9457: メディア型は problem+json、本文の status は HTTP の状態番号と同じ
+        self.assertEqual((hdr["Content-Type"].split(";")[0], d["status"], d["type"]), ("application/problem+json", st, "about:blank"))
 
     def test_one_line_log_without_personal_data(self):
         self.call("GET", "/v1/orders?q=松本", OP, route="/v1/orders")

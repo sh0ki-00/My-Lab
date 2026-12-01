@@ -3,7 +3,13 @@
   "info": {
     "title": "注文 API（架空の EC サイトの管理画面）",
     "version": "1.2.0",
-    "description": "設計と実装計画 skills/backend/examples/backend-plan-order-list.md の契約。数値はすべて架空。時刻は UTC の RFC 3339、金額は円の整数。"
+    "description": "設計と実装計画 skills/backend/examples/backend-plan-order-list.md の契約。数値はすべて架空。時刻は UTC の RFC 3339、金額は円の整数。",
+    "x-consumers": [
+      {
+        "name": "注文の管理画面（frontend）",
+        "contractTest": "samples/api/test_orders_api.py の契約の形の試験（提供する側の試験）。使う側の Pact の契約は未作成"
+      }
+    ]
   },
   "servers": [
     {
@@ -156,7 +162,7 @@
           "400": {
             "description": "INVALID_REQUEST（契約に無い引数、空の値、同じ引数の重ね、範囲外の limit、64 字を超える q、時差の無い since、15 分より前の since、条件と結びつかない起点、署名の合わない起点、前の日の一覧の起点）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -166,7 +172,7 @@
           "401": {
             "description": "AUTH_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -176,7 +182,7 @@
           "500": {
             "description": "ORDER_LIST_INTERNAL",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -186,7 +192,7 @@
           "503": {
             "description": "ORDER_LIST_UPSTREAM_SLOW（API 自身の打ち切り 8 秒。lock の待ちを含む。鍵ごとの同時の要求の上限を超えたときも、待たずに返す。since は、変化の記録のトリガーが無いあいだも返す）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -237,7 +243,7 @@
           "400": {
             "description": "INVALID_REQUEST（注文番号が契約の形 ^[0-9]{6,12}$ に合わない）。無い注文の 404 と分ける",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -247,7 +253,7 @@
           "401": {
             "description": "AUTH_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -257,7 +263,7 @@
           "404": {
             "description": "ORDER_NOT_FOUND（他の店の注文も同じ）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -267,7 +273,7 @@
           "500": {
             "description": "ORDER_LIST_INTERNAL",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -277,7 +283,7 @@
           "503": {
             "description": "ORDER_DETAIL_UPSTREAM_SLOW（打ち切りと、鍵ごとの同時の要求の上限）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -339,7 +345,7 @@
           "400": {
             "description": "INVALID_REQUEST、IDEMPOTENCY_KEY_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -349,7 +355,7 @@
           "401": {
             "description": "AUTH_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -359,7 +365,7 @@
           "403": {
             "description": "FORBIDDEN_ROLE（閲覧者）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -369,7 +375,7 @@
           "409": {
             "description": "ORDER_ALREADY_SHIPPED（全件が先に済）、ORDER_SHIP_PARTIAL（出荷指示にできた行が 0 件）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/WriteErrorBody"
                 }
@@ -379,7 +385,7 @@
           "422": {
             "description": "IDEMPOTENCY_KEY_MISMATCH",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -389,7 +395,7 @@
           "500": {
             "description": "ORDER_WRITE_INTERNAL",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -399,7 +405,7 @@
           "503": {
             "description": "ORDER_WRITE_UNAVAILABLE（何も書かずに断った。利用者ごとの同時の要求の上限、lock と行の鍵の待ちの打ち切り）。冪等キーは取らないので、しばらく待って同じキーで送り直せる。画面は原因と対処を API の文のまま出す。書いた行を変化の記録のトリガーが印していなかったときも、全部を戻して返す。ORDER_WRITE_DISABLED（新 API の書き込みを止めた戻し。機能フラグで画面を旧 API に戻した）は、送り直しでは通らないので、画面を読み込み直させる（旧画面が開く）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -461,7 +467,7 @@
           "400": {
             "description": "INVALID_REQUEST、IDEMPOTENCY_KEY_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -471,7 +477,7 @@
           "401": {
             "description": "AUTH_REQUIRED",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -481,7 +487,7 @@
           "403": {
             "description": "FORBIDDEN_ROLE（閲覧者）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -491,7 +497,7 @@
           "409": {
             "description": "ORDER_CANCEL_NOT_ALLOWED、ORDER_NOT_FOUND（取り消せた行が 0 件。他の店の注文も 404 にせず、行ごとの結果の not_found で返す）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/WriteErrorBody"
                 }
@@ -501,7 +507,7 @@
           "422": {
             "description": "IDEMPOTENCY_KEY_MISMATCH",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -511,7 +517,7 @@
           "500": {
             "description": "ORDER_WRITE_INTERNAL",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -521,7 +527,7 @@
           "503": {
             "description": "ORDER_WRITE_UNAVAILABLE（何も書かずに断った。利用者ごとの同時の要求の上限、lock と行の鍵の待ちの打ち切り）。冪等キーは取らないので、しばらく待って同じキーで送り直せる。画面は原因と対処を API の文のまま出す。書いた行を変化の記録のトリガーが印していなかったときも、全部を戻して返す。ORDER_WRITE_DISABLED（新 API の書き込みを止めた戻し。機能フラグで画面を旧 API に戻した）は、送り直しでは通らないので、画面を読み込み直させる（旧画面が開く）",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
@@ -602,9 +608,24 @@
       "ErrorBody": {
         "type": "object",
         "required": [
+          "type",
+          "title",
+          "status",
           "error"
         ],
         "properties": {
+          "type": {
+            "type": "string",
+            "description": "問題の種類の URI。種類を分けないときは about:blank（RFC 9457）"
+          },
+          "title": {
+            "type": "string",
+            "description": "状態番号の短い説明。同じ種類なら毎回同じ（RFC 9457）"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP の状態番号と同じ値（RFC 9457）"
+          },
           "error": {
             "$ref": "#/components/schemas/Error"
           }
@@ -613,11 +634,26 @@
       "WriteErrorBody": {
         "type": "object",
         "required": [
+          "type",
+          "title",
+          "status",
           "error",
           "results",
           "summary"
         ],
         "properties": {
+          "type": {
+            "type": "string",
+            "description": "問題の種類の URI。種類を分けないときは about:blank（RFC 9457）"
+          },
+          "title": {
+            "type": "string",
+            "description": "状態番号の短い説明。同じ種類なら毎回同じ（RFC 9457）"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP の状態番号と同じ値（RFC 9457）"
+          },
           "error": {
             "$ref": "#/components/schemas/Error"
           },

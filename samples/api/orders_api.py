@@ -718,7 +718,9 @@ class OrdersApi:
             line["reject"] = ctx["reject"]
         with self.log_lock:
             self.log.write(json.dumps(line, ensure_ascii=False) + "\n")
-        hdr = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Trace-Id": trace, "X-Request-Id": req_id}
+        # エラーの本文は RFC 9457 の problem details（type・title・status に、今の error の欄を足した形）
+        media = "application/problem+json" if isinstance(payload, dict) and "error" in payload else "application/json"
+        hdr = {"Content-Type": f"{media}; charset=utf-8", "Cache-Control": "no-store", "X-Trace-Id": trace, "X-Request-Id": req_id}
         if ctx["replayed"]:
             hdr["Idempotent-Replayed"] = "true"
         return status, hdr, out
@@ -729,7 +731,8 @@ class OrdersApi:
             cause = ERRORS_ONE[code]
         cause, action = cause.format(n=n, m=m), action.format(n=n, m=m)
         st = status or st
-        body = {"error": {"code": code, "category": cat, "cause": cause, "action": action, "traceId": trace}}
+        body = {"type": "about:blank", "title": http.HTTPStatus(st).phrase, "status": st,
+                "error": {"code": code, "category": cat, "cause": cause, "action": action, "traceId": trace}}
         if results is not None:
             body["results"] = results
         return st, body, code

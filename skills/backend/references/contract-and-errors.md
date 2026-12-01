@@ -2,7 +2,7 @@
 
 > **3 行でわかる要約**
 > 1. API の契約・エラー・冪等キー・一括の書き込みを、どう決めるかの参考資料です。
-> 2. 契約を先に OpenAPI 3.1 の JSON で書き、壊す変更は版を分けます。エラーは 4 点、書き込みは冪等キーを必須にします。
+> 2. 契約を先に OpenAPI 3.1 の JSON で書き、壊す変更は版を分けます。エラーは problem details の形で 4 点を持ち、書き込みは冪等キーを必須にします。
 > 3. 計画を書くときに、この表で決めを確かめ、`scripts/contract-check.sh` を通してください。
 
 ## 契約を先に書く
@@ -70,6 +70,29 @@
 | 同じキーで同じ内容 | 最初の応答。見出し `Idempotent-Replayed: true` |
 | 同じキーで違う内容 | 422 |
 
+## Web API の 12 の決まり
+
+契約は、次の 12 の決まりにもそろえます。どれも `scripts/contract-check.sh` が契約の JSON から機械で見ます。出どころは Google の AIP、Microsoft と Zalando の指針、RFC、IETF の草案、Pact です。
+
+| # | 決まり | 検査の名前 | 出どころ |
+|---|---|---|---|
+| 1 | openapi は 3.1。info に title と version。operationId は全部の操作にあり、重ならない | [OpenAPI] | OpenAPI 3.1.0 |
+| 2 | パスは小文字の kebab-case（`{orderId}` の引数と `v1` の版は除く） | [パス] | Zalando の指針 |
+| 3 | 一覧は起点の送り。limit に上限（maximum）と既定値（default） | [起点の送り] | AIP-158 |
+| 4 | 4xx と 5xx は application/problem+json で、type・title・status を必須にする。今のエラーの 4 点は error の欄に残す | [エラーの形] | RFC 9457 |
+| 5 | エラーの code の一覧（enum）を契約に持ち、値は大文字の snake_case で 63 字まで | [エラーのコード] | AIP-193 |
+| 6 | 書き込みは Idempotency-Key を必須にし、400（鍵が無い）・409（同じ鍵が処理中）・422（同じ鍵で違う内容）と、鍵の保持の期間を書く | [冪等キー] | IETF の Idempotency-Key の草案、Stripe |
+| 7 | 202 で返す長い処理は、Retry-After と、処理の資源の Location か Operation-Location を返す | [長い処理] | AIP-151、Microsoft の指針 |
+| 8 | PUT と PATCH は If-Match を受け、合わなければ 412。同じパスの GET は ETag を返す | [楽観ロック] | Microsoft の指針、RFC 9110 |
+| 9 | PATCH の本文は application/merge-patch+json | [PATCH] | RFC 7396、Microsoft の指針 |
+| 10 | 429 を返す操作は Retry-After を返す。RateLimit のヘッダーは草案と書いて使う | [回数の上限] | Zalando の指針、IETF の RateLimit の草案 |
+| 11 | 版の決め方を持つ。全部のパスを /v1/ のような大きな版で始めるか、全部の操作に api-version の引数を置く | [版] | AIP-185、Microsoft の指針 |
+| 12 | info.x-consumers に使う側の名前と契約の試験（contractTest）を書く。使う側ごとに Pact の契約を持ち、CI で配る前に can-i-deploy を回す（WARN） | [契約の試験] | Pact の文書 |
+
+Idempotency-Key と RateLimit のヘッダーは、どちらも IETF の草案で、まだ RFC ではありません。版が変わったら、この表を見直します。
+
+他人の資源に返す番号は、今の決まりのまま 404 で隠します。AIP-193 は、権限を先に見て 403 を返す形を勧めています。どちらも、資源が在るかを他人に教えない点は同じで、この一式は OWASP の API1 の考えに合わせて 404 を選びました（改善提案書 R-20261201-01 の問い 2）。
+
 ## 出典
 
 決めの根拠にした資料です。
@@ -81,3 +104,8 @@
 | Google AIP-158「Pagination」（<https://google.aip.dev/158>） | 起点の送り |
 | RFC 9457「Problem Details for HTTP APIs」（<https://www.rfc-editor.org/rfc/rfc9457>） | エラーの本文に原因と種類を持たせる考え |
 | IETF「The Idempotency-Key HTTP Header Field」（<https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/>） | 冪等キーの見出しと 422 |
+| Google AIP-193「Errors」（<https://google.aip.dev/193>）、AIP-151「Long-running operations」（<https://google.aip.dev/151>）、AIP-185「API Versioning」（<https://google.aip.dev/185>） | エラーのコード、長い処理、版（参照日 2026-12-01） |
+| Microsoft Azure REST API Guidelines（<https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md>） | ETag と If-Match と 412、merge-patch、202 の Operation-Location（参照日 2026-12-01） |
+| Zalando RESTful API Guidelines（<https://opensource.zalando.com/restful-api-guidelines/>） | パスの kebab-case、429 と Retry-After（参照日 2026-12-01。本文の一部を読んだ） |
+| IETF「RateLimit header fields for HTTP」の草案（12 版） | 回数の上限のヘッダー（参照日 2026-12-01） |
+| Pact の文書（<https://docs.pact.io/pact_broker/can_i_deploy>） | 使う側の契約の試験と can-i-deploy（参照日 2026-12-01） |

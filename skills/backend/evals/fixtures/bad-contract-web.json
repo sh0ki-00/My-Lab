@@ -1,0 +1,84 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "負例: Web API の決まりに外れた契約（架空）",
+  "version": "1.0.0"
+ },
+ "security": [{"bearer": []}],
+ "paths": {
+  "/Orders": {
+   "get": {
+    "operationId": "listOrders",
+    "parameters": [
+     {"name": "after", "in": "query", "schema": {"type": "string"}},
+     {"name": "limit", "in": "query", "schema": {"type": "integer", "maximum": 100}}
+    ],
+    "responses": {
+     "200": {"description": "一覧", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrderList"}}}},
+     "400": {"description": "誤り", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+     "429": {"description": "回数の上限", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}}
+    }
+   },
+   "post": {
+    "operationId": "listOrders",
+    "parameters": [
+     {"name": "Idempotency-Key", "in": "header", "required": true, "description": "冪等キー", "schema": {"type": "string"}}
+    ],
+    "responses": {
+     "202": {"description": "受け付けた", "content": {"application/json": {"schema": {"type": "object"}}}},
+     "400": {"description": "誤り", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}}
+    }
+   }
+  },
+  "/Orders/{orderId}": {
+   "get": {
+    "operationId": "getOrder",
+    "responses": {
+     "200": {"description": "1 件", "content": {"application/json": {"schema": {"type": "object"}}}},
+     "404": {"description": "無い", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}}
+    }
+   },
+   "put": {
+    "operationId": "replaceOrder",
+    "parameters": [
+     {"name": "Idempotency-Key", "in": "header", "required": true, "description": "冪等キー。24 時間保持", "schema": {"type": "string"}}
+    ],
+    "responses": {
+     "200": {"description": "置き換えた", "content": {"application/json": {"schema": {"type": "object"}}}},
+     "400": {"description": "誤り", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}},
+     "409": {"description": "競合", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}},
+     "422": {"description": "内容の違い", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}}
+    }
+   },
+   "patch": {
+    "operationId": "updateOrder",
+    "parameters": [
+     {"name": "Idempotency-Key", "in": "header", "required": true, "description": "冪等キー。24 時間保持", "schema": {"type": "string"}}
+    ],
+    "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+    "responses": {
+     "200": {"description": "直した", "content": {"application/json": {"schema": {"type": "object"}}}},
+     "400": {"description": "誤り", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}},
+     "409": {"description": "競合", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}},
+     "422": {"description": "内容の違い", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemBody"}}}}
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}},
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": ["code", "category", "cause", "action", "traceId"],
+    "properties": {
+     "code": {"type": "string", "enum": ["order_not_found", "ORDER_SHIP_PARTIAL"]},
+     "category": {"type": "string"}, "cause": {"type": "string"}, "action": {"type": "string"}, "traceId": {"type": "string"}
+    }
+   },
+   "ErrorBody": {"type": "object", "required": ["error"], "properties": {"error": {"$ref": "#/components/schemas/Error"}}},
+   "ProblemBody": {"type": "object", "required": ["error"], "properties": {"type": {"type": "string"}, "title": {"type": "string"}, "status": {"type": "integer"}, "error": {"$ref": "#/components/schemas/Error"}}},
+   "OrderList": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object"}}, "nextCursor": {"type": "string"}}}
+  }
+ }
+}
