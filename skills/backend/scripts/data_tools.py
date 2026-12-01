@@ -2969,6 +2969,9 @@ def selftest(kind):
             jlog, jdraft = tmp / "ja.jsonl", tmp / "ja.md"
             code, out = quiet(run_profile, ["--db", str(jdb), "--env", "手元の作り物", "--log", str(jlog), "--draft", str(jdraft)])
             both = (jdraft.read_text(encoding="utf-8") if jdraft.exists() else "") + (jlog.read_text(encoding="utf-8") if jlog.exists() else "")
+            # 記録のハッシュ値（16 進 64 桁）は値の写しではない。数字だけの "1234" は、64 桁の中に約 0.1% の確率で偶然現れ、
+            # 記録 20 行で自己試験が約 1.3% 落ちていた。ハッシュ値の欄だけを、形がちょうど合うときに限って外して探す
+            both = re.sub(r'"hash":\s*"[0-9a-f]{64}"', '"hash": ""', both)
             leaked = [w for w in ("架空 一郎", "架空県", "１２３４", "1234", "架空 三郎", "問い合わせの本文") if w in both]
             results.append((code == 0 and not leaked, f"日本語の列か影の表の値が、下書きか記録に出た: {leaked} {out[-200:]}"))
             code, out = quiet(run_profile, ["--db", str(db), "--env", "本番", "--log", str(tmp / "p.jsonl")])
