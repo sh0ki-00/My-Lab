@@ -1,0 +1,9 @@
+-- 負例: 見積もりが実際より 100 倍以上少なく、大きな表を全件読む実行計画（架空の値）。explain-check.sh が WARN を 2 つ出す。
+Sort  (cost=1520.33..1522.83 rows=1000 width=48) (actual time=95.110..101.402 rows=120000 loops=1)
+  Sort Key: ship_date, id
+  Buffers: shared hit=2210 read=3170
+  ->  Seq Scan on orders o  (cost=0.00..1470.50 rows=1000 width=48) (actual time=0.012..61.880 rows=120000 loops=1)
+        Filter: (ship_date >= '2026-12-02'::date)
+        Buffers: shared hit=2210 read=3170
+Planning Time: 0.201 ms
+Execution Time: 108.913 ms

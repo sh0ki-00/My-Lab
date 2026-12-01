@@ -1,0 +1,11 @@
+-- 完成例: 注文の一覧の 1 ページ目の実行計画（架空の値。形は PostgreSQL 16 の EXPLAIN (ANALYZE, BUFFERS) の text 形式）。
+-- 取り方: EXPLAIN (ANALYZE, BUFFERS) に queries-order-list.sql の 1 の文を渡す。書き換える文なら BEGIN と ROLLBACK で包む。
+-- 読み方: インデックスの順に 50 行だけ読み、並べ替えが無い。見積もりの 50 行と実際の 50 行がそろっている。
+Limit  (cost=0.43..18.27 rows=50 width=48) (actual time=0.031..0.214 rows=50 loops=1)
+  Buffers: shared hit=54
+  ->  Index Scan using orders_shop_id_ship_date_id_idx on orders o  (cost=0.43..1206.51 rows=3381 width=48) (actual time=0.030..0.205 rows=50 loops=1)
+        Index Cond: ((shop_id = 7) AND (ship_date >= '2026-12-02'::date) AND (ship_date < '2026-12-03'::date))
+        Filter: (ROW(ship_date, id) > ROW('2026-12-02'::date, '01938a2e-0000-7000-8000-000000000000'::uuid))
+        Buffers: shared hit=54
+Planning Time: 0.142 ms
+Execution Time: 0.241 ms
