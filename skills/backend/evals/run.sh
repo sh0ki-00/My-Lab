@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 6 件）。機械で判定できる分だけを回す。
+# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 7 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 計画の完成例は通り、雛形は穴埋めのままなので落ちる。契約の完成例と雛形は 1 版の決まりを通る。
 #   2) 計画の負例 fixtures/bad-plan.md が、12 の決まりで名指しで落ちる。
 #   3) 契約の負例: fixtures/bad-contract.json が 4 つの決まりで、壊した 2 版目が 6 種類の壊す変更で落ちる。同じ版どうしは通る。
@@ -14,6 +14,8 @@
 #      辞書の完成例 examples/data-dictionary-messy-shop.md が --root samples/messy-shop で通る。
 #      git の無いプロジェクトの辞書: commit の欄が「git なし」と作った時刻と根拠のハッシュ値なら通り、ハッシュ値が無い、
 #      git の作業ツリーの中、根拠のファイルが変わった、の 3 つは [鮮度] で落ちる。
+#   7) DB の設計と SQL: スキーマ・問い合わせと移行・実行計画の完成例が通り、壊した材料（bad-schema.sql、bad-queries.sql、
+#      bad-query-builder.py、bad-explain.txt）が決まりの名前で落ちるか、WARN で知らせる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -163,6 +165,20 @@ judge "git の作業ツリーの中では「git なし」を [鮮度] で落と�
 printf '// 足した行\n' >> "$NG/code/app/Models/Order.php"
 judge "根拠のファイルが変わると、「git なし」の辞書は [鮮度] で落ちる" PASS "$(has data-dictionary-check '\[鮮度\] .*ハッシュ値が合わない' "$NG/nogit.md" "${NGCHK[@]}")"
 unset GIT_CEILING_DIRECTORIES
+
+# 7) DB の設計と SQL（改善提案書 R-20261201-01 の段階 2）: 完成例 4 本が通り、壊した材料が決まりの名前で落ちる
+judge "examples/schema-order-list.sql（スキーマ）" PASS "$(verdict schema-check "$EX/schema-order-list.sql")"
+judge "examples/queries-order-list.sql と migration-order-list.sql（SQL と移行）" PASS "$(verdict sql-check "$EX/queries-order-list.sql" "$EX/migration-order-list.sql")"
+judge "examples/explain-order-list.txt（実行計画）" PASS "$(verdict explain-check "$EX/explain-order-list.txt")"
+for rule in 名前 鍵 ON\ DELETE 外部キーのインデックス 金額の型 区切りの値 多態の参照 時刻の型 論理削除; do
+  judge "fixtures/bad-schema.sql が「${rule}」で落ちる" PASS "$(has schema-check "\\[$rule\\]" "$FX/bad-schema.sql")"
+done
+for rule in OFFSET "先頭の %" "NOT IN" 半開区間 分離レベル lock_timeout CONCURRENTLY "NOT NULL の列"; do
+  judge "fixtures/bad-queries.sql が「${rule}」で落ちる" PASS "$(has sql-check "\\[$rule\\]" "$FX/bad-queries.sql")"
+done
+judge "fixtures/bad-query-builder.py が [束縛] で落ちる" PASS "$(has sql-check '\[束縛\]' "$FX/bad-query-builder.py")"
+judge "fixtures/bad-explain.txt が見積もりの差を知らせる" PASS "$(has explain-check '\[見積もりの差\]' "$FX/bad-explain.txt")"
+judge "fixtures/bad-explain.txt が全件読みを知らせる" PASS "$(has explain-check '\[全件読み\]' "$FX/bad-explain.txt")"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1
