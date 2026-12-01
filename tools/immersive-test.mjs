@@ -291,11 +291,11 @@ async function firstScreen(origin, outFile, mm) {
 
 // 監修の材料: seek で撮るフレーム、本当に押して撮るフレーム、方向の 3 案。一覧（frames.json）に撮った条件を残す。
 // 撮るもの（監修記録の完成例 design-review-dive-log.md のフレームの一覧と同じ条件。監修のたびに手で撮らなくて済む）:
-//   seek: 初回の 0ms から終わりまで 100ms ごと（full-）、2 回目以降の短い版の 0ms から終わりまで 100ms ごとと 250ms（short-）、
+//   seek: 初回の 0ms から終わりまで 100ms ごとと終わり（full-）、2 回目以降の短い版の 0ms から終わりまで 100ms ごとと半ばと終わり（short-）、
 //         動きを減らす設定の 0ms・半ば・終わり（reduced-）
 //   押して: 静止の画面（終わって 400ms 後）、飛ばしたとき（500ms で字のキー k の前とあと）、背景を止める前後の 1 秒あけた 2 枚ずつ、
 //         Tab の焦点（スタート・パスワード・乗船する）、乗船するのホバーと押し込み、誤りの状態、送信中の姿、
-//         戻る（View Transitions）の 0ms から 400ms まで 100ms ごと、素材が間に合わないとき（scene.js を遅らせ、押して 100・300・700ms。実時間）
+//         戻る（View Transitions）の 0ms から終わり（--duration-move）まで 100ms ごとと終わり、素材が間に合わないとき（scene.js を遅らせ、押して 100・300・700ms。実時間）
 //   画面の条件: 幅 375px の計器盤、強制カラーの計器盤（焦点つき）
 async function shots(browser, origin, out, mm, ledger) {
   const frames = path.join(out, 'frames');
@@ -325,13 +325,14 @@ async function shots(browser, origin, out, mm, ledger) {
     const { context, page } = await newPage(browser, { reducedMotion: 'no-preference' }, sink, '撮影', mm);
     await page.goto(`${origin}/`, { waitUntil: 'load' });
     await ready(page);
-    for (let ms = 0; ms <= full; ms += 100) {
+    const fullTimes = [...new Set([...Array.from({ length: Math.floor(full / 100) + 1 }, (_, i) => i * 100), full])];
+    for (const ms of fullTimes) {
       await seekTo(page, ms, 'full');
       await take(page, frames, `full-${pad(ms)}.png`, `初回 ${ms}ms（seek）`);
     }
     const times = [];
     for (let ms = 0; ms <= short; ms += 100) times.push(ms);
-    times.push(250);
+    times.push(Math.round(short / 2), short);
     for (const ms of times.sort((a, b) => a - b)) {
       await seekTo(page, ms, 'short');
       await take(page, frames, `short-${pad(ms)}.png`, `2 回目以降の短い版 ${ms}ms（seek）`);
@@ -354,7 +355,7 @@ async function shots(browser, origin, out, mm, ledger) {
     const { context, page } = await newPage(browser, { reducedMotion: 'no-preference' }, sink, '撮影の操作', mm);
     await page.goto(`${origin}/`, { waitUntil: 'load' });
     await ready(page);
-    await sleep(500); // 背景の canvas が溶け込む 400ms を待つ
+    await sleep(500); // 背景の canvas が溶け込む --duration-move（377ms）を待つ
     // Tab の焦点: スタート
     await page.keyboard.press('Tab');
     await twoFrames(page);
@@ -423,7 +424,9 @@ async function shots(browser, origin, out, mm, ledger) {
       return 0;
     });
     if (vt) {
-      for (let ms = 0; ms <= 400; ms += 100) {
+      const moveMs = parseFloat(fs.readFileSync(path.join(sampleDir, 'tokens.css'), 'utf8').match(/--duration-move:\s*(\d+)ms/)[1]);
+      const retTimes = [...new Set([...Array.from({ length: Math.floor(moveMs / 100) + 1 }, (_, i) => i * 100), moveMs])];
+      for (const ms of retTimes) {
         await page.evaluate((t) => window.__vtShots.forEach((a) => { a.currentTime = t; }), ms);
         await twoFrames(page);
         await take(page, frames, `return-${pad(ms)}.png`, `戻る（View Transitions）${ms}ms（動きを止めて巻いた）`);
@@ -694,16 +697,16 @@ function selftest(mm) {
     const ledger = JSON.parse(fs.readFileSync(path.join(sampleDir, 'ledger.json'), 'utf8'));
     const text = fs.readFileSync(planPath, 'utf8');
     const plan = planTable(text);
-    checks.push([plan.rows && plan.rows.length === 9 && plan.lengths[0] === 1400, `演出計画書の表を読めない（${plan.rows ? plan.rows.length : 0} 行、初回 ${plan.lengths[0]}ms）`]);
+    checks.push([plan.rows && plan.rows.length === 9 && plan.lengths[0] === 987, `演出計画書の表を読めない（${plan.rows ? plan.rows.length : 0} 行、初回 ${plan.lengths[0]}ms）`]);
     checks.push([comparePlan(plan, ledger).length === 0, `今の台帳と演出計画書が食い違う: ${comparePlan(plan, ledger).join(' / ')}`]);
     const moved = JSON.parse(JSON.stringify(ledger));
-    moved.versions.full.beats[2].ms = 600;
-    checks.push([comparePlan(plan, moved).some((d) => d.includes('長さ 640ms／600ms')), '台帳の拍の長さを変えても、食い違いが出ない']);
+    moved.versions.full.beats[2].ms = 610;
+    checks.push([comparePlan(plan, moved).some((d) => d.includes('長さ 377ms／610ms')), '台帳の拍の長さを変えても、食い違いが出ない']);
     const eased = JSON.parse(JSON.stringify(ledger));
     eased.versions.full.beats[6].ease = 'standard';
     checks.push([comparePlan(plan, eased).some((d) => d.includes('曲線 settle／standard')), '台帳の拍の曲線を変えても、食い違いが出ない']);
-    const shifted = planTable(text.replace('| 160ms | 見せ場 |', '| 180ms | 見せ場 |'));
-    checks.push([comparePlan(shifted, ledger).some((d) => d.includes('時刻 180ms／160ms')), '計画書の時刻を変えても、食い違いが出ない']);
+    const shifted = planTable(text.replace('| 144ms | 見せ場 |', '| 178ms | 見せ場 |'));
+    checks.push([comparePlan(shifted, ledger).some((d) => d.includes('時刻 178ms／144ms')), '計画書の時刻を変えても、食い違いが出ない']);
     checks.push([comparePlan(planTable('# 演出計画書: 空\n'), ledger)[0].includes('時刻ごとの表'), '表の無い計画書が誤りにならない']);
   } catch (e) {
     checks.push([false, `台帳か演出計画書を読めない: ${String(e.message).split('\n')[0]}`]);

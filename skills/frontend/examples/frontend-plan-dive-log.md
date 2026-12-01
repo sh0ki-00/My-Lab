@@ -8,10 +8,9 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-11-26 |
-| 状態 | 完成例。サンプルを作り、motion-measure と immersive-test で測ったあとの版 |
+| 状態 | 完成例。サンプルを作り、motion-measure と immersive-test で測ったあとの版。2026-11-27 に、サンプルの寸法と時間をフィボナッチの数列の段に直し、測り直した |
 | 画面の型 | 没入の型。受付票から写した（デザイン計画書と同じ） |
 | 数値 | 予算と合格の線は案。サンプルの実測値は自己点検票 `self-check-dive-log.md` にある |
-| 数列 | 数列の前の版（2026-11-27 より前）。値は見本アプリと実測につながるので、次の PR で数列に直す |
 | 入力 | デザイン計画書 `design-plan-dive-log.md`、演出計画書 `motion-plan-dive-log.md`。どちらも `skills/designer/examples/` にある |
 | 置き場 | 本番の案件では tmp/flow/dive-log/frontend-plan.md。計測の設定 motion-measure.json も同じ置き場に置く |
 
@@ -135,7 +134,7 @@ flowchart TD
 
 | 事項 | 決めたこと | 確かめ方 |
 |---|---|---|
-| 動き | 応答は 80・120・180ms、移動は 400ms、見せ場は 1,400ms と 600ms。縮小版はトークンで 0ms か 150ms | motion-lint |
+| 動き | 応答は 89・144ms、移動は 377ms、見せ場の部品は 233・377・610ms、見せ場の全体は 987ms と 377ms。縮小版はトークンで 0ms か 144ms。どれもフィボナッチの数列の段 | motion-lint、fib-check |
 | 国際化 | 字は日本語だけ。文言は index.html と app.js の MESSAGES に集める | MESSAGES の行を数える |
 | 安全 | 外の素材を読まない。送信しない | check.mjs の「外の素材」と、計測の外への要求 0 件 |
 | 型と道具 | ライブラリなし。node --check と token-lint と motion-lint | frontend-gate.sh |

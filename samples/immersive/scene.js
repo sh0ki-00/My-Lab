@@ -184,7 +184,7 @@ export function createSea(canvas, { seed, colors, ambient }) {
   }
 
   function snow(travel, clock, speed) {
-    const pad = 12;
+    const pad = 13;
     const span = h + pad * 2;
     const base = ambient.speed_px_per_ms;
     ctx.fillStyle = rgb(snowRgb);

@@ -31,26 +31,25 @@
     --font-title: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
     --font-text: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
     --font-num: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
-    --size-title: clamp(40px, 9vw, 88px);
-    --size-lede: 16px;
-    --size-body: 15px;
-    --size-sub: 12px;
-    --gutter: 16px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 20px;
-    --space-14: 56px;
+    --size-title: clamp(34px, 9vw, 89px);
+    --size-lede: 13px;
+    --size-body: 13px;
+    --size-sub: 13px;
+    --gutter: 13px;
+    --space-8: 8px;
+    --space-13: 13px;
+    --space-21: 21px;
+    --space-55: 55px;
     --rim: 1px;
-    --radius: 6px;
-    --start-height: 56px;
-    --start-pad: 24px;
-    --lamp-size: 18px;
-    --lamp-glow-size: 56px;
-    --note-width: 300px;
-    --strip-height: 44px;
-    --tick-gap: 8px;
-    --tick-major: 40px;
+    --radius: 5px;
+    --start-height: 55px;
+    --start-pad: 21px;
+    --lamp-size: 21px;
+    --lamp-glow-size: 55px;
+    --note-width: 233px;
+    --strip-height: 34px;
+    --tick-gap: 5px;
+    --tick-major: 55px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background-color: var(--water-4); }
@@ -73,15 +72,15 @@
   }
   .note {
     max-width: var(--note-width);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-13) var(--space-13);
     border: var(--rim) solid var(--panel-rim);
     border-radius: var(--radius);
     background-color: var(--panel);
   }
   .note p { margin: 0; font-size: var(--size-sub); line-height: 1.6; color: var(--ink-sub); }
   .note .note-name { color: var(--ink); font-weight: 600; }
-  .content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--space-5) 0; }
-  .logline { margin: 0 0 var(--space-3); font-size: var(--size-sub); letter-spacing: 0.04em; color: var(--title-sub); }
+  .content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--space-21) 0; }
+  .logline { margin: 0 0 var(--space-13); font-size: var(--size-sub); letter-spacing: 0.04em; color: var(--title-sub); }
   h1 {
     margin: 0;
     padding-inline-start: 0.12em;
@@ -93,14 +92,14 @@
     color: var(--title-ink);
     text-wrap: balance;
   }
-  .lede { margin: var(--space-4) 0 0; font-size: var(--size-lede); color: var(--title-sub); }
+  .lede { margin: var(--space-13) 0 0; font-size: var(--size-lede); color: var(--title-sub); }
   .start {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-13);
     min-height: var(--start-height);
-    margin-top: var(--space-14);
-    padding: 0 var(--start-pad) 0 var(--space-5);
+    margin-top: var(--space-55);
+    padding: 0 var(--start-pad) 0 var(--space-21);
     border: var(--rim) solid var(--panel-rim);
     border-radius: var(--start-height);
     background-color: var(--panel);
@@ -137,9 +136,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-13);
     min-height: var(--strip-height);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-13);
     border: var(--rim) solid var(--panel-rim);
     border-radius: var(--radius);
     background-color: var(--panel);
@@ -149,7 +148,7 @@
   .strip .num { font-family: var(--font-num); color: var(--ink); }
   .strip .ticks {
     flex: 1;
-    height: var(--space-2);
+    height: var(--space-8);
     background-image:
       repeating-linear-gradient(90deg, var(--ink-sub) 0 var(--rim), transparent var(--rim) var(--tick-major)),
       repeating-linear-gradient(90deg, var(--tick) 0 var(--rim), transparent var(--rim) var(--tick-gap));

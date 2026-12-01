@@ -2,7 +2,7 @@
    層は 3 つ。背景は canvas の .sea（scene.js が描く）、舞台は .stage の 2 つの場面と場面をまたぐ灯 .flight、前景は文字と入力欄とボタン。
    場面は html の data-scene（surface・diving・panel）で切り替える。見せ場「潜る」の動きは app.js が Web Animations API で付け、
    ここに置く動きは、応答（ホバー・押し込み・焦点・誤りの文）と、戻るときの View Transitions（移動）と、背景が来たときの溶け込みだけ。
-   応答の長さは計画書の動きの表のとおり。ホバーと押し込みは 80ms、焦点の移りは 120ms、誤りの文は 180ms。キーボードで動かしたときは 0ms。 */
+   応答の長さは計画書の動きの表のとおり。ホバーと押し込みは 89ms、焦点の移りと誤りの文は 144ms。キーボードで動かしたときは 0ms。 */
 
 *,
 *::before,
@@ -79,7 +79,7 @@ html[data-scene="panel"] .scene-surface {
   text-align: center;
 }
 .logline {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-13);
   font-size: var(--size-sub);
   letter-spacing: var(--tracking-label);
   color: var(--title-sub);
@@ -96,7 +96,7 @@ html[data-scene="panel"] .scene-surface {
   text-wrap: balance;
 }
 .lede {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-13) 0 0;
   font-size: var(--size-lede);
   color: var(--title-sub);
 }
@@ -105,10 +105,10 @@ html[data-scene="panel"] .scene-surface {
 .start {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-13);
   min-height: var(--start-height);
-  margin-top: var(--space-14);
-  padding: 0 var(--start-pad) 0 var(--space-5);
+  margin-top: var(--space-55);
+  padding: 0 var(--start-pad) 0 var(--space-21);
   border: var(--rim) solid var(--panel-rim);
   border-radius: var(--start-height);
   background-color: var(--panel);
@@ -123,7 +123,7 @@ html[data-scene="panel"] .scene-surface {
   border-color: var(--field-edge);
 }
 
-/* 灯。スタートの札、場面をまたぐ灯、電源ランプの 3 か所で同じ部品を使う。直径 12px の琥珀の円と、48px の光の輪 */
+/* 灯。スタートの札、場面をまたぐ灯、電源ランプの 3 か所で同じ部品を使う。直径 13px の琥珀の円と、55px の光の輪 */
 .lamp {
   position: relative;
   display: inline-block;
@@ -242,12 +242,12 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-13);
 }
 .power {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-13);
 }
 .power-label,
 .gauge {
@@ -262,7 +262,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
 }
 .ticks {
   height: var(--tick-height);
-  margin: var(--space-4) 0 var(--space-5);
+  margin: var(--space-13) 0 var(--space-21);
   background-image:
     repeating-linear-gradient(90deg, var(--ink-sub) 0 var(--rim), transparent var(--rim) var(--tick-major)),
     repeating-linear-gradient(90deg, var(--tick) 0 var(--rim), transparent var(--rim) var(--tick-gap));
@@ -279,7 +279,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   color: var(--ink);
 }
 .panel-lede {
-  margin: var(--space-1) 0 var(--space-6);
+  margin: var(--space-5) 0 var(--space-21);
   font-size: var(--size-label);
   color: var(--text-sub);
 }
@@ -287,16 +287,16 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
 /* 入力欄と乗船するボタン。入力の順に、上から灯る */
 .login {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-13);
 }
 .field {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-8);
 }
 .field label {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-8);
   font-size: var(--size-label);
   letter-spacing: var(--tracking-label);
   /* 計画書の色の表で、ラベルは目盛り（本文と同じ色） */
@@ -313,7 +313,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
 .field input {
   width: 100%;
   min-height: var(--control-height);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-13);
   border: var(--rim) solid var(--field-edge);
   border-radius: var(--radius-field);
   background-color: var(--panel-well);
@@ -325,7 +325,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
 .field input:hover {
   border-color: var(--ink-sub);
 }
-/* 誤りの状態。枠を警告灯にし、欄の下に誤りの文を 180ms（着く）で出す。
+/* 誤りの状態。枠を警告灯にし、欄の下に誤りの文を 144ms（着く）で出す。
    誤りの文の場所は、文が無いときも 2 行ぶん空けておく。文が出ても盤の高さが変わらず、中央寄せの盤が上へ跳ばない（2 回目の監修の指摘 N2）。
    誤りの文は、幅 375px でも 2 行に収まる長さにしてある */
 .field[data-invalid] input {
@@ -338,7 +338,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   color: var(--warn);
 }
 .field[data-invalid] .field-error {
-  animation: field-error-in var(--duration-3) var(--ease-arrive);
+  animation: field-error-in var(--duration-2) var(--ease-arrive);
 }
 @keyframes field-error-in {
   from {
@@ -349,7 +349,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
 .board {
   width: 100%;
   min-height: var(--control-height);
-  margin-top: var(--space-2);
+  margin-top: var(--space-8);
   border: var(--rim) solid transparent;
   border-radius: var(--radius-control);
   background-color: var(--plate);
@@ -374,7 +374,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   color: var(--text-sub);
 }
 
-/* 背景の動きを止める（WCAG 2.2 の 2.2.2）。画面の右下に、高さ 44px の字の札で常に置く。
+/* 背景の動きを止める（WCAG 2.2 の 2.2.2）。画面の右下に、高さ 34px（指で触る画面では 55px）の字の札で常に置く。
    押した状態は、印の形（丸から四角）と色と字の色の 3 つで示す */
 .calm {
   position: fixed;
@@ -383,9 +383,9 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-8);
   min-height: var(--control-height);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-13);
   border: var(--rim) solid var(--panel-rim);
   border-radius: var(--radius-control);
   background-color: var(--panel);
@@ -412,7 +412,7 @@ html[data-scene="diving"][data-version="full"] .power .lamp {
   background-color: var(--lamp);
 }
 
-/* 焦点の輪は灯の色。ポインターで焦点を移したときだけ 120ms で灯り、キーボードで移したときは 0ms（計画書の動きの表） */
+/* 焦点の輪は灯の色。ポインターで焦点を移したときだけ 144ms で灯り、キーボードで移したときは 0ms（計画書の動きの表） */
 .start:focus-visible,
 .calm:focus-visible,
 .board:focus-visible,
@@ -446,7 +446,7 @@ html[data-scene="panel"] .power .lamp {
   view-transition-name: lamp;
 }
 /* 灯の組は、あとから出る海面の層（surface-layer）より上に描く。名前の組は古い絵の順に並び、新しい絵にだけある海面の層が最後に来るので、
-   重ねの順を決めないと、200ms から現れるスタートの札の地が飛んでいる灯を覆う */
+   重ねの順を決めないと、144ms から現れるスタートの札の地が飛んでいる灯を覆う */
 ::view-transition-group(lamp) {
   z-index: 1;
   animation-duration: var(--duration-move);
@@ -459,9 +459,9 @@ html[data-scene="panel"] .power .lamp {
   animation-timing-function: var(--ease-standard);
 }
 /* 戻るの入れ替えの順（演出計画書の「戻るの入れ替えの順」、2 回目の監修の指摘 N1）。
-   root に残るのは水とマリンスノー（canvas）と地の板と隅の札で、上の 400ms・標準で位置を動かさずに溶け込む。
-   2 つの場面には別の名前を付け、見えている方だけを撮らせる。盤の層は 0〜200ms に去るの曲線で消え、
-   海面の層は 200〜400ms に着くの曲線で現れる。境の 200ms は --duration-move の半分なので、2 つの場面の字は同じフレームに出ない */
+   root に残るのは水とマリンスノー（canvas）と地の板と隅の札で、上の 377ms・標準で位置を動かさずに溶け込む。
+   2 つの場面には別の名前を付け、見えている方だけを撮らせる。盤の層は 0〜144ms に去るの曲線で消え（--return-leave）、
+   海面の層は 144〜377ms に着くの曲線で現れる（--return-arrive）。足すと --duration-move なので、2 つの場面の字は同じフレームに出ない */
 html[data-scene="panel"] .scene-panel {
   view-transition-name: board-layer;
 }
@@ -469,10 +469,10 @@ html[data-scene="surface"] .scene-surface {
   view-transition-name: surface-layer;
 }
 ::view-transition-old(board-layer) {
-  animation: return-leave calc(var(--duration-move) / 2) var(--ease-leave) both;
+  animation: return-leave var(--return-leave) var(--ease-leave) both;
 }
 ::view-transition-new(surface-layer) {
-  animation: return-arrive calc(var(--duration-move) / 2) var(--ease-arrive) calc(var(--duration-move) / 2) both;
+  animation: return-arrive var(--return-arrive) var(--ease-arrive) var(--return-leave) both;
 }
 @keyframes return-leave {
   to {
@@ -509,7 +509,7 @@ html.is-seeking *::after {
   html[data-scene="panel"] .power .lamp {
     view-transition-name: none;
   }
-  /* 戻るの縮小版は 150ms。水は 150ms で溶け込み、盤の層は 0〜75ms、海面の層は 75〜150ms で、曲線は標準。
+  /* 戻るの縮小版は 144ms。水は 144ms で溶け込み、盤の層は 0〜55ms、海面の層は 55〜144ms で、曲線は標準（長さはトークンの縮小版の値）。
      灯は名前を外したので位置を動かさず、電源ランプは盤と一緒に消え、札の灯は札と一緒に灯る */
   ::view-transition-group(root),
   ::view-transition-old(root),
@@ -517,12 +517,9 @@ html.is-seeking *::after {
     animation-duration: var(--duration-scene-reduced);
   }
   ::view-transition-old(board-layer) {
-    animation-duration: calc(var(--duration-scene-reduced) / 2);
     animation-timing-function: var(--ease-standard);
   }
   ::view-transition-new(surface-layer) {
-    animation-duration: calc(var(--duration-scene-reduced) / 2);
-    animation-delay: calc(var(--duration-scene-reduced) / 2);
     animation-timing-function: var(--ease-standard);
   }
 }

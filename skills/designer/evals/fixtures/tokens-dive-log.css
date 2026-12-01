@@ -1,7 +1,7 @@
 /* 没入の型のトークンの正例（架空のアプリ「深海の探査日誌」）。fidelity-check の自己試験と evals が使う。
    色は examples/design-plan-dive-log.md の 6 色だけを 16 進で書き、導出は color-mix の式で書く。
    時間と曲線は examples/motion-plan-dive-log.md のトークンの表と同じ名前と値にする。
-   今の型の計画書に当てると、--duration-scene の 1400ms が 300ms の線で落ちる。 */
+   今の型の計画書に当てると、--duration-scene の 987ms が 300ms の線で落ちる。 */
 :root {
   /* 名前つきの 6 色 */
   --sea-surface: #2F5A66;
@@ -17,23 +17,26 @@
   /* 書体。この Mac に入っている書体だけで 3 役 */
   --font-text: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
   --font-num: Menlo, monospace;
-  --size-title: 56px;
-  --size-body: 16px;
-  --size-sub: 14px;
-  /* 応答の 3 段 */
-  --duration-1: 80ms;
-  --duration-2: 120ms;
-  --duration-3: 180ms;
+  --size-title: 55px;
+  --size-body: 13px;
+  --size-sub: 13px;
+  /* 応答は 89ms と 144ms。--duration-3 は見せ場の部品 */
+  --duration-1: 89ms;
+  --duration-2: 144ms;
+  --duration-3: 233ms;
   /* 移動と見せ場。没入の型だけ */
-  --duration-move: 400ms;
-  --duration-scene: 1400ms;
-  --duration-scene-repeat: 600ms;
-  --duration-scene-reduced: 150ms;
+  --duration-move: 377ms;
+  --duration-scene: 987ms;
+  --duration-scene-repeat: 377ms;
+  --duration-scene-reduced: 144ms;
   /* 見せ場「潜る」の拍 */
-  --dive-snow: 640ms;
-  --dive-light-arc: 700ms;
-  --dive-water: 880ms;
-  --stagger: 60ms;
+  --dive-snow: 377ms;
+  --dive-light-arc: 377ms;
+  --dive-water: 610ms;
+  --stagger: 55ms;
+  /* 戻るの入れ替え。盤 144ms、海面 233ms で、足すと --duration-move */
+  --return-leave: 144ms;
+  --return-arrive: 233ms;
   /* 曲線は 4 つ */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-leave: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -52,5 +55,7 @@
     --dive-light-arc: 0ms;
     --dive-water: 0ms;
     --stagger: 0ms;
+    --return-leave: 55ms;
+    --return-arrive: 89ms;
   }
 }

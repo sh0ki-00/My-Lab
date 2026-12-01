@@ -35,24 +35,23 @@
     --button-ring: #0F1518;
     --font-text: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
     --font-num: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
-    --size-title: clamp(34px, 6.4vw, 68px);
-    --size-lede: 15px;
-    --size-body: 15px;
-    --size-sub: 12px;
-    --gutter: 16px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-6: 24px;
-    --space-8: 32px;
+    --size-title: clamp(34px, 6.4vw, 55px);
+    --size-lede: 13px;
+    --size-body: 13px;
+    --size-sub: 13px;
+    --gutter: 13px;
+    --space-8: 8px;
+    --space-13: 13px;
+    --space-21: 21px;
+    --space-34: 34px;
     --rim: 1px;
     --rule: 3px;
-    --radius: 4px;
-    --plate-width: 520px;
-    --note-width: 300px;
-    --button-size: 44px;
-    --button-ring-width: 4px;
-    --control-height: 56px;
+    --radius: 5px;
+    --plate-width: 610px;
+    --note-width: 233px;
+    --button-size: 34px;
+    --button-ring-width: 5px;
+    --control-height: 55px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background-color: var(--sea-2); }
@@ -87,26 +86,26 @@
   }
   .note {
     max-width: var(--note-width);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-13) var(--space-13);
     border-left: var(--rule) solid var(--plate-rim);
     background-color: var(--plate);
   }
   .note p { margin: 0; font-size: var(--size-sub); line-height: 1.6; color: var(--ink-sub); }
   .note .note-name { color: var(--ink); font-weight: 700; }
-  .content { display: grid; align-items: center; justify-items: start; padding: var(--space-6) 0; }
+  .content { display: grid; align-items: center; justify-items: start; padding: var(--space-21) 0; }
   /* 狭い画面では板を甲板の上（下の端）に置き、A フレームと探査機を見せる */
-  @media (max-width: 600px) {
+  @media (max-width: 610px) {
     .content { align-items: end; }
   }
   /* 船体に塗った名前の板。太いゴシックを字間を空けて置く */
   .board {
     width: min(var(--plate-width), 100%);
-    padding: var(--space-8) var(--space-6);
+    padding: var(--space-34) var(--space-21);
     border-top: var(--rule) solid var(--plate-rim);
     border-radius: var(--radius);
     background-color: var(--plate);
   }
-  .logline { margin: 0 0 var(--space-3); font-family: var(--font-num); font-size: var(--size-sub); letter-spacing: 0.12em; color: var(--ink-sub); }
+  .logline { margin: 0 0 var(--space-13); font-family: var(--font-num); font-size: var(--size-sub); letter-spacing: 0.12em; color: var(--ink-sub); }
   h1 {
     margin: 0;
     font-family: var(--font-text);
@@ -117,15 +116,15 @@
     color: var(--ink);
     text-wrap: balance;
   }
-  .lede { margin: var(--space-4) 0 0; font-size: var(--size-lede); line-height: 1.7; color: var(--ink-sub); }
+  .lede { margin: var(--space-13) 0 0; font-size: var(--size-lede); line-height: 1.7; color: var(--ink-sub); }
   /* 揚降機の押しボタン。黄の丸を黒い輪で囲む */
   .start {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-13);
     min-height: var(--control-height);
-    margin-top: var(--space-6);
-    padding: 0 var(--space-6) 0 var(--space-2);
+    margin-top: var(--space-21);
+    padding: 0 var(--space-21) 0 var(--space-34);
     border: var(--rim) solid var(--rail);
     border-radius: var(--control-height);
     background-color: var(--deck);
