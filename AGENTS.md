@@ -22,6 +22,7 @@
 |---|---|---|---|
 | 秘書 | `.company/secretary/CLAUDE.md` | `secretary` | なし（主人格） |
 | CEO | `.company/ceo/CLAUDE.md` | `ceo` | `ceo` |
+| アーキテクト | `.company/architect/CLAUDE.md` | `architect` | `architect` |
 | デザイナー | `.company/designer/CLAUDE.md` | `designer` | `designer` |
 | フロントエンド | `.company/frontend/CLAUDE.md` | `frontend` | `frontend` |
 | バックエンド | `.company/backend/CLAUDE.md` | `backend` | `backend` |
