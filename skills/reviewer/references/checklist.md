@@ -68,9 +68,12 @@
 | 観測 | `skills/sre/scripts/telemetry-check.sh` | 障害のときの問い（どの利用者のどの版で）に、広いイベントの欄で答えられるか |
 | 非同期 | `skills/backend/scripts/async-check.sh` | 重複のキーが本当に効果と同じトランザクションに入るか。saga の取り消しが、相手の状態を本当に戻せるか |
 | キャッシュ | `skills/backend/scripts/cache-check.sh` | 古さの許容が利用者の用事に合うか。消し忘れたときに、どの画面に何秒古い値が出るか |
+| 認証とセッション | `skills/security/scripts/auth-check.sh` | 保証の段（AAL）が守る物の重さに合うか。トークンとセッションの期限が、利用者の作業の長さと釣り合うか |
+| 個人情報 | `skills/backend/scripts/data-inventory-check.sh` | 目的に対して集める欄が多すぎないか。消す範囲に、一覧に無い置き場（分析の写し、外の会社）が漏れていないか |
+| マルチテナント | `skills/backend/scripts/schema-check.sh` | 層ごとの分け方の理由。テナントを確かめたトークンだけから取る共通の仕組みがあるか。A が B を読めない試験があるか |
 | 設計書 | `skills/architect/scripts/design-doc-check.sh` | 上の判断の質の一覧と 6 本の柱 |
 
-改善提案書の段階 6〜9 で決まりが増えたら、この表に行を足します。非同期とキャッシュの 2 行は、段階 6 で足しました。
+改善提案書の段階 6〜9 で決まりが増えたら、この表に行を足します。非同期とキャッシュの 2 行は段階 6 で、認証とセッション・個人情報・マルチテナントの 3 行は段階 7 で足しました。
 
 ## 出典
 

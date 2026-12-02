@@ -3,7 +3,9 @@
 
 使い方: db_check.py schema <DDL の .sql>...      表の型と鍵と制約（時刻は timestamptz、金額は整数か numeric と通貨の列、serial と v4 の UUID の鍵を使わない、
                                                 外部キーに先頭がそろうインデックスと ON DELETE、名前は小文字の snake_case、多態の参照、区切りの値、
-                                                属性と値の表、論理削除の理由、varchar(n) と char(n) は WARN）
+                                                属性と値の表、論理削除の理由、varchar(n) と char(n) は WARN。
+                                                tenant_id の列を持つ表は、RLS の ENABLE と FORCE、USING と WITH CHECK の方針、
+                                                tenant_id を含む一意、注釈「-- アプリの役割: 名前」、その役割の SUPERUSER・BYPASSRLS・所有者を見る）
         db_check.py sql <.sql か実装のファイル>...   問い合わせと移行（文字列で組み立てた SQL、OFFSET、先頭の % の LIKE、NOT IN の副問い合わせ、
                                                 時刻の BETWEEN、Repeatable Read と Serializable の 40001 の再試行、移行の lock_timeout・CONCURRENTLY・NOT VALID・
                                                 型と名前の変更・既定値の無い NOT NULL の列、SELECT * は WARN）
@@ -120,6 +122,7 @@ def check_schema(paths, r):
         text = strip_sql_comments(raw)
         raw_lines = raw.split("\n")
         indexes = {}  # 表 → [先頭からの列の並び]
+        tables, uniques = {}, {}  # 表 → 列の名前の集まり、表 → [(一意の列の並び, 場所)]
         for m in CREATE_INDEX.finditer(text):
             indexes.setdefault(bare(m.group(1)), []).append(cols_of(m.group(2)))
         for m in re.finditer(r"[\"][^\"]+[\"]", text):
@@ -142,6 +145,8 @@ def check_schema(paths, r):
                     mm = re.search(r"\(([^)]*)\)", p)
                     if mm:
                         indexes.setdefault(table, []).append(cols_of(mm.group(1)))
+                        if low.startswith("unique"):
+                            uniques.setdefault(table, []).append((cols_of(mm.group(1)), where))
                     continue
                 if low.startswith(("constraint", "foreign key", "check", "exclude")):
                     fm = re.search(r"foreign\s+key\s*\(([^)]*)\)\s*references\s+([\w\".]+)[^,]*", p, re.I)
@@ -150,6 +155,8 @@ def check_schema(paths, r):
                     mm = re.search(r"(primary\s+key|unique)\s*\(([^)]*)\)", p, re.I)
                     if mm:
                         indexes.setdefault(table, []).append(cols_of(mm.group(2)))
+                        if mm.group(1).lower() == "unique":
+                            uniques.setdefault(table, []).append((cols_of(mm.group(2)), where))
                     continue
                 toks = p.split()
                 if len(toks) < 2:
@@ -180,6 +187,8 @@ def check_schema(paths, r):
                         indexes.setdefault(table, []).append([col])
                 elif "primary key" in ctype or re.search(r"\bunique\b", ctype):
                     indexes.setdefault(table, []).append([col])
+                if re.search(r"\bunique\b", ctype):
+                    uniques.setdefault(table, []).append(([col], where))
             # 金額の numeric は通貨の列と組にする
             for col, (ctype, where) in cols.items():
                 if MONEY.search(col) and re.match(r"(numeric|decimal)\b", ctype) and not any(re.search(r"currency|通貨", c) for c in cols):
@@ -205,6 +214,69 @@ def check_schema(paths, r):
             # 論理削除
             if "deleted_at" in cols and "論理削除の理由" not in table_notes:
                 r.fail(cols["deleted_at"][1], "論理削除", f"{table}.deleted_at の理由が無い。注釈「-- 論理削除の理由: …」に、絞り込み・外部キー・消し込みの計画を書く（Brandur）")
+            tables[table] = (set(cols), tline)
+        for m in CREATE_UNIQUE_INDEX.finditer(text):
+            uniques.setdefault(bare(m.group(1)), []).append((cols_of(m.group(2)), f"{path}:{line_of(text, m.start())}"))
+        check_tenancy(path, raw, text, tables, uniques, r)
+
+
+# ---- マルチテナント（決まりと出典は references/privacy-and-tenancy.md の「マルチテナント」）
+CREATE_UNIQUE_INDEX = re.compile(r"create\s+unique\s+index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?[\w\"]+\s+on\s+(?:only\s+)?([\w\".]+)"
+                                 r"(?:\s+using\s+\w+)?\s*\(([^)]*)\)", re.I)
+CREATE_POLICY = re.compile(r"create\s+policy\s+[\w\"]+\s+on\s+([\w\".]+)(.*?);", re.I | re.S)
+APP_ROLE = re.compile(r"--\s*アプリの役割:\s*([\w]+)")
+
+
+def clause(stmt, word):
+    """policy の文から using (…) か with check (…) の括弧の中を返す。無ければ None"""
+    m = re.search(rf"\b{word}\s*\(", stmt, re.I)
+    if not m:
+        return None
+    depth, i = 1, m.end()
+    while i < len(stmt) and depth:
+        depth += {"(": 1, ")": -1}.get(stmt[i], 0)
+        i += 1
+    return stmt[m.end():i - 1]
+
+
+def check_tenancy(path, raw, text, tables, uniques, r):
+    """tenant_id の列を持つ表に、RLS の ENABLE と FORCE、USING と WITH CHECK の方針、テナントごとの一意を求める"""
+    tenant = {t: line for t, (cols, line) in tables.items() if "tenant_id" in cols}
+    if not tenant:
+        return
+    roles = APP_ROLE.findall(raw)
+    if not roles:
+        r.fail(f"{path}:1", "アプリの役割", "テナントの表があるのに、注釈「-- アプリの役割: <名前>」が無い。所有者と別の役割で読み書きする（PostgreSQL の Row Security Policies）")
+    for m in re.finditer(r"(?:create|alter)\s+role\s+(\w+)([^;]*);", text, re.I):
+        for word in re.findall(r"(?<!no)(superuser|bypassrls)\b", m.group(2), re.I):
+            r.fail(f"{path}:{line_of(text, m.start())}", "RLS を越える役割", f"役割 {m.group(1)} に {word.upper()} がある。RLS を素通りする。アプリの役割には付けない（PostgreSQL の Row Security Policies）")
+    for m in re.finditer(r"alter\s+table\s+(?:only\s+)?([\w\".]+)\s+owner\s+to\s+(\w+)", text, re.I):
+        if m.group(2) in roles:
+            r.fail(f"{path}:{line_of(text, m.start())}", "RLS を越える役割", f"アプリの役割 {m.group(2)} を表 {bare(m.group(1))} の所有者にしている。所有者は別の役割にする")
+    policies = {}
+    for m in CREATE_POLICY.finditer(text):
+        policies.setdefault(bare(m.group(1)), []).append((m.group(2), f"{path}:{line_of(text, m.start())}"))
+    for table, tline in tenant.items():
+        where = f"{path}:{tline}"
+        for word in ("enable", "force"):
+            if not re.search(rf"alter\s+table\s+(?:only\s+)?\"?{table}\"?\s+{word}\s+row\s+level\s+security", text, re.I):
+                r.fail(where, "テナントの RLS", f"{table} に tenant_id があるのに、{word.upper()} ROW LEVEL SECURITY が無い（PostgreSQL の Row Security Policies）")
+        if table not in policies:
+            r.fail(where, "RLS の方針", f"{table} に CREATE POLICY が無い。RLS を有効にしても、方針が無いと誰も読めない")
+        for stmt, pwhere in policies.get(table, []):
+            cmd = (re.search(r"\bfor\s+(all|select|insert|update|delete)\b", stmt, re.I) or [None, "all"])[1].lower()
+            using, check = clause(stmt, "using"), clause(stmt, r"with\s+check")
+            need = {"all": ("using", "with check"), "update": ("using", "with check"), "select": ("using",),
+                    "delete": ("using",), "insert": ("with check",)}[cmd]
+            got = {"using": using, "with check": check}
+            for k in need:
+                if got[k] is None:
+                    r.fail(pwhere, "RLS の方針", f"{table} の方針（FOR {cmd.upper()}）に {k.upper()} が無い。読む行と書く行の両方を tenant_id で絞る")
+                elif "tenant_id" not in got[k]:
+                    r.fail(pwhere, "RLS の方針", f"{table} の方針の {k.upper()} が tenant_id で絞っていない")
+        for ucols, uwhere in uniques.get(table, []):
+            if "tenant_id" not in ucols:
+                r.fail(uwhere, "テナントの一意", f"{table} の一意のキー（{', '.join(ucols)}）に tenant_id が無い。一意はテナントごとにする")
 
 
 # ---- SQL と移行
@@ -342,6 +414,7 @@ EX_SCHEMA = EX / "schema-order-list.sql"
 EX_QUERIES = EX / "queries-order-list.sql"
 EX_MIGRATION = EX / "migration-order-list.sql"
 EX_EXPLAIN = EX / "explain-order-list.txt"
+EX_TENANCY = EX / "schema-tenancy-order-list.sql"
 
 
 def variants(kind, src, cases, suffix=".sql"):
@@ -373,6 +446,18 @@ def selftest(kind):
             ("多態の参照は落ちる", r"(  shipped_at timestamptz,)", r"\1\n  owner_type text,\n  owner_id bigint,", "[多態の参照]"),
             ("理由の無い論理削除は落ちる", r"(  shipped_at timestamptz,)", r"\1\n  deleted_at timestamptz,", "[論理削除]"),
             ("通貨の列の無い numeric は落ちる", r"total_yen bigint", "total_amount numeric(12, 2)", "[金額の型]"),
+        ])
+        rc, out = quiet("schema", [str(EX_TENANCY)])
+        checks.append((rc == 0, f"テナントの完成例が落ちた: {out[-300:]}"))
+        checks += variants("schema", EX_TENANCY, [
+            ("FORCE の無いテナントの表は落ちる", r"^alter table orders force row level security;\n", "", "[テナントの RLS]"),
+            ("ENABLE の無いテナントの表は落ちる", r"^alter table customers enable row level security;\n", "", "[テナントの RLS]"),
+            ("WITH CHECK の無い方針は落ちる", r"\n  with check \(tenant_id = current_setting\('app.tenant_id'\)::bigint\);\n\ncreate policy orders", ";\n\ncreate policy orders", "[RLS の方針]"),
+            ("方針の無いテナントの表は落ちる", r"^create policy orders_tenant[^;]*;\n", "", "[RLS の方針]"),
+            ("tenant_id の無い一意は落ちる", r"unique \(tenant_id, order_no\)", "unique (order_no)", "[テナントの一意]"),
+            ("BYPASSRLS の役割は落ちる", r"nobypassrls", "bypassrls", "[RLS を越える役割]"),
+            ("アプリの役割を所有者にすると落ちる", r"^(-- ENABLE)", r"alter table orders owner to app_user;\n\1", "[RLS を越える役割]"),
+            ("アプリの役割の注釈が無いと落ちる", r"^-- アプリの役割: app_user\n", "", "[アプリの役割]"),
         ])
     elif kind == "sql":
         rc, out = quiet("sql", [str(EX_QUERIES), str(EX_MIGRATION)])
