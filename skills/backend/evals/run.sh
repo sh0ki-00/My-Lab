@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 7 件）。機械で判定できる分だけを回す。
+# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 8 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 計画の完成例は通り、雛形は穴埋めのままなので落ちる。契約の完成例と雛形は 1 版の決まりを通る。
 #   2) 計画の負例 fixtures/bad-plan.md が、12 の決まりで名指しで落ちる。
 #   3) 契約の負例: fixtures/bad-contract.json が 4 つの決まりで、壊した 2 版目が 6 種類の壊す変更で落ちる。同じ版どうしは通る。
@@ -16,6 +16,7 @@
 #      git の作業ツリーの中、根拠のファイルが変わった、の 3 つは [鮮度] で落ちる。
 #   7) DB の設計と SQL: スキーマ・問い合わせと移行・実行計画の完成例が通り、壊した材料（bad-schema.sql、bad-queries.sql、
 #      bad-query-builder.py、bad-explain.txt）が決まりの名前で落ちるか、WARN で知らせる。
+#   8) Web API の 12 の決まり: fixtures/bad-contract-web.json が 12 の決まりの名前で落ち、完成例の契約のエラーは problem+json。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -179,6 +180,12 @@ done
 judge "fixtures/bad-query-builder.py が [束縛] で落ちる" PASS "$(has sql-check '\[束縛\]' "$FX/bad-query-builder.py")"
 judge "fixtures/bad-explain.txt が見積もりの差を知らせる" PASS "$(has explain-check '\[見積もりの差\]' "$FX/bad-explain.txt")"
 judge "fixtures/bad-explain.txt が全件読みを知らせる" PASS "$(has explain-check '\[全件読み\]' "$FX/bad-explain.txt")"
+
+# 8) Web API の 12 の決まり（改善提案書 R-20261201-01 の段階 3）: 負例の契約が 12 の決まりの名前で落ちる。完成例の契約のエラーは problem+json
+for rule in OpenAPI パス 起点の送り エラーの形 エラーのコード 冪等キー 長い処理 楽観ロック PATCH 回数の上限 版 契約の試験; do
+  judge "fixtures/bad-contract-web.json が「${rule}」で落ちる" PASS "$(has contract-check "\\[$rule\\]" "$FX/bad-contract-web.json")"
+done
+judge "examples/openapi-order-list.json のエラーは application/problem+json" PASS "$(grep -q '"application/problem+json"' "$EX/openapi-order-list.json" && echo PASS || echo FAIL)"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1
