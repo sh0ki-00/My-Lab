@@ -395,7 +395,12 @@ def cell(cells, k):
     return cells[k] if k is not None and len(cells) > k else ""
 
 
-PLAN_SECTIONS = ["背景", "契約", "認可", "冪等", "エラー", "データと移行", "問い合わせ", "性能予算", "観測", "流出経路", "テスト", "段階", "未確定"]
+PLAN_SECTIONS = ["背景", "契約", "認可", "冪等", "エラー", "データと移行", "問い合わせ", "性能予算", "信頼性", "観測", "流出経路", "テスト", "段階", "未確定"]
+# 信頼性の節に要る決め。出典は Google SRE の本 21・22 章（skills/sre/references/reliability-patterns.md）
+RELIABILITY = [("恒久", "恒久のエラー（400・403・404・422）を再試行しない決め"), ("1 つの層", "再試行する層を 1 つに絞る決め"),
+               ("残り", "期限の残りを下の呼び出しへ渡す決め"), ("503", "混んだときに 503 で早く断る決め"),
+               ("縮退", "縮退の版"), ("スイッチ", "縮退を切り替えるスイッチ"),
+               ("生きているか", "生きているかの確かめ"), ("受け付けられるか", "受け付けられるかの確かめ")]
 
 
 def table_in(ts, key, cols, r, rule):
@@ -490,6 +495,27 @@ def check_plan(name, r):
         t = table_in(ts, "性能予算", ["操作", "p99", "測定点"], r, "性能予算")
         if t:
             need_cells(t, ["p99", "測定点"], r, "性能予算", r"\d+(\.\d+)?\s*(ms|秒)", "ms か秒の数字")
+    s = section_text(lines, "信頼性")
+    if s is not None:
+        t = table_in(ts, "信頼性", ["呼び出し", "期限", "再試行"], r, "信頼性")
+        if t:
+            need_cells(t, ["期限", "再試行"], r, "信頼性", r"\d+(\.\d+)?\s*(ms|秒)", "ms か秒の数字")
+            retried = False
+            for no, cells in t["rows"]:
+                v = cell(cells, col(t, "再試行"))
+                if "しない" in v:
+                    continue
+                n = re.search(r"(\d+)\s*回", v)
+                if n and int(n.group(1)) > 3:
+                    r.fail(no, "信頼性", f"「{cells[0]}」の再試行が {n.group(1)} 回。1 要求 3 回まで")
+                retried = retried or bool(n)
+            if retried:
+                for want, why in (("揺らぎ", "待ちの揺らぎ（jitter）"), ("指数", "指数で延ばす待ち"), ("割合", "再試行の割合の上限（10% 未満）")):
+                    if want not in s:
+                        r.fail(t["no"], "信頼性", f"再試行があるのに、{why}が無い")
+        for want, why in RELIABILITY:
+            if want not in s:
+                r.fail(0, "信頼性", f"信頼性の節に「{want}」（{why}）が無い")
     s = section_text(lines, "観測")
     if s is not None:
         table_in(ts, "観測", ["項目"], r, "観測")
@@ -664,7 +690,7 @@ def selftest(kind):
         rc, out = quiet(run_plan, [str(PLAN)])
         checks.append((rc == 0, f"完成例が落ちた: {out[-400:]}"))
         rc, out = quiet(run_plan, [str(FIX / "bad-plan.md")])
-        for rule in ("契約", "認可", "冪等", "エラー", "移行", "問い合わせ", "性能予算", "観測", "流出経路", "テスト", "段階", "必須の節"):
+        for rule in ("契約", "認可", "冪等", "エラー", "移行", "問い合わせ", "性能予算", "信頼性", "観測", "流出経路", "テスト", "段階", "必須の節"):
             checks.append((f"[{rule}]" in out, f"負例で「{rule}」が出ない"))
         rc, out = quiet(run_plan, [str(SKILL / "templates" / "backend-plan.md")])
         checks.append(("[雛形の穴]" in out, "雛形（穴埋めのまま）が通った"))
@@ -691,6 +717,15 @@ def selftest(kind):
             pb.write_text(nov, encoding="utf-8")
             rc, out = quiet(run_plan, [str(pb)])
         checks.append((nov != text and "版と段の表が無い" in out, "版と段の表の無い移行が通った"))
+        for label, a, b in (("再試行が 5 回", "| 2 回まで。揺らぎ", "| 5 回まで。揺らぎ"),  # 信頼性の節を 1 か所ずつ変えた写しは落ちる
+                            ("生きているかの確かめが無い", "生きているかの確かめ", "確かめ"),
+                            ("期限に数が無い", "| 要求の残り時間。上限は API 自身の打ち切りの 8 秒 |", "| 要求の残り時間 |")):
+            bad = text.replace(a, b)
+            with tempfile.TemporaryDirectory() as tmp:
+                pb = pathlib.Path(tmp) / "reliability.md"
+                pb.write_text(bad, encoding="utf-8")
+                rc, out = quiet(run_plan, [str(pb)])
+            checks.append((bad != text and "[信頼性]" in out, f"信頼性の節の「{label}」が通った"))
     elif kind == "queries":
         rc, out = quiet(run_queries, ["--app", str(APP), "--plan", str(PLAN), "--requests", "40"])
         checks.append((rc == 0, f"見本の API が落ちた: {out[-400:]}"))

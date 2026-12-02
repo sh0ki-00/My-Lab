@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sre_check — SRE の成果物の検査。標準の python3 だけで動く。
 
-使い方: sre_check.py slo <SLO 定義書.md>            SLO 定義書の欠け（SLI の測り点、目標と期間、承認者、エラーバジェットの扱い、
+使い方: sre_check.py slo <SLO 定義書.md>            SLO 定義書の欠け（SLI の測り点、目標と期間、承認者、エラーバジェットの扱いと止める範囲の例外、振り返りの条件 5 つ、
                                                     通知の設計と Runbook への結び、Runbook の 7 つの節と、表の外の手の 2 番手への連絡）を落とす
         sre_check.py burn <SLO 定義書.md>           通知の表のバーンレート・失敗率の閾値・短い窓・使い切るまでの時間を計算し直し、食い違いを落とす
         sre_check.py burn --slo 99.9 --period 30d [--tiers 2%:1h:呼び出し,5%:6h:呼び出し,10%:3d:チケット] [--burn 14.4]
@@ -24,7 +24,10 @@ EXAMPLE = SKILL / "examples" / "slo-order-list.md"
 NAMES = {"slo": "slo-doc-check", "burn": "burn-rate"}
 DEFAULT_TIERS = [(2.0, 60.0, "呼び出し"), (5.0, 360.0, "呼び出し"), (10.0, 4320.0, "チケット")]
 NEAR_USER = ("ロードバランサー", "外形", "入口", "ブラウザ", "端末", "利用者")
-SLO_SECTIONS = ["SLI", "目標と期間", "承認", "エラーバジェットの扱い", "通知の設計"]
+SLO_SECTIONS = ["SLI", "目標と期間", "承認", "エラーバジェットの扱い", "振り返りの条件", "通知の設計"]
+# 振り返り（ポストモーテム）を書く条件の 5 つ。SRE の本 15 章の例を写した。語は表の「条件」の列に置く
+POSTMORTEM = [("利用者", "利用者に見える影響"), ("データ", "データの消失"), ("当番", "当番の手作業（切り戻しや経路の切り替え）"),
+              ("直る", "直るまでの時間の上限"), ("見落と", "監視の見落とし（人が先に気づいた）")]
 RUNBOOK_SECTIONS = ["症状", "確かめる命令", "原因の見分け方", "直す命令", "どれにも合わないとき", "直ったことの確かめ", "戻し方"]
 COMMAND_SECTIONS = ["確かめる命令", "直す命令", "どれにも合わないとき", "直ったことの確かめ"]
 SEVERITY = ("呼び出し", "チケット")
@@ -221,6 +224,27 @@ def check_slo(path):
     body = "\n".join(find_section(secs, "エラーバジェットの扱い") or [])
     if "使い切" not in body or not any(w in body for w in ("止め", "凍結", "リリース")):
         rep.fail("エラーバジェットの扱い", "使い切ったときの決まり（リリースを止める等）が書かれていない")
+    # 使い切ったときに止める範囲と例外。SRE Workbook の付録の方針の例（P0 の直しと安全の直しだけを出す）
+    _, brows = table_with(find_section(secs, "エラーバジェットの扱い"), "残り", "決まり")
+    out = [r for r in brows if "使い切" in cell(r, "残り")]
+    if not out:
+        rep.fail("停止の行", "エラーバジェットの表に「使い切った」の行が無い")
+    for r in out:
+        v = cell(r, "決まり")
+        if not re.search(r"P0|最も重い障害", v) or "安全" not in v:
+            rep.fail("停止の行", "「使い切った」の行に、止めない例外（P0 の障害の直しと安全の直し）が無い。それ以外の変更を止める")
+    # 振り返りを書く条件
+    _, prows = table_with(find_section(secs, "振り返りの条件"), "条件", "閾値")
+    if find_section(secs, "振り返りの条件") is not None:
+        conds = " ".join(cell(r, "条件") for r in prows)
+        for word, what in POSTMORTEM:
+            if word not in conds:
+                rep.fail("振り返りの条件", f"振り返りを書く条件に「{what}」の行が無い")
+        for r in prows:
+            if not cell(r, "閾値"):
+                rep.fail("振り返りの条件", f"条件「{cell(r, '条件')}」の閾値が空")
+        if "直る" in conds and not any("直る" in cell(r, "条件") and re.search(r"\d", cell(r, "閾値")) for r in prows):
+            rep.fail("振り返りの条件", "直るまでの時間の閾値に数が無い")
     # 通知の設計と Runbook
     _, alerts = table_with(find_section(secs, "通知の設計"), "通知", "SLI", "重さ", "長い窓", "バーンレート", "Runbook")
     if not alerts:
@@ -383,6 +407,20 @@ GOOD_SLO = """# SLO 定義書: 見本
 
 使い切ったら機能のリリースを止めます。
 
+| 残り | 決まり |
+|---|---|
+| 使い切った | P0 の障害の直しと安全の直しのほかは止める |
+
+## 振り返りの条件
+
+| 条件 | 閾値 |
+|---|---|
+| 利用者に見える影響 | 予算の 20% 以上 |
+| データの消失 | 1 件でも |
+| 当番の手作業 | 切り戻しか切り替え |
+| 直るまでの時間 | 60 分を超えた |
+| 監視の見落とし | 人が先に気づいた |
+
 ## 通知の設計
 
 | 通知 | SLI | 重さ | 予算の消費 | 長い窓 | 短い窓 | バーンレート | 失敗率の閾値 | 使い切るまで | Runbook |
@@ -424,7 +462,7 @@ def selftest(kind):
                 ("承認の節が無い", make("nosec", GOOD_SLO.replace("## 承認\n", "## 記録\n")), "必須の節"),
                 ("測り点が DB", make("point", GOOD_SLO.replace("ロードバランサーの記録", "DB の CPU")), "測り点"),
                 ("期間が無い", make("period", GOOD_SLO.replace("| 30 日 |", "| 毎月 |")), "目標と期間"),
-                ("バジェットの決まりが無い", make("budget", GOOD_SLO.replace("使い切ったら機能のリリースを止めます。", "未記入。")), "エラーバジェットの扱い"),
+                ("バジェットの決まりが無い", make("budget", GOOD_SLO.replace("使い切ったら機能のリリースを止めます。", "未記入。").replace("| 使い切った | P0 の障害の直しと安全の直しのほかは止める |\n", "")), "エラーバジェットの扱い"),
                 ("Runbook の欄が空", make("norb", GOOD_SLO.replace("`rb-ticket.md` |", " |")), "Runbook"),
                 ("Runbook が無い", make("missing", GOOD_SLO, books=("rb-page.md",)), "Runbook"),
                 ("Runbook の節の欠け", make("rbsec", GOOD_SLO, rb_text=GOOD_RB.format(a="AvailPage AvailTicket").replace("## 戻し方", "## 後で")), "Runbook の節"),
@@ -432,6 +470,10 @@ def selftest(kind):
                 ("表の外で 2 番手へ知らせない", make("no2nd", GOOD_SLO, rb_text=GOOD_RB.format(a="AvailPage AvailTicket").replace("本文。2 番手へ知らせる。", "本文。")), "表の外"),
                 ("原因だけの通知", make("cause", GOOD_SLO.replace("| `AvailTicket` | 可用性 |", "| `AvailTicket` | CPU |")), "通知"),
                 ("穴埋めのまま", make("hole", GOOD_SLO.replace("見本の責任者", "〈承認者の名前〉")), "穴埋め"),
+                ("止める範囲の例外が無い", make("stop", GOOD_SLO.replace("P0 の障害の直しと安全の直しのほかは止める", "機能のリリースを止める")), "停止の行"),
+                ("振り返りの条件が無い", make("nopm", GOOD_SLO.replace("## 振り返りの条件", "## 記録の条件")), "必須の節"),
+                ("監視の見落としの行が無い", make("pmmiss", GOOD_SLO.replace("| 監視の見落とし | 人が先に気づいた |\n", "")), "振り返りの条件"),
+                ("直るまでの時間に数が無い", make("pmnum", GOOD_SLO.replace("| 60 分を超えた |", "| 長いとき |")), "振り返りの条件"),
             ]
             for label, path, rule in cases:
                 expect(label, check_slo(path), rule)
