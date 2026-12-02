@@ -1,0 +1,49 @@
+# 負例: container-check が落とす形を集めた Kubernetes の設定（架空）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bad-api
+  template:
+    metadata:
+      labels:
+        app: bad-api
+    spec:
+      hostNetwork: true
+      volumes:
+        - name: host
+          hostPath:
+            path: /var/run
+      containers:
+        - name: api
+          image: registry.example.com/bad-api
+          env:
+            - name: DB_PASSWORD
+              value: changeme
+          resources:
+            requests:
+              cpu: 100m
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-h", "db"]
+          startupProbe:
+            httpGet:
+              path: /live
+              port: 8080
+          securityContext:
+            privileged: true
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: other-api
+spec:
+  minAvailable: 1
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: other-api

@@ -1,0 +1,8 @@
+# 作る時の文脈に入れない物。.git と秘密の形のファイルは必ず外す。
+.git
+.env
+.env.*
+*.pem
+*.key
+tests/
+__pycache__/

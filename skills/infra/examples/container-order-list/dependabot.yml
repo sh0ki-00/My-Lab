@@ -1,0 +1,8 @@
+# 元のイメージの更新の仕組みの完成例。本番の repo では .github/dependabot.yml に置く。
+# directory は repo の根からの位置。この見本では、見本のディレクトリを根として読む（container-check の --updates）。
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
