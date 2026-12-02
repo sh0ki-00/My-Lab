@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 9 件）。機械で判定できる分だけを回す。
+# skills/backend/evals/run.sh — backend の試験ケース（cases.md の 10 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 計画の完成例は通り、雛形は穴埋めのままなので落ちる。契約の完成例と雛形は 1 版の決まりを通る。
 #   2) 計画の負例 fixtures/bad-plan.md が、13 の決まりで名指しで落ちる。
 #   3) 契約の負例: fixtures/bad-contract.json が 4 つの決まりで、壊した 2 版目が 6 種類の壊す変更で落ちる。同じ版どうしは通る。
@@ -19,6 +19,9 @@
 #   8) Web API の 12 の決まり: fixtures/bad-contract-web.json が 12 の決まりの名前で落ち、完成例の契約のエラーは problem+json。
 #   9) 非同期とキャッシュ: 完成例 examples/async-cache-order-list.md が async-check と cache-check（契約つき）を通り、
 #      雛形は穴埋めで、負例 fixtures/bad-async-cache.md は非同期の 11 とキャッシュの 7 の決まりの名前で落ちる。
+#  10) 個人情報とマルチテナント: 完成例 examples/data-inventory-order-list.md が data-inventory-check を、
+#      examples/schema-tenancy-order-list.sql が schema-check を通る。雛形は穴埋めで、負例 fixtures/bad-data-inventory.md は
+#      個人情報の 11 の決まり、fixtures/bad-tenancy.sql はテナントの 5 つの決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -199,6 +202,18 @@ done
 for rule in 期限と古さ 消し方 押し寄せ 共有のキャッシュ 検証子 CDN "CDN の消し方"; do
   judge "fixtures/bad-async-cache.md がキャッシュの「${rule}」で落ちる" PASS "$(has cache-check "\\[$rule\\]" "$FX/bad-async-cache.md")"
 done
+
+# 10) 個人情報とマルチテナント（改善提案書 R-20261201-01 の段階 7）: 完成例が通り、雛形と負例が決まりの名前で落ちる
+judge "examples/data-inventory-order-list.md（個人情報の一覧）" PASS "$(verdict data-inventory-check "$EX/data-inventory-order-list.md")"
+judge "examples/schema-tenancy-order-list.sql（テナントの RLS）" PASS "$(verdict schema-check "$EX/schema-tenancy-order-list.sql")"
+judge "templates/data-inventory.md が「穴埋め」で落ちる" PASS "$(has data-inventory-check '\[穴埋め\]' "$SKILL/templates/data-inventory.md")"
+for rule in 一覧 目的 保持 見られる役割 消す範囲 消える日数 知らせ 法の確かめ 外国 ログに書かない物 必ず書く出来事; do
+  judge "fixtures/bad-data-inventory.md が「${rule}」で落ちる" PASS "$(has data-inventory-check "\\[$rule\\]" "$FX/bad-data-inventory.md")"
+done
+for rule in アプリの役割 "RLS を越える役割" "テナントの RLS" "RLS の方針" テナントの一意; do
+  judge "fixtures/bad-tenancy.sql が「${rule}」で落ちる" PASS "$(has schema-check "\\[$rule\\]" "$FX/bad-tenancy.sql")"
+done
+judge "完成例のスキーマ examples/schema-order-list.sql は tenant_id が無いのでテナントの決まりを問わない" PASS "$(verdict schema-check "$EX/schema-order-list.sql")"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1

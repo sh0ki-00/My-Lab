@@ -1,6 +1,6 @@
 ---
 name: security
-description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE の欠けと手元の外の宛先を roe-check で、報告の 5 点の欠けと手元の外の宛先と攻撃のコード、RoE の範囲と違う宛先・写し・試験を report-check で、CVSS 4.0 の点数と重さの食い違いを cvss4 で機械で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Triggers: セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威の見立て, 脅威モデル, 攻撃者の目, RoE, 交戦規則, 範囲, 許可, CVSS, CVSS 4.0, 重さ, 点数, 脆弱性, 穴, 再現の手順, 再検証, 検知の行列, 検知, 通知, 盲点, OWASP, 認可の穴, なりすまし.
+description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE の欠けと手元の外の宛先を roe-check で、報告の 5 点の欠けと手元の外の宛先と攻撃のコード、RoE の範囲と違う宛先・写し・試験を report-check で、CVSS 4.0 の点数と重さの食い違いを cvss4 で機械で落とす。アプリのログインとセッションの設計（OAuth の流れと PKCE、トークンの宛先と入れ替え、パスワードの長さと保存、Cookie と期限、管理者のパスキー）を書き、auth-check で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Also use when designing app login, OAuth or OpenID Connect flows, tokens, password rules and storage, session cookies and timeouts, or passkeys. Triggers: 認証, ログイン, セッション, OAuth, PKCE, パスワード, Cookie, パスキー, 多要素, セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威の見立て, 脅威モデル, 攻撃者の目, RoE, 交戦規則, 範囲, 許可, CVSS, CVSS 4.0, 重さ, 点数, 脆弱性, 穴, 再現の手順, 再検証, 検知の行列, 検知, 通知, 盲点, OWASP, 認可の穴, なりすまし.
 ---
 
 # security — 許された対象だけを攻撃者の目で試し、直しと再検証まで渡す
@@ -8,6 +8,8 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 ## いつ使うか
 
 秘書の受付票で、依頼の型が「セキュリティレビュー」「侵入テスト」「脅威の見立て」のとき。配るコード（アプリとして動くソースコード）を変えた実装の終わりにも、検証の段として回す。攻撃の相手は、ソースコードから手元で起こしたアプリだけで、クラウドや本番には送らない。インフラは見ない。直すのはバックエンド・フロントエンド、検知の規則を作るのは SRE で、このスキルでは決めない。
+
+アプリのログインとセッションを設計する依頼でも使う。設計は `templates/auth-design.md` から書き、バックエンドの設計と実装計画から指してもらう。
 
 ## 先に読むもの
 
@@ -17,7 +19,8 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 - `references/five-points-and-retest.md`（誤検知の確かめ、発見の 5 点、再現と再検証の命令、攻撃のコードを書かない線、OWASP の項目と直す役）。
 - `references/cvss4-scoring.md`（基本の 11 個の値の選び方、計算の手順、表の出典）。
 - `references/detection-matrix.md`（4 つの列、段階の分け方、盲点の扱い）。
-- `templates/`（`roe.md`、`standing-roe.md`、`pentest-plan.md`、`pentest-report.md`、`detection-matrix.md`）と `examples/`。見本の API は `samples/api/`、脆弱性を仕込んだ試験の的は `evals/vulnerable-app/`。
+- `references/auth-and-session.md`（OAuth と OpenID Connect の流れとトークン、パスワードの長さと保存、セッションの Cookie と期限、管理者のパスキー）。
+- `templates/`（`roe.md`、`standing-roe.md`、`pentest-plan.md`、`pentest-report.md`、`detection-matrix.md`、`auth-design.md`）と `examples/`。見本の API は `samples/api/`、脆弱性を仕込んだ試験の的は `evals/vulnerable-app/`。
 
 ## 判断の観点
 
@@ -42,6 +45,7 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 10. 検査を通す。`scripts/report-check.sh --roe <RoE> <報告>`、`scripts/cvss4.sh --report <報告>`、`scripts/report-check.sh --matrix <行列>`、`tools/check-file.sh` を各文書に回す。読み手テストは取りまとめ役が `editor` で行う（セキュリティからは呼べない）。
 11. 渡す。発見と再検証の依頼はバックエンドとフロントエンドへ、設計と権限の穴はインフラへ、検知すべき経路と盲点は SRE へ渡す。
 12. 直ったと言われたら、報告の再検証の命令をそのまま回す。全部の期待の値が出たら、報告の状態と再検証の結果の表を直す。
+13. ログインとセッションの設計を頼まれたら、`templates/auth-design.md` から流れ・トークン・パスワード・セッション・管理者の 5 節を書く。終わりの印: `scripts/auth-check.sh <設計>` が PASS。
 
 ## 出力と受け渡し
 
@@ -51,6 +55,7 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 | 侵入テストの計画 | `tmp/flow/<件名>/pentest-plan.md` | 秘書（承認伺いに範囲・期間・止める条件を写す） |
 | 侵入テストの報告 | `tmp/flow/<件名>/pentest-report.md` | バックエンド、フロントエンド（直しと再検証）、インフラ（設計と権限の穴） |
 | 検知の行列 | `tmp/flow/<件名>/detection-matrix.md` | SRE（検知すべき経路と盲点）、バックエンド（ログの項目） |
+| 認証とセッションの設計 | `tmp/flow/<件名>/auth-design.md` | バックエンド（設計と実装計画から指す）、フロントエンド（ログインの画面と Cookie） |
 | 攻撃の台帳と結果の節 | `tmp/.verify/attack-<日付>.json` と完了報告の「攻撃の結果」の節 | 秘書（門で攻撃の結果を見る）、直す役 |
 
 秘書には、要約 10 行以内・未解決の対立・承認が要る判断の 3 つを `skills/secretary/templates/reply-from-role.md` の型で返す。承認が要るのは、RoE の署名と範囲の追加と破壊的な試験である。直す前の穴を関係者の外に知らせるときも承認が要る。
@@ -63,6 +68,7 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 - 攻撃のコードを報告に書く。その場で書いたプログラム、隠した命令、攻撃の道具の呼び出しを命令に入れる。
 - 修正前の穴を、関係者（社長・秘書・直す役）の外に広げる。
 - 鍵・パスワード・個人の情報を、文書とログと出力に書く。試験の鍵は試すたびに作り、終わったら消す。
+- パスワードの流れと暗黙の流れを設計に入れる。パスワードを速いハッシュか戻せる形で保存する。Cookie の期限だけでセッションを切る。
 - 測っていない数値を実測と書く。点数を手で計算して書く。
 - 他の役割の判断を代行する。承認のない commit・push・Issue と PR の作成。
 
@@ -74,3 +80,4 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 4. 再検証の命令を直した版で回し、全部の期待の値が出た。宛先は RoE の範囲の中だけだった。
 5. 各文書の `tools/check-file.sh` と `tools/check-refs.sh` が PASS。
 6. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
+7. 認証とセッションの設計を書いたときは、`scripts/auth-check.sh <設計>` が PASS。

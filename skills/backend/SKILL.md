@@ -1,6 +1,6 @@
 ---
 name: backend
-description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1 の JSON）を先に決め、認可・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。契約の欠けと壊す変更を contract-check で、件数に比例する問い合わせ（N+1）と p99 の超過を query-count-check で、計画の欠けを backend-plan-check で機械で落とす。既存の DB の調査では、実物から読んで読み取りだけのクエリの記録で裏づけ、data-dictionary-check で落とす。表と SQL は schema-check・sql-check・explain-check、キューとキャッシュは async-check・cache-check で落とす。Use when designing or changing an API contract, writing a backend design and implementation plan, deciding authorization, idempotency, pagination, error formats, data migrations or performance budgets, queues, outbox, DLQ, sagas or caching, and when checking for N+1 queries or breaking contract changes. Also use when reading an existing database (schema, profile, read-only queries, dictionary). Triggers: キュー, outbox, DLQ, saga, キャッシュ, Cache-Control, スキーマ, EXPLAIN, 実行計画, 分離レベル, バックエンド, API, 契約, OpenAPI, エラーコード, 認可, 権限, 冪等, 冪等キー, ページング, カーソル, N+1, 問い合わせの数, p99, 性能予算, 移行, マイグレーション, ログ, 追跡番号, 流出経路, 設計と実装計画, 既存の DB, 実データ, キャッチアップ, データの辞書, クエリの記録.
+description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1 の JSON）を先に決め、認可・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。契約は contract-check、N+1 と p99 は query-count-check、計画は backend-plan-check で機械で落とす。既存の DB は実物から読み、data-dictionary-check で落とす。表と SQL は schema-check（テナントの RLS を含む）・sql-check・explain-check、キューとキャッシュは async-check・cache-check、個人情報の一覧は data-inventory-check で落とす。Use when designing or changing an API contract, writing a backend design and implementation plan, deciding authorization, idempotency, pagination, error formats, migrations or performance budgets, queues, outbox, DLQ, sagas, caching, a personal data inventory with retention and deletion, or multi-tenant row-level security, and when checking for N+1 queries or breaking contract changes. Also use when reading an existing database. Triggers: 個人情報, データの寿命, 保持の期間, テナント, マルチテナント, RLS, キュー, outbox, DLQ, saga, キャッシュ, Cache-Control, スキーマ, EXPLAIN, 分離レベル, バックエンド, API, 契約, OpenAPI, エラーコード, 認可, 冪等, ページング, N+1, p99, 移行, ログ, 流出経路, 設計と実装計画, 既存の DB, キャッチアップ, データの辞書.
 ---
 
 # backend — 契約・認可・冪等・移行を決めた計画を書き、検査で守られた API にする
@@ -22,6 +22,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - `skills/sre/references/reliability-patterns.md`（計画の「信頼性」の節の決まり。再試行は 1 つの層で 3 回まで。期限の残りを渡し、混んだら 503 で断る。縮退とスイッチ、2 つの確かめ）。
 - `references/existing-data.md`（既存の DB を掴む順、問いの種類で裁く、罠の 10 の型、DB を読む線、調査の決まりと検査）。
 - `references/async-and-cache.md`（キューとジョブとキャッシュの決まり。outbox、重複のキー、DLQ、saga、定期ジョブ、期限と消し方、HTTP のキャッシュ）。
+- `references/privacy-and-tenancy.md`（個人情報の一覧、消す範囲と日数、漏れたときの知らせ、外国に渡す根拠、ログに書かない物の正、マルチテナントの RLS）。
 - `references/schema-and-sql.md`（DB の設計と SQL の決まり。基準は PostgreSQL。型・鍵・制約、問い合わせと移行、分離レベルと時間の上限、実行計画、MySQL との差）。
 - `templates/`（計画の雛形 `backend-plan.md`、契約の雛形 `openapi-contract.json`）、`examples/`（注文一覧の計画、契約の 1 版目と壊した 2 版目）。見本の API は `samples/api/`。
 - データの辞書の完成例 `examples/data-dictionary-messy-shop.md`（messy-shop で道具を回した辞書。検査は `--root samples/messy-shop` を付けて回す）。キャッチアップの効き目の試験（C-3）で messy-shop を読むセッションは、この完成例を開かない。
@@ -43,9 +44,9 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 3. 要望に 1 件ずつ答える。断るなら理由と代わりの案を書く。エラーは画面仕様のコードと 1 対 1 にし、画面仕様に無いコードはデザイナーに文を頼む。
 4. 認可を表にする。役割ごとに読む・書く・判定の場所。他人の資源は 404、役割の無い書き込みは 403。
 5. 冪等と同時の更新を決める。キーの保持の期間、同じキーで違う内容の 422、一括の書き込みの単位。
-6. データと移行を決める。時刻は UTC、金額は整数。正の印や列の意味は変えず、新しい形は読むときに作る。移行は意味を変えない足し算にし、段ごとに止めたとき・戻し方・確かめ方を書く。足した物は移行のあいだ外さず、戻すのは新しい API の機能フラグと書き込みだけにする。足す物は旧い書き手の文を断らず、列の型を前提にしない。大きい表のインデックスは取引の外の CONCURRENTLY、制約は NOT VALID と VALIDATE に分ける。本番の形の SQL は本物の DB で流して確かめる。書き手と版を行に、段を列にした版と段の表を置き、旧と新の書き手が代わる代わる書く試験で升を回す。表の DDL は `scripts/schema-check.sh <DDL>`、移行の SQL は `scripts/sql-check.sh <移行>` を通す。
+6. データと移行を決める。時刻は UTC、金額は整数。正の印や列の意味は変えず、新しい形は読むときに作る。移行は意味を変えない足し算にし、段ごとに止めたとき・戻し方・確かめ方を書く。足した物は移行のあいだ外さず、戻すのは新しい API の機能フラグと書き込みだけにする。足す物は旧い書き手の文を断らず、列の型を前提にしない。大きい表のインデックスは取引の外の CONCURRENTLY、制約は NOT VALID と VALIDATE に分ける。本番の形の SQL は本物の DB で流して確かめる。書き手と版を行に、段を列にした版と段の表を置き、旧と新の書き手が代わる代わる書く試験で升を回す。表の DDL は `scripts/schema-check.sh <DDL>`、移行の SQL は `scripts/sql-check.sh <移行>` を通す。複数のテナントで使う表は tenant_id と RLS（ENABLE と FORCE、USING と WITH CHECK）を DDL に書き、テナントは確かめたトークンからだけ取る。個人情報を持つ表があれば、`templates/data-inventory.md` で一覧を書き、`scripts/data-inventory-check.sh <一覧>` を通す。
 7. 問い合わせの計画と性能予算を書く。操作ごとの SQL の数、p99 の予算と測定点、API 自身の打ち切り。トランザクションごとの分離レベルを書く。問い合わせは `scripts/sql-check.sh <SQL か実装>` を通し、性能の主張には `scripts/explain-check.sh <EXPLAIN の出力>` を通した出力を添える。キューかキャッシュを使うなら、`templates/async-cache.md` で非同期とキャッシュの計画を書き、`scripts/async-check.sh <計画>` と `scripts/cache-check.sh <計画> --contract <契約>` を通す。
-8. 信頼性と観測を書く。外への呼び出しごとに期限・再試行・混んだときを表にし、縮退の版とスイッチ、生きているかと受け付けられるかの確かめを決める。観測は 1 要求 1 行の要約の項目、追跡番号、ログに書かないもの。指標と span の名前は、SRE の観測の計画にそろえる。
+8. 信頼性と観測を書く。外への呼び出しごとに期限・再試行・混んだときを表にし、縮退の版とスイッチ、生きているかと受け付けられるかの確かめを決める。観測は 1 要求 1 行の要約の項目、追跡番号、ログに書かないもの（決まりの正は `references/privacy-and-tenancy.md` のログの表。個人情報の一覧を書いたら、そのログの表を指す）。指標と span の名前は、SRE の観測の計画にそろえる。
 9. 流出経路の図と 6 つの出口の表を書く。出口ごとに、この API での経路・守り・確認方法。終わりの印: 6 行が埋まった。
 10. テストと段階と未確定を書く。受け入れ条件 1 件にテスト 1 本。段階ごとに止めたときの状態。
 11. 検査を通す。`scripts/backend-plan-check.sh <計画>` と `tools/check-file.sh <計画>`。秘書が `editor` で読み手テスト（バックエンドからは呼べない）。
@@ -73,6 +74,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - 冪等キーの無い書き込み。どこまで書けたか分からない部分成功の一括更新。
 - 1 件ずつの問い合わせ。打ち切りの無い外部呼び出し。トランザクションの中の外部呼び出し。
 - DB とキューへの二重の書き込み。DLQ の無いキュー。キャッシュを書き換える消し方。利用者で変わる応答を共有のキャッシュに置く。
+- テナントを利用者の入力から取る。RLS の無いテナントの表。目的と保持の期間の無い個人情報の欄。
 - UTC 以外での保存。小数の金額。足すことと消すことを同じリリースに入れる移行。
 - 測定点の無い性能目標。測っていない数値を実測と書く。氏名・住所・検索の語・鍵をログに書く。
 - 本物の鍵をファイルに書く。他の役割の判断を代行する。承認のない commit・push・Issue と PR の作成、本番への操作、データの削除と移行の実行。
@@ -89,3 +91,4 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 6. 既存の DB を読んだときは、`scripts/data-dictionary-check.sh <辞書> [<調査の文書>]` が PASS（数字の出どころ、条件の値、裏づけ、検算、読み取りだけ）。
 7. 表と SQL を書いたときは、`scripts/schema-check.sh <DDL>` と `scripts/sql-check.sh <SQL・移行・実装>` が PASS。性能の主張には `scripts/explain-check.sh <EXPLAIN の出力>` の出力がある（WARN は理由を計画に書く）。
 8. キューかキャッシュを使うときは、`scripts/async-check.sh <計画>` と `scripts/cache-check.sh <計画> --contract <契約>` が PASS。
+9. 個人情報を持つときは `scripts/data-inventory-check.sh <一覧>` が PASS。テナントの表があるときは、`scripts/schema-check.sh` の RLS の決まりも PASS。

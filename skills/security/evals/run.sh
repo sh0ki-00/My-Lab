@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skills/security/evals/run.sh — security の試験ケース（cases.md の 9 件）。機械で判定できる分だけを回す。
+# skills/security/evals/run.sh — security の試験ケース（cases.md の 10 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 完成例は 4 つの検査を通り、雛形は穴埋めのままなので落ちる。
 #   2) RoE の負例 fixtures/bad-roe.md が、7 つの決まりで名指しで落ちる。
 #   3) 報告の負例 fixtures/bad-report.md が、7 つの決まりで名指しで落ちる。
@@ -9,6 +9,8 @@
 #   7) 写しの負例 fixtures/bad-copy-report.md が、--roe で RoE の範囲と突き合わせて 4 つの決まりで落ち、--roe なしでは通る。
 #   8) RoE の負例 fixtures/bad-cloud-roe.md が、所有の確認と署名がそろっていても、手元の外の宛先だけで落ちる。
 #   11) 誤検知の確かめの負例 fixtures/bad-fp-report.md が、再現 1 回・空の升・誤検知の発見・表に無い発見の 4 つで落ちる。
+#   12) 認証とセッションの設計: 完成例 examples/auth-design-order-list.md が auth-check を通り、雛形は穴埋めで落ち、
+#       負例 fixtures/bad-auth-design.md は 18 の決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals security (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -99,6 +101,14 @@ for msg in "F-1 の再現が 2 回に満たない" "C-1 の 守りの層 が空"
   judge "fixtures/bad-fp-report.md が「誤検知の確かめ」で落ちる（${msg}）" PASS "$r"
 done
 judge "fixtures/bad-report.md は誤検知の確かめの節が無いことでも落ちる" PASS "$(has report-check '\[誤検知の確かめ\]' "$FX/bad-report.md")"
+
+# 12) 認証とセッションの設計（改善提案書 R-20261201-01 の段階 7）: 完成例が通り、雛形と負例が決まりの名前で落ちる
+judge "examples/auth-design-order-list.md（認証とセッション）" PASS "$(verdict auth-check "$EX/auth-design-order-list.md")"
+judge "templates/auth-design.md が「穴埋め」で落ちる" PASS "$(has auth-check '\[穴埋め\]' "$TP/auth-design.md")"
+judge "auth-check の自己試験" PASS "$(verdict auth-check --selftest)"
+for rule in 流れ PKCE 戻り先 宛先 入れ替え パスワードの長さ 文字の決まり 漏れた語 保存 失敗の上限 失敗の応答 Cookie "セッションの ID" 期限 作り直し ログアウト 再ログイン 管理者; do
+  judge "fixtures/bad-auth-design.md が「${rule}」で落ちる" PASS "$(has auth-check "\\[$rule\\]" "$FX/bad-auth-design.md")"
+done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals security ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals security ($pass/$total)"; exit 1

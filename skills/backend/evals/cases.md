@@ -1,6 +1,6 @@
 # backend の試験ケース
 
-`run.sh` が回す試験ケースは 9 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
+`run.sh` が回す試験ケースは 10 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
 
 | # | ケース | 与えるもの | 合格の条件 |
 |---|---|---|---|
@@ -13,3 +13,4 @@
 | 7 | DB の設計と SQL | `examples/schema-order-list.sql`、`queries-order-list.sql`、`migration-order-list.sql`、`explain-order-list.txt` と、`fixtures/bad-schema.sql`、`bad-queries.sql`、`bad-query-builder.py`、`bad-explain.txt` | 完成例 4 本が通る。壊したスキーマは 9 つ、問い合わせと移行は 8 つの決まりの名前で落ち、文字列で組み立てた SQL は [束縛] で落ちる。悪い実行計画は見積もりの差と全件読みを WARN で知らせる |
 | 8 | Web API の 12 の決まり | `fixtures/bad-contract-web.json`、完成例の契約 | 負例の契約が、OpenAPI・パス・起点の送り・エラーの形・エラーのコード・冪等キー・長い処理・楽観ロック・PATCH・回数の上限・版・契約の試験の 12 の決まりの名前で落ちる。完成例の契約のエラーは application/problem+json |
 | 9 | 非同期とキャッシュ | `examples/async-cache-order-list.md`、完成例の契約、`templates/async-cache.md`、`fixtures/bad-async-cache.md` | 完成例は async-check と cache-check（契約つき）を通る。雛形は穴埋めで落ちる。負例は、非同期の 11（届け方の保証・重複のキー・順番・outbox・DLQ・見えなくなる時間・同時の数・通知・DLQ の戻し方・saga・定期ジョブ）と、キャッシュの 7（期限と古さ・消し方・押し寄せ・共有のキャッシュ・検証子・CDN・CDN の消し方）の名前で落ちる |
+| 10 | 個人情報とマルチテナント | `examples/data-inventory-order-list.md`、`examples/schema-tenancy-order-list.sql`、`templates/data-inventory.md`、`fixtures/bad-data-inventory.md`、`fixtures/bad-tenancy.sql` | 完成例は data-inventory-check と schema-check を通る。雛形は穴埋めで落ちる。個人情報の負例は 11（一覧・目的・保持・見られる役割・消す範囲・消える日数・知らせ・法の確かめ・外国・ログに書かない物・必ず書く出来事）、テナントの負例は 5（アプリの役割・RLS を越える役割・テナントの RLS・RLS の方針・テナントの一意）の名前で落ちる。tenant_id の無いスキーマには、テナントの決まりを当てない |
