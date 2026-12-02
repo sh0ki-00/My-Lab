@@ -82,6 +82,17 @@
          "$ref": "#/components/schemas/OrderList"
         }
        }
+      },
+      "headers": {
+       "Cache-Control": {
+        "description": "no-store。利用者と権限で中身が変わるので、どこのキャッシュにも置かない（RFC 9111 の 5.2.2.5 節）",
+        "schema": {
+         "type": "string",
+         "enum": [
+          "no-store"
+         ]
+        }
+       }
       }
      },
      "400": {
