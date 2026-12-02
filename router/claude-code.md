@@ -12,7 +12,7 @@ Claude Code は、My-Lab の中では `CLAUDE.md`（`AGENTS.md` を取り込む 
 | 承認の規則 | `.claude/settings.json` の `permissions.ask` | `git commit`・`git push`・Issue と PR の作成を確認ダイアログにする（2 重の守りの 1 つ目） |
 | hooks | `.claude/settings.json` の `hooks` | `PreToolUse`（Bash は判定本体で ask/deny。Write・Edit は守りの設定と hooks の登録なら deny）、`PostToolUse`（直したファイルの検査）、`Stop`（返答の言い換えの書き直しと、`verify-all.sh --fast`。検証は Write・Edit で書いたセッションだけ。FAIL なら終われない） |
 | スキル | `.claude/skills` → `../skills` | `/名前` で呼べる |
-| サブエージェント | `.claude/agents/` | 役割の仕事と、別コンテキストの添削（`editor`） |
+| サブエージェント | `.claude/agents/` | 役割の仕事と、別コンテキストの添削（`editor`）と設計の査読（`reviewer`） |
 
 承認の流れは 2 重である。hooks の判定本体が「ask」を返し、同じコマンドを `permissions.ask` も捕まえる。どちらか一方が外れても、もう一方が確認ダイアログを出す。社長が承認したものだけが実行される。
 

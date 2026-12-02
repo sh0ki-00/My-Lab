@@ -410,8 +410,61 @@ def check_minutes(doc, r):
 
 
 # ---- 承認伺い
+def find_review(request_name, rel):
+    """承認伺いの「査読」の欄のパスを、伺いの置き場から上へたどって探す。無ければ None"""
+    p = pathlib.Path(rel)
+    if p.is_absolute():
+        return p if p.is_file() else None
+    here = pathlib.Path(request_name).resolve().parent
+    for base in [here, *here.parents, pathlib.Path.cwd()]:
+        if (base / p).is_file():
+            return base / p
+    return None
+
+
+def review_verdict(path):
+    """査読の記録の判定の節から（判定, 高の件数）を返す。型は skills/reviewer/templates/design-review.md"""
+    body, on = [], False
+    for line in pathlib.Path(path).read_text(encoding="utf-8").split("\n"):
+        if line.startswith("## "):
+            on = "判定" in line
+        elif on:
+            body.append(line)
+    text = "\n".join(body)
+    first = next((l for l in body if l.strip()), "")
+    v = "返す" if first.startswith("返す") else "通す" if first.startswith("通す") else None
+    m = re.search(r"高\s*(\d+)\s*件", text)
+    return v, int(m.group(1)) if m else None
+
+
+def check_review_field(doc, r):
+    """査読（R-20261201-01 の段階 5）。設計の文書があれば reviewer の記録を置き、高のある設計は承認に回さない"""
+    if not doc.has_field("査読"):
+        r.fail(0, "査読", "表に「査読」の欄が無い。設計の文書があれば査読の記録のパスと件数、無ければ「対象外（理由）」と書く")
+        return
+    no, v = doc.field("査読")
+    if v.startswith("対象外"):
+        if not re.match(r"対象外（.+）", v):
+            r.fail(no, "査読", "「対象外」には理由を括弧で付ける（例: 対象外（設計の文書が無い））")
+        return
+    m = re.search(r"`([^`]+\.md)`", v)
+    if not m:
+        r.fail(no, "査読", "査読の記録のパスを `…` で書く。設計の文書が無ければ「対象外（理由）」")
+        return
+    if re.search(r"高\s*[1-9]", v) or "返す" in v:
+        r.fail(no, "査読", "高の危険のある設計を承認に回している。書いた役割に返し、直してから査読をやり直す")
+    path = find_review(doc.name, m.group(1))
+    if path is None:
+        r.fail(no, "査読", f"査読の記録「{m.group(1)}」が無い")
+        return
+    verdict, high = review_verdict(path)
+    if verdict != "通す" or high != 0:
+        r.fail(no, "査読", f"査読の記録の判定が「{verdict or '不明'}」、高 {high} 件。高 0 件で「通す」の記録だけを承認に回す")
+
+
 def check_request(doc, r):
     need_title(doc, r, "承認伺い")
+    check_review_field(doc, r)
     if doc.total > 60:
         r.fail(0, "長さ", f"{doc.total} 行（空行を除く）。60 行以内にし、詳細は会議録に置く")
     need_fields(doc, r, ["受付", "承認予定日", "期限", "判断の種類"])
@@ -818,6 +871,8 @@ MUTATIONS = {
         ("結論", "推奨は案 A で、", "案 A と案 B があり、"),
         ("解", "案 A（推奨）", "案 A"),
         ("長さ", "## やらないこと", "## やらないこと\n" + "補足の行です。\n" * 20),
+        ("査読", "| 査読 | 対象外（", "| 見直し | 対象外（"),
+        ("査読", "| 査読 | 対象外（", "| 査読 | `tmp/flow/none/design-review.md`（高 0、通す）。（"),
     ],
     "record": [
         ("承認の言葉", "「段階 1 は進めて。", "「検討して。"),
