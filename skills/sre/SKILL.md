@@ -1,6 +1,6 @@
 ---
 name: sre
-description: サービスを利用者に約束した数値（SLO）の内で動かし続け、壊れる前に写しで自分で壊して確かめ、障害の学びを仕組みに戻す。利用者に近い測り点の SLI、目標と期間、承認者、エラーバジェットを使い切ったときの決まり、多窓・多段のバーンレートの通知、通知 1 つに 1 本の Runbook を書いた SLO 定義書を作り、欠けを slo-doc-check で、通知の閾値と使い切るまでの時間の食い違いを burn-rate（Google SRE Workbook の表と照合）で落とす。Runbook は runbook-drill が手元の見本の写しで障害を起こし、手順のコードだけで直るかを確かめる。観測の計画（RED と USE、OpenTelemetry の名前と単位、traceparent、広いイベント）を書き、生のパスの span などを telemetry-check で落とす。障害の記録、訓練、月次の信頼性レビュー、リリースの可否の 1 行も書く。Use when defining SLOs or SLIs, error budgets and budget policies, burn-rate alerts, on-call runbooks, incident postmortems, game days and failure-injection drills, observability plans (RED/USE, OpenTelemetry metrics and spans, trace context, wide events), or answering whether a release may ship. Triggers: SRE, SLO, SLI, エラーバジェット, 予算の残量, バーンレート, 多窓, 通知, アラート, 呼び出し, 当番, オンコール, Runbook, 手順書, 障害, 障害の記録, ポストモーテム, 振り返り, 訓練, 障害の注入, カオス, 復旧, 切り戻し, 可用性, 遅さ, レイテンシ, p99, リリースの可否, 信頼性レビュー, 観測, オブザーバビリティ, OpenTelemetry, トレース, span, 広いイベント.
+description: サービスを利用者に約束した数値（SLO）の内で動かし続け、壊れる前に写しで自分で壊して確かめ、障害の学びを仕組みに戻す。利用者に近い測り点の SLI、目標と期間、承認者、エラーバジェットを使い切ったときの決まり、多窓・多段のバーンレートの通知、通知 1 つに 1 本の Runbook を書いた SLO 定義書を作り、欠けを slo-doc-check で、通知の閾値と使い切るまでの時間の食い違いを burn-rate（Google SRE Workbook の表と照合）で落とす。Runbook は runbook-drill が手元の見本の写しで障害を起こし、手順のコードだけで直るかを確かめる。観測の計画（RED と USE、OpenTelemetry の名前と単位、traceparent、広いイベント）を書き、生のパスの span などを telemetry-check で落とす。障害の記録、訓練、月次の信頼性レビュー、リリースの可否の 1 行も書く。リリースの計画は release-plan-check で落とす。Use when defining SLOs or SLIs, error budgets and budget policies, burn-rate alerts, on-call runbooks, incident postmortems, game days and failure-injection drills, observability plans (RED/USE, OpenTelemetry metrics and spans, trace context, wide events), or answering whether a release may ship, or planning a release (feature flags, canary). Triggers: リリースの計画, 機能フラグ, カナリア, SRE, SLO, SLI, エラーバジェット, バーンレート, 通知, アラート, オンコール, Runbook, 手順書, 障害, 障害の記録, ポストモーテム, 訓練, カオス, 復旧, 切り戻し, 可用性, 遅さ, レイテンシ, p99, リリースの可否, 信頼性レビュー, 観測, OpenTelemetry, トレース, span, 広いイベント.
 ---
 
 # sre — 信頼性を数で約束し、写しで壊して確かめ、学びを仕組みに戻す
@@ -18,8 +18,9 @@ description: サービスを利用者に約束した数値（SLO）の内で動�
 - `references/burn-rate-alerting.md`（4 つの式、原典の推奨の表、多窓にする理由、要求の少ないサービス）。
 - `references/runbooks-drills-incidents.md`（Runbook の 7 つの節と印、見本で起こせる原因 C1〜C7 と表の外、訓練の決まり、障害の記録、当番の上限）。
 - `references/reliability-patterns.md`（再試行・期限・混んだときと縮退・2 つの確かめ、予算を使い切ったときに止める範囲、振り返りの条件、手作業の上限、届け方の 5 つの指標）。
+- `references/release.md`（main へのまとめ方と成果物、機能フラグ、カナリアと広げ方、自動の戻し、移行とのつなぎ）。
 - `references/observability.md`（RED と USE、OpenTelemetry の名前と単位、span の名前と状態、traceparent と Baggage、ログと広いイベント）。
-- `templates/`（`slo.md`、`runbook.md`、`incident.md`、`telemetry.md`）、`examples/`（注文一覧の SLO 定義書、通知 4 つの Runbook、障害の記録、観測の計画）。見本の API は `samples/api/`。
+- `templates/`（`slo.md`、`runbook.md`、`incident.md`、`telemetry.md`、`release-plan.md`）、`examples/`（注文一覧の SLO 定義書、通知 4 つの Runbook、障害の記録、観測の計画、リリースの計画）。見本の API は `samples/api/`。
 
 ## 判断の観点
 
@@ -44,6 +45,7 @@ description: サービスを利用者に約束した数値（SLO）の内で動�
 10. 障害や当番役の訓練のあとは、`templates/incident.md` で記録を書く。節は影響の数・時系列・検知と止血・仕組みの原因・処置の 3 点・学びの 6 つ。Runbook の外の手を使ったら、その原因の印の行と訓練の注入を足す。
 11. 月に 1 回、月次の信頼性レビューを書く。見るのは当番の呼び出しの数・Runbook の無い通知・予算の使い方・処置の期限切れの 4 つ。手作業の割合（50% 未満）と、届け方の 5 つの指標も並べる。
 12. 新しい API や画面には観測の計画を書く。`templates/telemetry.md` を写し、RED・USE・指標・span・文脈の受け渡し・ログ・広いイベントを埋める。再試行・期限・縮退は、バックエンドが計画の「信頼性」の節で決める。観測の計画と食い違いが無いかを見る。終わりの印: `scripts/telemetry-check.sh <観測の計画>` が PASS。
+13. 新しい版を出す前に、リリースの計画を `templates/release-plan.md` で書く。カナリアの見る値は SLO 定義書の SLI から選び、移行の段はバックエンドの計画にそろえる。終わりの印: `scripts/release-plan-check.sh <計画>` が PASS。
 
 ## 出力と受け渡し
 
@@ -54,6 +56,7 @@ description: サービスを利用者に約束した数値（SLO）の内で動�
 | 訓練の記録 | 定義書の訓練の表、`tmp/flow/<件名>/drills.md` | 秘書（MEASURE の秒だけ） |
 | 障害の記録 | `tmp/flow/<件名>/incidents/` | 秘書（影響・予算・処置）、処置の担当の役割 |
 | 月次の信頼性レビュー | `docs/review-<年月>.md` | 秘書（要約） |
+| リリースの計画 | `tmp/flow/<件名>/release-plan.md` | 秘書（広げ方と戻し方を伺いに写す）、バックエンド（フラグと移行）、インフラ（配りの仕組み） |
 | 観測の計画 | `tmp/flow/<件名>/telemetry.md` | バックエンド（指標・span・ログの出し方）、インフラ（集め先と保持の期間） |
 | SLI の測定点と通知の条件 | 定義書の SLI と通知の節 | バックエンド、インフラ |
 | 応答時間の SLO と、超えたときの画面の振る舞い | 定義書の目標の節 | フロントエンド |
@@ -69,6 +72,7 @@ description: サービスを利用者に約束した数値（SLO）の内で動�
 - 本番で障害を注入する。本番の切り替え・切り戻し・注入の命令を AI が流す。samples/ の正本に障害を起こす。訓練の注入を 127.0.0.1 の外へ向ける。
 - 本物の鍵をファイルや出力に書く。訓練の鍵は起動のたびに作る作り物にし、止めたら消す。鍵の置き場を `$KEYS` のほかに増やす。
 - 原因を人名で終える。担当・期限・完了条件の無い処置。
+- 期限と持ち主の無い機能フラグ。合否の数と自動の戻しの無い広げ方。環境ごとに成果物を作り直す。
 - 他の役割の判断を代行する。承認のない commit・push・Issue と PR の作成。
 
 ## 提出前の確認
@@ -79,3 +83,4 @@ description: サービスを利用者に約束した数値（SLO）の内で動�
 4. `bash skills/sre/evals/run.sh` が PASS（原典の表との照合を含む）。
 5. 読み手テストは秘書が `editor` に頼む（SRE からは呼べない）。当番役の確かめは runbook-drill の結果で示す。
 6. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
+7. リリースの計画を書いたときは、`scripts/release-plan-check.sh <計画>` が PASS。

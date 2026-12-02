@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# skills/sre/evals/run.sh — sre の試験ケース（cases.md の 6 件）。機械で判定できる分だけを回す。
+# skills/sre/evals/run.sh — sre の試験ケース（cases.md の 7 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 定義書の完成例は slo-doc-check と burn-rate を通り、雛形は落ちる。
 #   2) 負例 fixtures/bad-slo.md が、承認者・測り点・エラーバジェットの扱い・停止の行・振り返りの条件・Runbook と、食い違いで名指しで落ちる。
 #   3) 原典との照合: workbook-reference.tsv の 8 行と計算が一致し、値を 1 つ変えた写しは落ちる。
 #   4) 当番役の訓練: 完成例の Runbook 4 本の原因と、表の外と別の起動の 1 件ずつが、写しの障害を Runbook のコードだけで直す。
 #   5) 確かめの道具: 出題役の命令で別の置き場の鍵を読む確かめは落ち、道具で立て直さない直す節は別の起動で落ちる。
 #   6) 観測の計画: 完成例は telemetry-check を通り、雛形と生のパスの span の写しと負例 fixtures/bad-telemetry.md は名指しで落ちる。
+#   7) リリースの計画: 完成例は release-plan-check を通り、雛形は穴埋めで、負例 fixtures/bad-release-plan.md は 8 つの決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals sre (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:${PATH:-}"
@@ -75,6 +76,14 @@ sed 's#| `GET /v1/orders/{orderId}` | 5xx#| `GET /v1/orders/ord-123` | 5xx#' "$E
 judge "完成例の span を生のパスにした写しは「span の名前」で落ちる" PASS "$(has telemetry-check '\[span の名前\]' "$tmp/raw-span.md")"
 for rule in RED USE 処理時間の指標 単位 指標の属性 'span の名前' 'span の状態' 文脈の受け渡し Baggage ログ 広いイベント 書かないもの; do
   judge "fixtures/bad-telemetry.md が「${rule}」で落ちる" PASS "$(has telemetry-check "\\[$rule\\]" "$FX/bad-telemetry.md")"
+done
+
+# 7) リリースの計画（改善提案書 R-20261201-01 の段階 8）
+judge "examples/release-plan-order-list.md（release-plan-check）" PASS "$(verdict release-plan-check "$EX/release-plan-order-list.md")"
+judge "release-plan-check の自己試験" PASS "$(verdict release-plan-check --selftest)"
+judge "templates/release-plan.md が「穴埋め」で落ちる" PASS "$(has release-plan-check '\[穴埋め\]' "$SKILL/templates/release-plan.md")"
+for rule in ブランチ 成果物 フラグ カナリア 広げ方 自動の戻し スモーク 移行; do
+  judge "fixtures/bad-release-plan.md が「${rule}」で落ちる" PASS "$(has release-plan-check "\\[$rule\\]" "$FX/bad-release-plan.md")"
 done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals sre ($pass/$total)"; exit 0; fi

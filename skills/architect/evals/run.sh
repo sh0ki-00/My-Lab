@@ -4,6 +4,8 @@
 #      雛形 2 点は穴埋めのままなので落ちる。
 #   2) cases/<名前>.md と cases/<名前>.expect（「<引数> PASS|FAIL」。引数は - だけ）を対にし、design-doc-check の判定が期待と合うか。
 #   3) 壊した見本 cases/bad-design-doc.md が、理由 5 つ（やらないこと・代替案・分位・戻しにくい判断・6 本の柱）をすべて出す。
+#   4) テストの戦略: 完成例 examples/test-plan-order-list.md が test-plan-check を通り、雛形は穴埋めで落ち、
+#      負例 evals/fixtures/bad-test-plan.md は 11 の決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals architect (<合格>/<全部>)。
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd -P)" || exit 1
@@ -40,6 +42,17 @@ out="$(bash "$S/design-doc-check.sh" "$HERE/cases/bad-design-doc.md" 2>&1)"
 for rule in やらないこと 代替案 分位 戻しにくい判断 "6 本の柱"; do
   if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
   judge "cases/bad-design-doc.md が「${rule}」で落ちる" PASS "$got"
+done
+
+# 4) テストの戦略（改善提案書 R-20261201-01 の段階 8）: 完成例が通り、雛形と負例が決まりの名前で落ちる
+judge "examples/test-plan-order-list.md（テストの戦略）" PASS "$(verdict test-plan-check "$EX/test-plan-order-list.md")"
+judge "test-plan-check の自己試験" PASS "$(verdict test-plan-check --selftest)"
+if bash "$S/test-plan-check.sh" "$SKILL/templates/test-plan.md" 2>&1 | grep -q '\[穴埋め\]'; then got=PASS; else got=FAIL; fi
+judge "templates/test-plan.md が「穴埋め」で落ちる" PASS "$got"
+out="$(bash "$S/test-plan-check.sh" "$HERE/fixtures/bad-test-plan.md" 2>&1)"
+for rule in 大きさ 配分 通し 受け入れ条件 結合 繰り返しと分岐 走る順 不安定 性質 変異 負荷; do
+  if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
+  judge "fixtures/bad-test-plan.md が「${rule}」で落ちる" PASS "$got"
 done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals architect ($pass/$total)"; exit 0; fi
