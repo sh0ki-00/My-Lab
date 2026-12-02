@@ -1,6 +1,6 @@
 # backend の試験ケース
 
-`run.sh` が回す試験ケースは 8 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
+`run.sh` が回す試験ケースは 9 件です。どれも機械で合否が決まり、1 件でも落ちたら提出しません。
 
 | # | ケース | 与えるもの | 合格の条件 |
 |---|---|---|---|
@@ -12,3 +12,4 @@
 | 6 | 既存のデータを読む道具 | `fixtures/data/shop.sql` のサンプルの DB、辞書と調査の文書の正例、記録の負例 2 つ | 写し・集計・クエリ・書き込む処理が通り、正例は検査を通る。結論の数を変える、辞書に無い値で絞る、UPDATE の文を混ぜる、読み取り専用でない開き方などの負例は決まりの名前で落ちる。査読のあとに、別名の個人情報、\r の注釈、結論の数の 5 つの書き方、データの節の根拠、基準の数字などの負例を足した。テンプレートは穴で落ちる。辞書の完成例 `examples/data-dictionary-messy-shop.md` は `--root samples/messy-shop` で通る。git の無いプロジェクトの辞書は、commit の欄が「git なし」と作った時刻と根拠のハッシュ値なら通り、ハッシュ値が無いか、git の作業ツリーの中か、根拠のファイルが変わると [鮮度] で落ちる |
 | 7 | DB の設計と SQL | `examples/schema-order-list.sql`、`queries-order-list.sql`、`migration-order-list.sql`、`explain-order-list.txt` と、`fixtures/bad-schema.sql`、`bad-queries.sql`、`bad-query-builder.py`、`bad-explain.txt` | 完成例 4 本が通る。壊したスキーマは 9 つ、問い合わせと移行は 8 つの決まりの名前で落ち、文字列で組み立てた SQL は [束縛] で落ちる。悪い実行計画は見積もりの差と全件読みを WARN で知らせる |
 | 8 | Web API の 12 の決まり | `fixtures/bad-contract-web.json`、完成例の契約 | 負例の契約が、OpenAPI・パス・起点の送り・エラーの形・エラーのコード・冪等キー・長い処理・楽観ロック・PATCH・回数の上限・版・契約の試験の 12 の決まりの名前で落ちる。完成例の契約のエラーは application/problem+json |
+| 9 | 非同期とキャッシュ | `examples/async-cache-order-list.md`、完成例の契約、`templates/async-cache.md`、`fixtures/bad-async-cache.md` | 完成例は async-check と cache-check（契約つき）を通る。雛形は穴埋めで落ちる。負例は、非同期の 11（届け方の保証・重複のキー・順番・outbox・DLQ・見えなくなる時間・同時の数・通知・DLQ の戻し方・saga・定期ジョブ）と、キャッシュの 7（期限と古さ・消し方・押し寄せ・共有のキャッシュ・検証子・CDN・CDN の消し方）の名前で落ちる |
