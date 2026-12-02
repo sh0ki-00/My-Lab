@@ -1,0 +1,10 @@
+# 負例: container-check が落とす形を集めた Dockerfile（架空。値は秘密でない作り物）。
+# container-check:allow CTR-013
+FROM python:latest
+ENV API_TOKEN=changeme
+ARG DB_PASSWORD
+COPY .env /app/.env
+RUN apt-get update && apt-get install -y gcc make
+USER app
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD python3 -m order_list_api

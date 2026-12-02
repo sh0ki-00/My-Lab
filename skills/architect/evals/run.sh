@@ -6,6 +6,8 @@
 #   3) 壊した見本 cases/bad-design-doc.md が、理由 5 つ（やらないこと・代替案・分位・戻しにくい判断・6 本の柱）をすべて出す。
 #   4) テストの戦略: 完成例 examples/test-plan-order-list.md が test-plan-check を通り、雛形は穴埋めで落ち、
 #      負例 evals/fixtures/bad-test-plan.md は 11 の決まりの名前で落ちる。
+#   5) AI の機能: 完成例 examples/llm-design-order-list.md が llm-design-check を通り、雛形は穴埋めで落ち、
+#      負例 evals/fixtures/bad-llm-design.md は 12 の決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals architect (<合格>/<全部>)。
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd -P)" || exit 1
@@ -53,6 +55,17 @@ out="$(bash "$S/test-plan-check.sh" "$HERE/fixtures/bad-test-plan.md" 2>&1)"
 for rule in 大きさ 配分 通し 受け入れ条件 結合 繰り返しと分岐 走る順 不安定 性質 変異 負荷; do
   if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
   judge "fixtures/bad-test-plan.md が「${rule}」で落ちる" PASS "$got"
+done
+
+# 5) AI の機能（改善提案書 R-20261201-01 の段階 9）: 完成例が通り、雛形と負例が決まりの名前で落ちる
+judge "examples/llm-design-order-list.md（AI の機能）" PASS "$(verdict llm-design-check "$EX/llm-design-order-list.md")"
+judge "llm-design-check の自己試験" PASS "$(verdict llm-design-check --selftest)"
+if bash "$S/llm-design-check.sh" "$SKILL/templates/llm-design.md" 2>&1 | grep -q '\[穴埋め\]'; then got=PASS; else got=FAIL; fi
+judge "templates/llm-design.md が「穴埋め」で落ちる" PASS "$got"
+out="$(bash "$S/llm-design-check.sh" "$HERE/fixtures/bad-llm-design.md" 2>&1)"
+for rule in 成功の線 評価の問題 端の例 "AI の採点" "CI の評価" RAG 版の固定 信頼できない中身 道具 量の上限 画面 脅威; do
+  if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
+  judge "fixtures/bad-llm-design.md が「${rule}」で落ちる" PASS "$got"
 done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals architect ($pass/$total)"; exit 0; fi

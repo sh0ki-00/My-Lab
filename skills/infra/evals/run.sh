@@ -8,6 +8,7 @@
 #   6) 部品の一覧の差分: deps-diff が新しい部品と版の変更を知らせ、危ない形を止める。
 #   7) 自前のコード: egress-check が外へ移る処理と外へ送る処理を落とし、見本の API が通る。
 #   8) 移行の文: migrate-gate が許す文の一覧の外を落とし、移行の段の正例を通す。
+#   9) コンテナ: container-check が完成例を通し、負例を CTR-001〜016 と例外の理由で落とす（CTR-013 は WARN）。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals infra (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -96,6 +97,18 @@ fi
 
 # 2f) 移行の文の許す一覧
 judge "16 migrate-gate の自己試験（行の写し・関数・規則・権限・スキーマ・psql の命令・既定値の式）が通る" PASS "$(has migrate-gate '^RESULT: PASS migrate-gate --selftest' --selftest)"
+
+# 2g) コンテナと配る基盤
+EXC="$SKILL/examples/container-order-list"
+judge "18 examples/container-order-list が container-check を通る" PASS "$(verdict container-check "$EXC" --updates "$EXC/dependabot.yml")"
+ctr_out="$(bash "$S/container-check.sh" --fixture "$FX/bad-container" 2>&1)"
+for n in 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016; do
+  if printf '%s\n' "$ctr_out" | grep -q "\[CTR-$n "; then got=PASS; else got=FAIL; fi
+  judge "19 fixtures/bad-container が CTR-$n で落ちる" PASS "$got"
+done
+if printf '%s\n' "$ctr_out" | grep -q '\[例外の理由\]'; then got=PASS; else got=FAIL; fi
+judge "19 fixtures/bad-container の理由の無い例外が落ちる" PASS "$got"
+judge "20 container-check の自己試験（完成例を壊した写し・更新の設定の欠け・負例・読めない YAML）が通る" PASS "$(has container-check '^RESULT: PASS container-check --selftest' --selftest)"
 
 # 3) 復元
 judge "8 restore-drill（5000 行、RTO 60 秒）が通る" PASS "$(has restore-drill '^RESULT: PASS restore-drill (行 5000' --rows 5000 --rto 60)"

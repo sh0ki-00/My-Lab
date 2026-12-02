@@ -1,0 +1,90 @@
+# 注文の一覧の API を載せる Kubernetes の設定の完成例。名前・版・数はすべて架空。
+# 注記の 2 つは container-check の決まり。吐き出しの秒と起動の実測の秒は、手元の負荷の試験で測った値を書く。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-list-api
+  namespace: order-list
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: order-list-api
+  template:
+    metadata:
+      labels:
+        app: order-list-api
+      annotations:
+        container-check/drain-seconds: "15"
+        container-check/startup-measured-seconds: "24"
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: registry.example.com/order-list-api:1.4.2@sha256:4444444444444444444444444444444444444444444444444444444444444444
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DATABASE_URL_FILE
+              value: /run/secrets/database-url
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /live
+              port: 8080
+            failureThreshold: 12
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 8080
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: database-url
+              mountPath: /run/secrets
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: database-url
+          secret:
+            secretName: order-list-database-url
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: order-list-api
+  namespace: order-list
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: order-list-api
