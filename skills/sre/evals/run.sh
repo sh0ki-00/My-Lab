@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# skills/sre/evals/run.sh — sre の試験ケース（cases.md の 5 件）。機械で判定できる分だけを回す。
+# skills/sre/evals/run.sh — sre の試験ケース（cases.md の 6 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 定義書の完成例は slo-doc-check と burn-rate を通り、雛形は落ちる。
-#   2) 負例 fixtures/bad-slo.md が、承認者・測り点・エラーバジェットの扱い・Runbook と、食い違いで名指しで落ちる。
+#   2) 負例 fixtures/bad-slo.md が、承認者・測り点・エラーバジェットの扱い・停止の行・振り返りの条件・Runbook と、食い違いで名指しで落ちる。
 #   3) 原典との照合: workbook-reference.tsv の 8 行と計算が一致し、値を 1 つ変えた写しは落ちる。
 #   4) 当番役の訓練: 完成例の Runbook 4 本の原因と、表の外と別の起動の 1 件ずつが、写しの障害を Runbook のコードだけで直す。
 #   5) 確かめの道具: 出題役の命令で別の置き場の鍵を読む確かめは落ち、道具で立て直さない直す節は別の起動で落ちる。
+#   6) 観測の計画: 完成例は telemetry-check を通り、雛形と生のパスの span の写しと負例 fixtures/bad-telemetry.md は名指しで落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals sre (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:${PATH:-}"
@@ -33,7 +34,7 @@ judge "templates/slo.md（雛形は落ちる）" FAIL "$(verdict slo-doc-check "
 judge "templates/slo.md が「穴埋め」で落ちる" PASS "$(has slo-doc-check '\[穴埋め\]' "$SKILL/templates/slo.md")"
 
 # 2) 負例
-for rule in 承認者 測り点 エラーバジェットの扱い Runbook; do
+for rule in 承認者 測り点 エラーバジェットの扱い 停止の行 振り返りの条件 Runbook; do
   judge "fixtures/bad-slo.md が「${rule}」で落ちる" PASS "$(has slo-doc-check "\\[$rule\\]" "$FX/bad-slo.md")"
 done
 judge "fixtures/bad-slo.md が burn-rate の「食い違い」で落ちる" PASS "$(has burn-rate '\[食い違い\]' "$FX/bad-slo.md")"
@@ -64,6 +65,17 @@ judge "出題役の命令で別の置き場の鍵を読んで確かめる Runboo
 awk '/^### C4/ {c4 = 1} /^## / {c4 = 0} c4 && $0 == "bash \"$SRE/sample-api.sh\" start" {next} {print}' "$RB" > "$tmp/rb-no-restart.md"
 judge "C4 の直す節が道具で立て直さない Runbook は、別の起動の 1 件で「復旧」に落ちる" PASS \
   "$(has runbook-drill '\[復旧\].*C4-別の起動' "$tmp/rb-no-restart.md" --only alt)"
+
+# 6) 観測の計画（改善提案書 R-20261201-01 の段階 4）
+judge "examples/telemetry-order-list.md（telemetry-check）" PASS "$(verdict telemetry-check "$EX/telemetry-order-list.md")"
+judge "templates/telemetry.md が「穴埋め」で落ちる" PASS "$(has telemetry-check '\[穴埋め\]' "$SKILL/templates/telemetry.md")"
+# 完成例の中の文字そのものを置き換えるので、広げない。
+# shellcheck disable=SC2016
+sed 's#| `GET /v1/orders/{orderId}` | 5xx#| `GET /v1/orders/ord-123` | 5xx#' "$EX/telemetry-order-list.md" > "$tmp/raw-span.md"
+judge "完成例の span を生のパスにした写しは「span の名前」で落ちる" PASS "$(has telemetry-check '\[span の名前\]' "$tmp/raw-span.md")"
+for rule in RED USE 処理時間の指標 単位 指標の属性 'span の名前' 'span の状態' 文脈の受け渡し Baggage ログ 広いイベント 書かないもの; do
+  judge "fixtures/bad-telemetry.md が「${rule}」で落ちる" PASS "$(has telemetry-check "\\[$rule\\]" "$FX/bad-telemetry.md")"
+done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals sre ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals sre ($pass/$total)"; exit 1

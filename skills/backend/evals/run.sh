@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # skills/backend/evals/run.sh — backend の試験ケース（cases.md の 8 件）。機械で判定できる分だけを回す。
 #   1) 完成例と雛形: 計画の完成例は通り、雛形は穴埋めのままなので落ちる。契約の完成例と雛形は 1 版の決まりを通る。
-#   2) 計画の負例 fixtures/bad-plan.md が、12 の決まりで名指しで落ちる。
+#   2) 計画の負例 fixtures/bad-plan.md が、13 の決まりで名指しで落ちる。
 #   3) 契約の負例: fixtures/bad-contract.json が 4 つの決まりで、壊した 2 版目が 6 種類の壊す変更で落ちる。同じ版どうしは通る。
 #   4) 問い合わせの数と p99: 見本の API は完成例の予算で通り、わざと N+1 にした写しは [N+1] で落ちる。
 #   5) 見本の API の試験（契約の形、認可、冪等、エラー、ログ）が通る。
@@ -46,7 +46,7 @@ judge "examples/openapi-order-list.json（契約の 1 版）" PASS "$(verdict co
 judge "templates/openapi-contract.json（契約の雛形）" PASS "$(verdict contract-check "$SKILL/templates/openapi-contract.json")"
 
 # 2) 計画の負例
-for rule in 契約 認可 冪等 エラー 移行 問い合わせ 性能予算 観測 流出経路 テスト 段階 必須の節; do
+for rule in 契約 認可 冪等 エラー 移行 問い合わせ 性能予算 信頼性 観測 流出経路 テスト 段階 必須の節; do
   judge "fixtures/bad-plan.md が「${rule}」で落ちる" PASS "$(has backend-plan-check "\\[$rule\\]" "$FX/bad-plan.md")"
 done
 
