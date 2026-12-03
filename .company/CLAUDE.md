@@ -55,7 +55,7 @@
 |---|---|
 | スキル | `skills/<名前>/`。他のプロジェクトでは `tmp/skills/<名前>/` |
 | 会社の形 | `.company/`。他のプロジェクトでは `tmp/.company/` |
-| 成果物 | `tmp/flow/<件名>/<種別>.md`。Issue 文は `tmp/ISSUE_<日付>_<件名>.md`、PR 文は `tmp/PR_<番号>.md` |
+| 成果物 | `tmp/flow/<件名>/<種別>.md`。Issue 文は `tmp/ISSUE_<日付>_<件名>.md`、PR 文は `tmp/PR_<番号>.md`、他人の PR のレビュー文は `tmp/REVIEW_<番号>.md`、返信・回答の文は `tmp/REPLY_<日付>_<件名>.md` |
 | 検証の記録 | `docs/verify/<日付>.md`。他のプロジェクトでは `tmp/.verify/last-fast.txt` か `tmp/.verify/last-full.txt` |
 
 スキルは `tmp/skills/` を先に探し、無ければワークスペース直下の `skills/` を探す。どちらにも無ければ、無いと伝えて止まる。Mac 全体のリンクは探さない。
