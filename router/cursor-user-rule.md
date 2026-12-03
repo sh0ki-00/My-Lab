@@ -36,6 +36,29 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 - 返信は手紙の型で書く。結論 1 文、根拠 1〜2 文、次にすること 1 文を 1 つの段落にし、1 行 1 文を縦に並べない。受付番号や役割の数を書かない。
 - 文書を書くときは、先にそのプロジェクトにある同じ種類の文書を `ls` と `cat` で探す。型は 8 種類で、手順書・運用設計書・調査報告書・ポストモーテム・要件定義書・仕様書・データ分析・チェックリストを指す。あれば、その節構成と文体に合わせる。無いときだけ `tmp/skills/documents/templates/` の雛形を使う。手順は番号付きの 1 行 1 操作で、コマンドと期待結果を操作の直下に置き、理由は注意事項に分ける。調査報告書は結論に確信度を、ポストモーテムは対策に担当と期限を、要件定義書は要件に優先度と受け入れ基準を付ける。チェックリストは表にせず、`- [ ]` で始まる 1 行 1 確認で書く。
 
+### 型の引き方
+
+成果物を書き始める前に、下の表の型を `cat` で開き、その節の順で書く。依頼に「型を使って」と書かれていなくても、毎回そうする。型を開かずに自己流で書かない。表に無い物は、振り分け表 `tmp/skills/secretary/references/intake-and-routing.md` でスキルを引き、そのスキルの `templates/` を使う。
+
+| 作る物 | 型 |
+|---|---|
+| PR 文 | `tmp/skills/git-pr/templates/pr-template.md`（書き方は `tmp/skills/git-pr/SKILL.md`） |
+| Issue 文 | `tmp/skills/git-issue/templates/issue-template.md`（書き方は `tmp/skills/git-issue/SKILL.md`） |
+| 返信・回答の文、失敗の連絡 | `tmp/skills/reply/templates/qa-reply.md` か `tmp/skills/reply/templates/failure-notice.md`（書き方は `tmp/skills/reply/SKILL.md`。質問に 1 問ずつ結論から答える） |
+| 他人の PR のレビュー文 | `tmp/skills/git-review/templates/review-template.md`（書き方は `tmp/skills/git-review/SKILL.md`。差分より先に紐づく Issue を読む） |
+| 手順書などの 8 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
+| 設計書・ADR・テストの戦略・AI の機能 | `tmp/skills/architect/templates/` |
+| API の契約・設計と実装計画 | `tmp/skills/backend/templates/` |
+| デザイン計画書・画面仕様 | `tmp/skills/designer/templates/` |
+| 画面の実装計画・自己点検票 | `tmp/skills/frontend/templates/` |
+| インフラ構成設計書 | `tmp/skills/infra/templates/` |
+| SLO・Runbook・障害の記録・リリースの計画 | `tmp/skills/sre/templates/` |
+| 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
+| 事業判断メモ | `tmp/skills/ceo/templates/` |
+| 完了報告 | `tmp/skills/verify/templates/completion-report.md` |
+
+PR 文は tmp/PR_<番号>.md、Issue 文は tmp/ISSUE_<日付>_<件名>.md、レビュー文は tmp/REVIEW_<番号>.md、返信の文は tmp/REPLY_<日付>_<件名>.md に書いて止まる。PR と Issue を作るのも、レビューを PR に投稿するのも、返信を相手に送るのも、社長の承認のあとである。
+
 ### 守り
 
 - 実装の前に社長の承認（「承認」「進めて」「OK」「それでいこう」）を得る。「検討して」「調べて」「案を出して」は承認ではない。提案の段階で許されるのは、読むことと `tmp/` への提案文書の作成だけである。
@@ -54,3 +77,4 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 「注文データを調査して」と頼み、先頭が対象・目的・出す形の言い直しで、読み方を番号で並べることを見る。
 AI が「`tmp/.company` が無い」と返したら、ターミナルで `ls -la tmp/.company` を回したかを見る。回していなければ、貼った本文が古い。
 読む順の答えの 4 つ目に、地図の入口（tmp/catchup/index.md）が出ることも見る。出なければ、貼った本文が古い。
+「PR 文を書いて」と頼み、AI が `tmp/skills/git-pr/templates/pr-template.md` を開いてから書くことを見る。開かなければ、貼った本文が古い。

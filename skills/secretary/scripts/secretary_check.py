@@ -1021,6 +1021,15 @@ ROUTE_CASES = [
     ("リリース前のチェックリストを作って", set()),
     ("注文データを調査して", set()),
 ]
+# スキルの行き先を見る依頼文。他人の PR を読む依頼は git-review、自分の PR 文とレビュー依頼は git-pr（R-20261203-01）。誰か宛ての返信は reply（R-20261203-02）
+ROUTE_SKILL_CASES = [
+    ("PR #12 をレビューして", ["git-review"]),
+    ("このプルリクのコードレビューをお願い", ["git-review"]),
+    ("PR 文を書いて", ["git-pr"]),
+    ("PR を作ってレビュー依頼まで", ["git-pr"]),
+    ("この問い合わせへの返信を作って", ["reply"]),
+    ("顧客からの質問に回答文を書いて", ["reply"]),
+]
 # どの規則にも当たらない依頼文。型が「当たり無し」になることを見る
 ROUTE_NO_HIT = ["来週の段取りを相談したい", "要約ログの出力の項目を決めたい"]
 
@@ -1058,12 +1067,17 @@ def selftest(kind):
             if got != want:
                 ok = False
                 print(f"FAIL selftest route: 「{text}」→ {sorted(got)}（期待 {sorted(want)}）")
+        for text, want in ROUTE_SKILL_CASES:
+            got = route(text)[1]
+            if got != want:
+                ok = False
+                print(f"FAIL selftest route: 「{text}」のスキル → {got}（期待 {want}）")
         for text in ROUTE_NO_HIT:
             kinds = route(text)[2]
             if kinds != [NO_HIT]:
                 ok = False
                 print(f"FAIL selftest route: 「{text}」の型が {kinds}（期待 当たり無し）")
-        print(f"RESULT: {'PASS' if ok else 'FAIL'} route --selftest ({len(ROUTE_CASES) + len(ROUTE_NO_HIT)} 例)")
+        print(f"RESULT: {'PASS' if ok else 'FAIL'} route --selftest ({len(ROUTE_CASES) + len(ROUTE_SKILL_CASES) + len(ROUTE_NO_HIT)} 例)")
         return ok
     with tempfile.TemporaryDirectory() as tmp:
         tmpd = pathlib.Path(tmp)

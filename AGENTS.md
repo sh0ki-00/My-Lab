@@ -29,7 +29,7 @@
 | インフラ | `.company/infra/CLAUDE.md` | `infra` | `infra` |
 | セキュリティ | `.company/security/CLAUDE.md` | `security` | `security` |
 | SRE | `.company/sre/CLAUDE.md` | `sre` | `sre` |
-| 共通の下地 | なし | `verify`、`ja-professor`、`ja-fluent`、`git-issue`、`git-pr`、`documents`、`reviewer` | `editor`（別コンテキストの添削と読み手テスト）、`reviewer`（承認の前の設計の査読） |
+| 共通の下地 | なし | `verify`、`ja-professor`、`ja-fluent`、`git-issue`、`git-pr`、`git-review`、`reply`、`documents`、`reviewer` | `editor`（別コンテキストの添削と読み手テスト）、`reviewer`（承認の前の設計の査読） |
 
 サブエージェントの定義は `.claude/agents/` にあり、Cursor も互換で読む。他のプロジェクト（`tmp/` にコピーした版）ではサブエージェントは無いので、秘書が `tmp/.company/<役割>/CLAUDE.md` を読んで役割を順に演じる。
 
@@ -73,6 +73,8 @@
 | 仕様書・設計書・調査・記録 | `tmp/flow/<件名>/<種別>.md` |
 | Issue 文 | `tmp/ISSUE_<日付>_<件名>.md`（型は `skills/git-issue/templates/`） |
 | PR 文 | `tmp/PR_<番号>.md`（型は `skills/git-pr/templates/`） |
+| 他人の PR のレビュー文 | `tmp/REVIEW_<番号>.md`（型は `skills/git-review/templates/`） |
+| 返信・回答の文、失敗の連絡 | `tmp/REPLY_<日付>_<件名>.md`（型は `skills/reply/templates/`） |
 | 検証の記録 | `docs/verify/<日付>.md` |
 
 AI はファイルに書いたところで止まり、パスを報告する。Issue と PR の作成、commit、push は承認を得てから行う。
