@@ -44,6 +44,8 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 12. デザイナーに監修を頼む。忠実度の報告（ずれの数、トークン外の値 0、帯 clean）を添える。指摘は採否と理由を記録して直す。
 13. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を自己点検票に貼る。
 
+TypeScript か JavaScript を書くときは、手順 9 の前に `skills/typescript/SKILL.md` を開いて従う。手順 10 の終わりに `bash skills/typescript/scripts/ts-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT の行を自己点検票に写す。
+
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |
