@@ -56,6 +56,8 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
 | 事業判断メモ | `tmp/skills/ceo/templates/` |
 | 完了報告 | `tmp/skills/verify/templates/completion-report.md` |
+| 試すことの TODO リストとレッド・グリーンの証拠 | `tmp/skills/tdd/templates/tdd-log.md`（書き方は `tmp/skills/tdd/SKILL.md`。完了の報告に写す） |
+| コードの自己点検 | `tmp/skills/coding/templates/code-self-check.md`（書き方は `tmp/skills/coding/SKILL.md`。完了の報告か PR 文に写す） |
 
 PR 文は tmp/PR_<番号>.md、Issue 文は tmp/ISSUE_<日付>_<件名>.md、レビュー文は tmp/REVIEW_<番号>.md、返信の文は tmp/REPLY_<日付>_<件名>.md に書いて止まる。PR と Issue を作るのも、レビューを PR に投稿するのも、返信を相手に送るのも、社長の承認のあとである。
 

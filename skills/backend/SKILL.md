@@ -52,6 +52,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 11. 検査を通す。`scripts/backend-plan-check.sh <計画>` と `tools/check-file.sh <計画>`。秘書が `editor` で読み手テスト（バックエンドからは呼べない）。
 12. 承認のあとで実装する。契約のとおりに作り、段階ごとに `scripts/query-count-check.sh --plan <計画> --app <実装>` を回す。測った問い合わせの数と p99 を計画の表に写す。
 13. 契約を変えるときは、`scripts/contract-check.sh <旧版> <新版>` で壊す変更が 0 件であることを確かめる。
+14. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を完了の報告に貼る。
 
 ## 出力と受け渡し
 
@@ -92,3 +93,4 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 7. 表と SQL を書いたときは、`scripts/schema-check.sh <DDL>` と `scripts/sql-check.sh <SQL・移行・実装>` が PASS。性能の主張には `scripts/explain-check.sh <EXPLAIN の出力>` の出力がある（WARN は理由を計画に書く）。
 8. キューかキャッシュを使うときは、`scripts/async-check.sh <計画>` と `scripts/cache-check.sh <計画> --contract <契約>` が PASS。
 9. 個人情報を持つときは `scripts/data-inventory-check.sh <一覧>` が PASS。テナントの表があるときは、`scripts/schema-check.sh` の RLS の決まりも PASS。
+10. 実装したときは、`skills/coding/scripts/code-check.sh --base main` と `skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` が PASS。
