@@ -56,6 +56,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | インフラ構成設計書 | `tmp/skills/infra/templates/` |
 | SLO・Runbook・障害の記録・リリースの計画 | `tmp/skills/sre/templates/` |
 | 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
+| 設計書の暗号の表 | `tmp/skills/crypto/templates/crypto-table.md`（書き方は `tmp/skills/crypto/SKILL.md`。コードの差分は `tmp/skills/crypto/scripts/crypto-check.sh` で検査する） |
 | 事業判断メモ | `tmp/skills/ceo/templates/` |
 | 完了報告 | `tmp/skills/verify/templates/completion-report.md` |
 | 試すことの TODO リストとレッド・グリーンの証拠 | `tmp/skills/tdd/templates/tdd-log.md`（書き方は `tmp/skills/tdd/SKILL.md`。完了の報告に写す） |

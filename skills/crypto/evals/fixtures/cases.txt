@@ -1,0 +1,109 @@
+=== rule=ハッシュ lang=py expect=FAIL
+digest = hashlib.md5(body).hexdigest()
+=== rule=ハッシュ lang=py expect=FAIL
+mac = hmac.new(key, body, hashlib.sha1)
+=== rule=ハッシュ lang=js expect=FAIL
+const digest = createHash("sha1").update(body).digest("hex");
+=== rule=ハッシュ lang=sh expect=FAIL
+openssl dgst -md5 release.tar.gz
+=== rule=ハッシュ lang=py expect=PASS
+# 暗号ではない: キャッシュのキーに使うだけで、改ざんの検出には使わない
+cache_key = hashlib.md5(url.encode()).hexdigest()
+=== rule=ハッシュ lang=py expect=PASS
+cache_key = hashlib.md5(url.encode()).hexdigest()  # 暗号ではない: キャッシュのキー
+=== rule=ハッシュ lang=js expect=PASS
+// 暗号ではない: 画像のファイル名を揃えるだけ
+const name = createHash("md5").update(path).digest("hex");
+=== rule=ハッシュ lang=py expect=PASS
+etag = hashlib.md5(body, usedforsecurity=False).hexdigest()
+=== rule=ハッシュ lang=py expect=FAIL
+# 暗号ではない:
+digest = hashlib.md5(body).hexdigest()
+=== rule=ハッシュ lang=py expect=PASS
+# hashlib.md5(password) は使わない。注釈の中の語では鳴らない
+=== rule=パスワード lang=py expect=FAIL
+stored = hashlib.md5(password).hexdigest()
+=== rule=パスワード lang=py expect=FAIL
+# 暗号ではない: 注釈があってもパスワードは通さない
+stored = hashlib.sha256(password.encode()).hexdigest()
+=== rule=パスワード lang=js expect=FAIL
+const stored = createHash("sha256").update(password).digest("hex");
+=== rule=モード lang=py expect=FAIL
+cipher = AES.new(key, AES.MODE_ECB)
+=== rule=モード lang=js expect=FAIL
+const c = createCipheriv("aes-128-ecb", key, null);
+=== rule=モード lang=sh expect=FAIL
+openssl enc -aes-256-ecb -in plain.bin -out sealed.bin -pass env:PASS
+=== rule=モード lang=py expect=WARN
+cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
+=== rule=nonce lang=py expect=FAIL
+nonce = b"fixed-nonce!"
+=== rule=nonce lang=py expect=FAIL
+sealed = AESGCM(key).encrypt(b"000000000000", data, None)
+=== rule=nonce lang=js expect=FAIL
+const c = createCipheriv("aes-256-gcm", key, Buffer.alloc(12));
+=== rule=nonce lang=js expect=FAIL
+const iv = Buffer.from("0123456789abcdef");
+=== rule=nonce lang=sh expect=FAIL
+openssl enc -aes-256-cbc -K "$KEY_HEX" -iv 00000000000000000000000000000000 -in a -out b
+=== rule=nonce lang=py expect=PASS
+nonce = os.urandom(12)
+sealed = AESGCM(key).encrypt(nonce, data, None)
+=== rule=乱数 lang=js expect=FAIL
+const token = Math.random().toString(36).slice(2);
+=== rule=乱数 lang=js expect=FAIL
+const resetKey = Math.floor(Math.random() * 1e9);
+=== rule=乱数 lang=py expect=FAIL
+token = "".join(random.choice(ALPHABET) for _ in range(32))
+=== rule=乱数 lang=js expect=PASS
+const delay = base * (1 + Math.random());
+=== rule=乱数 lang=js expect=PASS
+// 暗号ではない: 試験のデータの並びを散らすだけ
+const sessionOrder = Math.random();
+=== rule=比較 lang=py expect=FAIL
+if hmac.new(key, body, hashlib.sha256).hexdigest() == request.headers["X-Signature"]:
+=== rule=比較 lang=js expect=FAIL
+if (signature === expected) return true;
+=== rule=比較 lang=py expect=PASS
+if signature is None or len(signature) == 0:
+=== rule=比較 lang=js expect=PASS
+if (signature === undefined) throw new Error("署名が無い");
+=== rule=比較 lang=py expect=FAIL
+expected = hmac.new(key, body, hashlib.sha256).hexdigest()
+if expected == received:
+=== rule=比較 lang=py expect=PASS
+if hashlib.sha256(body).hexdigest() != manifest["sha256"]:
+=== rule=比較 lang=py expect=PASS
+log.info("signature == expected の比較は使わない")
+=== rule=証明書 lang=py expect=FAIL
+r = requests.get(url, verify=False)
+=== rule=証明書 lang=js expect=FAIL
+const agent = new https.Agent({ rejectUnauthorized: false });
+=== rule=証明書 lang=sh expect=FAIL
+curl -k https://internal.example/health
+=== rule=証明書 lang=py expect=PASS
+r = requests.get(url, verify="/etc/ssl/internal-ca.pem", timeout=5)
+=== rule=JWT lang=py expect=FAIL
+claims = jwt.decode(token, key)
+=== rule=JWT lang=py expect=FAIL
+claims = jwt.decode(token, key, algorithms=["HS256", "none"])
+=== rule=JWT lang=py expect=FAIL
+claims = jwt.decode(token, options={"verify_signature": False})
+=== rule=JWT lang=js expect=FAIL
+const claims = jwt.verify(token, publicKey);
+=== rule=JWT lang=js expect=PASS
+const claims = jwt.verify(token, publicKey, {
+  algorithms: ["RS256"],
+});
+=== rule=RSA lang=py expect=FAIL
+priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+=== rule=RSA lang=py expect=FAIL
+sealed = pub.encrypt(data, padding.PKCS1v15())
+=== rule=RSA lang=js expect=FAIL
+const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+=== rule=RSA lang=sh expect=FAIL
+openssl genrsa -out server.key 2048
+=== rule=RSA lang=sh expect=FAIL
+openssl rsautl -encrypt -pubin -inkey pub.pem -in k.bin -out k.enc
+=== rule=RSA lang=sh expect=PASS
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out server.key

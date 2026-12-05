@@ -53,6 +53,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 10. テストと段階と未確定を書く。受け入れ条件 1 件にテスト 1 本。段階ごとに止めたときの状態。
 11. 検査を通す。`scripts/backend-plan-check.sh <計画>` と `tools/check-file.sh <計画>`。秘書が `editor` で読み手テスト（バックエンドからは呼べない）。
 12. 承認のあとで実装する。契約のとおりに作り、段階ごとに `scripts/query-count-check.sh --plan <計画> --app <実装>` を回す。測った問い合わせの数と p99 を計画の表に写す。
+   暗号を使う所は、`skills/crypto/SKILL.md` を開き、計画に暗号の表を置いてから書く。当たるのは、保存の暗号化・署名・トークンの乱数・TLS の設定・JWT である。書いたら `skills/crypto/scripts/crypto-check.sh` を回し、`RESULT: PASS` を確かめる。
 13. 契約を変えるときは、`scripts/contract-check.sh <旧版> <新版>` で壊す変更が 0 件であることを確かめる。
 14. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を完了の報告に貼る。
 
