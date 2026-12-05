@@ -6,7 +6,8 @@
 
 create table tenants (
   id bigint generated always as identity primary key,
-  name text not null check (char_length(name) <= 100),
+  -- 契約した店の名前は業務の一意のキー
+  name text not null unique check (char_length(name) <= 100),
   created_at timestamptz not null default now()
 );
 
