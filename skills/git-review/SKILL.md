@@ -14,6 +14,7 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 - `references/review-form.md`（読む順、7 つの節、指摘の重さ、判定、検査が落とす物、出典）。
 - `templates/review-template.md`（雛形）と `examples/review-example.md`（完成例。CSV の書き出しの PR を、Issue の 4 つの条件で読んだレビュー文）。
 - `.company/rules/writing.md`。他のプロジェクトでは `tmp/.company/rules/`。
+- `skills/coding/references/coding-rules.md` の 4 節（機械で測れない直交と表明の観点）。
 
 ## 判断の観点
 
@@ -22,12 +23,14 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 3. 確かめていない物を、確かめた物と分けたか。確かめていない条件を「満たす」にしない。
 4. 直し方が具体的か。場所はファイルと行、起きることは入力と結果、直し方はコードの例か変える方向で書く。直すのは投稿者なので、全部を書き直したコードは置かない。
 5. 投稿者が次に何をすればよいか、レビュー文だけで分かるか。
+6. 直交と表明。1 つの変更が触る部品は目的に要る物だけか。起こりえない前提を assert や never で書いたか。
 
 ## 手順
 
 1. PR の本文を読む。`gh pr view <番号>` で本文と紐づく Issue の番号を取る。差分はまだ読まない。終わりの印: 目的を 1 文で言え、Issue の番号が分かった。
 2. 紐づく Issue を読む。複数あれば全部を、`gh issue view <番号> --comments` でコメントまで読み、背景・完了の条件・やらないことを取る。Issue が無ければ「紐づく Issue 無し」と書き、PR の本文から目的を推し量って推測だと書き、投稿者への問いを置く。
 3. 差分と周りのコードを読む。`gh pr diff <番号>` の主な部分を読み、差分が呼ぶ関数と、同じことをしている既存のコードを開く。そのあと差分の残りを読み、`gh pr checks <番号>` で CI（自動のテストとビルド）の結果を見る。
+   - PR のブランチを手元に取り（`gh pr checkout <番号>`）、向き先のブランチを基点に `bash skills/coding/scripts/code-check.sh --base <向き先>` と `bash skills/tdd/scripts/tdd-check.sh --base <向き先>` を回す。FAIL は、当たる条件の欄に「Issue の条件の外（書き方）」と書いて指摘にする。
 4. `templates/review-template.md` を `tmp/REVIEW_<番号>.md` に写し、目的と完了の条件を書く。条件は Issue をまたいで C-1 から通しで振る。
 5. 理想と今の流れの図を描き、図の読み方を 1 文書く。終わりの印: どの条件にも、満たす・満たさない・確かめられないの 1 つが付いた。
 6. 直してほしい所を重い順に書き、よかった所と確かめたことを書く。終わりの印: 満たさない条件ごとに、当たる条件がその番号の必須の指摘がある。
@@ -57,3 +60,4 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 1. `bash skills/git-review/scripts/review-check.sh <ファイル>` が PASS（要約、7 つの節、Issue、完了の条件、図、指摘、判定、確かめたこと）。
 2. `bash tools/check-file.sh <ファイル>` が PASS（文体、資料の型、図）。
 3. 3 行の要約の件数（必須・提案・細部・質問）と満たさない条件の数が、本文の指摘と判定の表の数と一致する。
+4. PR の差分に回した code-check と tdd-check の最後の行を、確かめたことの節に書いた。

@@ -16,6 +16,7 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 - バックエンドの契約（エラーコードの表と応答時間）。無ければ上限を仮置きにし、未確定に書く。
 - `references/architecture-and-state.md`（動く場所、状態の置き場、取得、2 文のエラー）、`references/performance-budget.md`（3 指標と JS の上限、測定条件、演出の予算）、`references/a11y-and-testing.md`（APG の型、手動 5 項目、1 対 1 のテスト）、`references/cross-cutting.md`（動き・国際化・安全・型・トークン）。
 - 実装計画の「画面の型」が没入のときだけ、`references/immersive.md`（3 つのレイヤー、軽い手段の 5 段、実装の決まり 10 個、試験の約束 window.__scene、計測の 12 項目）。
+- 実装の前に開く共通の下地: `skills/coding/SKILL.md`（コードの書き方）と `skills/tdd/SKILL.md`（試験を先に書く順）。手順 9 の実装は、この 2 つの手順で進める。
 - `templates/`（実装計画、自己点検票、Lighthouse CI と size-limit の設定）、`examples/`（今の型は注文一覧の実装計画と、見本アプリの自己点検票。没入の型は深海の探査日誌の実装計画と、samples/immersive の自己点検票）。
 
 ## 判断の観点
@@ -41,6 +42,7 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 10. 測る。`scripts/frontend-gate.sh --full --plan <実装計画> <ディレクトリ>`、サンプルアプリなら `tools/sample-app-test.mjs`。没入の型では gate が演出の段（`scripts/motion-measure.sh`）を回す。デザイナーの検査 2 つ（fidelity-check と ai-look-check --plan）も回す。没入の型の fidelity-check には `--motion <演出計画書>` を付ける。没入の型では `scripts/motion-measure.sh --config <設定> --frames tmp/flow/<件名>/frames` で 100ms ごとのフレームを撮り、置き場を自己点検票に書いてデザイナーに渡す。
 11. 自己点検票を書く（`templates/self-check.md`）。結果は測った数字か PASS、判定は充足か未確認、ゲートの出力を貼る。終わりの印: `scripts/self-check.sh <自己点検票>` が PASS。
 12. デザイナーに監修を頼む。忠実度の報告（ずれの数、トークン外の値 0、帯 clean）を添える。指摘は採否と理由を記録して直す。
+13. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を自己点検票に貼る。
 
 ## 出力と受け渡し
 
@@ -69,3 +71,4 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 3. `scripts/token-lint.sh` と `scripts/motion-lint.sh` が 0 件。デザイナーの fidelity-check が PASS、ai-look-check の帯が clean。
 4. `scripts/self-check.sh <自己点検票>` が PASS。判定は充足か未確認だけで、結果に数字がある。
 5. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
+6. `skills/coding/scripts/code-check.sh --base main` と `skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` が PASS。

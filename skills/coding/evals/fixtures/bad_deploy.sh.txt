@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# 負例: 試験のときだけ拡張子を .sh にして回す（リポジトリの shellcheck に掛けないため）。名前と入れ子で落ちる。
+set -u
+info="$(date)"
+deploy_all() {
+  for dir in "$@"; do
+    if [ -d "$dir" ]; then
+      if [ -w "$dir" ]; then
+        echo "$info $dir"
+      fi
+    fi
+  done
+}
+deploy_all "$@"
