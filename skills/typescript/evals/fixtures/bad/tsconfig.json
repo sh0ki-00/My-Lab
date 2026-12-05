@@ -1,0 +1,9 @@
+{
+  "extends": "./base.json",
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": false,
+    "noFallthroughCasesInSwitch": false
+  },
+  "include": ["src"]
+}

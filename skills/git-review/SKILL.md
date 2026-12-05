@@ -38,6 +38,8 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 8. 検査を通す。`scripts/review-check.sh <ファイル>` と `tools/check-file.sh <ファイル>`（他のプロジェクトでは `tmp/tools/check-file.sh`）。終わりの印: どちらも `RESULT: PASS`。
 9. ファイルのパスを報告して止まる。PR への投稿（`gh pr review`、`gh pr comment`）は承認を得てから行う。hooks（コマンドの直前に走る検査）が確認で止める。
 
+PR の差分に .ts か .tsx があれば、手順 3 で `bash skills/typescript/scripts/ts-check.sh --base <PR の向き先のブランチ> <ディレクトリ>` を、PR のブランチを取り出した作業ツリーで回す。FAIL の行は、指摘の場所と直し方に使う。
+
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |
