@@ -2,7 +2,8 @@
 """arch_check — アーキテクトの成果物の検査。
 
 使い方: arch_check.py doc <設計書>        設計書の節と表（状態・目標とやらないこと・品質シナリオ・負荷の式・ドメインの境界・代替案・
-                                         拡げ方・戻しにくい判断・横断の配慮・流出経路の 6 つの出口・6 本の柱・未決）。技術の選定と構成図の検査も合わせて回す
+                                         拡げ方・戻しにくい判断・横断の配慮・流出経路の 6 つの出口・6 本の柱・未決）と、小見出しの 4 つ（型の選定・
+                                         フィットネス関数・サブドメイン・部品。部品は本文に語があるときだけ）。技術の選定と構成図の検査も合わせて回す
         arch_check.py tech <設計書>       技術の選定の表（輪、新しい技術は 3 つまで、今の道具での案・回り道・運用の費用・持ち主・引退の計画、本番の経験）
         arch_check.py c4 <設計書>         構成図（図の題・種類・範囲・凡例、要素の「名前: 責任（技術）」、矢印のラベルと手段、文脈図、配る単位が 2 つ以上ならコンテナ図）
         arch_check.py adr <ADR か ADR の置き場>   ADR の 5 部（背景・考えた案 2 つ以上・決定・状態・結果）、80 行以内、番号の重なり、置き換えの行き先
@@ -10,7 +11,8 @@
 出力: FAIL <場所> [<決まり>] <内容>、WARN …、最後に RESULT: PASS|FAIL <検査名> <対象> (FAIL n、WARN m)。1 件でも FAIL なら終了コード 1。
 読めないファイルは FAIL の行と RESULT の行を出し、終了コード 2。
 決まりの出どころは skills/architect/references/ にある（Google の design doc、Nygard と MADR、C4、arc42、System Design Primer、
-Choose Boring Technology、Thoughtworks Technology Radar、AWS と Google Cloud の Well-Architected、Evans と Vernon と Fowler の DDD）。
+Choose Boring Technology、Thoughtworks Technology Radar、AWS と Google Cloud の Well-Architected、Evans と Vernon と Fowler の DDD、
+ソフトウェアアーキテクチャの基礎、ドメイン駆動設計をはじめよう、システム設計の面接試験）。
 """
 import pathlib
 import re
@@ -37,6 +39,24 @@ EMPTY = re.compile(r"^(|－|-|なし|無し|未定)$")
 HOLE = re.compile(r"<(?!br\s*/?>)[^<>\n]{1,40}>")
 ADR_ID = re.compile(r"ADR-\d{4}")
 MAX_ADR_LINES = 80  # 2 ページの目安（社内の決め。Nygard は 1〜2 ページ）
+# 型の選定・フィットネス関数・サブドメイン・部品（references/architecture-styles.md、ddd-strategic.md、building-blocks.md）
+STYLES = ("レイヤード", "パイプライン", "マイクロカーネル", "モジュラーモノリス", "サービスベース", "イベント駆動", "スペースベース",
+          "マイクロサービス")
+MONOLITHS = STYLES[:4]
+MAX_TRAITS = 7  # ソフトウェアアーキテクチャの基礎 5 章
+TOP_TRAITS = 3  # 上位 3 つ（改善提案書 9.1 節の決め）
+SUBDOMAIN_KINDS = ("コア", "一般", "補完")
+CORE_ONLY = re.compile(r"ドメインモデル|イベントソーシング")
+BOUGHT = re.compile(r"買う|既製|外部|SaaS|OSS")
+# 部品: (表の部品の列で探す語, 本文で拾う語, [(項目の語, 数が要るか)])。システム設計の面接試験 1・4・5・6・7 章
+PARTS = (
+    ("シャーディング", re.compile(r"シャーディング|シャード"), (("分ける鍵", False), ("偏り", False), ("再配置", False))),
+    ("一貫性ハッシュ", re.compile(r"一貫性ハッシュ"), (("仮想ノード", True), ("動くキー", True))),
+    ("ID の生成", re.compile(r"ID の生成|UUIDv7|Snowflake"), (("方式", False), ("時刻の順", False), ("衝突", False))),
+    ("レート制限", re.compile(r"レート制限"), (("算法", False), ("数える単位", False), ("置く所", False), ("超えたとき", False))),
+    ("キャッシュ", re.compile(r"キャッシュ|CDN"), (("置く物", False), ("期限", False), ("消し方", False))),
+    ("複製", re.compile(r"複製|レプリカ"), (("同期か非同期", False), ("遅れの上限", True), ("切り替え", False))),
+)
 
 
 class Report:
@@ -162,6 +182,20 @@ def head_rows(lines):
         for no, cs in t["rows"]:
             if len(cs) >= 2:
                 out[cs[0]] = (no, cs[1])
+    return out
+
+
+def subsection(lines, key):
+    """「### key」の小見出しから、次の「## 」か「### 」の前までの行。無ければ None。"""
+    out = None
+    for no, l in prose(lines):
+        if out is None:
+            if l.startswith("### ") and key in l[4:]:
+                out = [(no, l)]
+            continue
+        if l.startswith("## ") or l.startswith("### "):
+            break
+        out.append((no, l))
     return out
 
 
@@ -351,9 +385,160 @@ def check_doc(name, lines, r):
             highs += risk == "高"
         if highs and state[1].startswith("承認"):
             r.fail(state[0], "6 本の柱", f"高の危険が {highs} 件残ったまま承認にしない")
+    top = check_style(lines, r)
+    check_fitness(lines, r, top)
+    check_subdomain(lines, r)
+    check_parts(lines, secs, r)
     holes(lines, r)
     check_tech(name, lines, r)
     check_c4(name, lines, r)
+
+
+def check_style(lines, r):
+    """「### 型の選定」: 特性 7 個まで・上位 3 つ・型の比較表・量子の数・選んだ型と理由。上位の特性の名前を返す。"""
+    body = subsection(lines, "型の選定")
+    if body is None:
+        r.fail(0, "型の選定", "「### 型の選定」の小見出しが無い。5 節「設計」の中に置く（references/architecture-styles.md）")
+        return []
+    top = []
+    tt = table_with(body, "特性", "上位")
+    if tt is None:
+        r.fail(body[0][0], "型の選定", "「特性 | この設計での意味 | 上位 3 つ」の表が無い")
+    else:
+        if len(tt["rows"]) > MAX_TRAITS:
+            r.fail(tt["no"], "型の選定", f"特性が {len(tt['rows'])} 個。{MAX_TRAITS} 個までに絞る（ソフトウェアアーキテクチャの基礎 5 章）")
+        kt, ku = col(tt, "特性"), col(tt, "上位")
+        top = [cell(cs, kt) for _, cs in tt["rows"] if cell(cs, ku).startswith("はい")]
+        if len(top) != TOP_TRAITS:
+            r.fail(tt["no"], "型の選定", f"上位の特性が {len(top)} つ。上位 3 つの欄に「はい」をちょうど {TOP_TRAITS} つ付ける。全部を最高にしない")
+    tc = next((t for t in tables(body) if t["head"] and t["head"][0] == "型"), None)
+    named = []
+    if tc is None:
+        r.fail(body[0][0], "型の選定", "「型 | 特性 1 | 特性 2 | 特性 3」の比較表が無い。型を 5 段の点で比べる")
+    else:
+        if len(tc["rows"]) < 3:
+            r.fail(tc["no"], "型の選定", f"比べた型が {len(tc['rows'])} つ。選ぶ型を含めて 3 つ以上を比べる")
+        for t_name in top:
+            if not any(t_name and (t_name in h or h in t_name) for h in tc["head"][1:] if h):
+                r.fail(tc["no"], "型の選定", f"比較表の列に、上位の特性「{t_name[:12]}」が無い。列は上位 3 つの特性にする")
+        for no, cs in tc["rows"]:
+            style = next((s for s in STYLES if s in cell(cs, 0)), None)
+            if style is None:
+                r.fail(no, "型の選定", f"「{cell(cs, 0)[:16]}」は型の名前でない。{'・'.join(STYLES)} から書く")
+            else:
+                named.append(style)
+            for v in cs[1:]:
+                if not re.fullmatch(r"[1-5]", v):
+                    r.fail(no, "型の選定", f"点「{v[:8]}」は 1〜5 の整数で書く（5 段の点、5 が最も強い）")
+    td = table_with(body, "項目", "内容")
+    rows = {cell(cs, 0): (no, cell(cs, 1)) for no, cs in td["rows"]} if td else {}
+    def pick(key):
+        return next((v for k, v in rows.items() if key in k), None)
+    quantum, chosen, why, review = pick("量子"), pick("選んだ型"), pick("理由"), pick("見直す")
+    if quantum is None or not re.search(r"\d", quantum[1]):
+        r.fail(td["no"] if td else body[0][0], "型の選定", "「量子の数」の行に数が無い。同期の線と共有の DB をたどって数える（同 7 章）")
+    style = None
+    if chosen is None:
+        r.fail(td["no"] if td else body[0][0], "型の選定", "「選んだ型」の行が無い")
+    else:
+        hits = sorted((chosen[1].find(s), s) for s in STYLES if s in chosen[1])
+        style = hits[0][1] if hits else None
+        if style is None:
+            r.fail(chosen[0], "型の選定", f"選んだ型を {'・'.join(STYLES)} の名前で書く")
+        elif tc is not None and style not in named:
+            r.fail(chosen[0], "型の選定", f"選んだ型「{style}」が比較表に無い")
+    if why is None or len(why[1]) < 10:
+        r.fail(why[0] if why else (td["no"] if td else body[0][0]), "型の選定", "選んだ理由を、特性の語で 10 字以上書く（同 18 章）")
+    if review is None or EMPTY.match(review[1]):
+        r.fail(td["no"] if td else body[0][0], "型の選定", "「見直す条件」の行が無いか空。どうなったら型を見直すかを書く")
+    if quantum and style and style not in MONOLITHS:
+        m = re.search(r"\d+", quantum[1])
+        if m and int(m.group(0)) == 1:
+            r.warn(chosen[0], "型の選定", f"量子が 1 つで分散の型「{style}」を選んでいる。まとまりの型から選ぶか、分ける理由を理由の欄に書く")
+    return top
+
+
+def check_fitness(lines, r, top):
+    """「### フィットネス関数」: 上位 3 つの特性ごとに、測り方・閾値・走る所。閾値は数で書く。"""
+    body = subsection(lines, "フィットネス関数")
+    if body is None:
+        r.fail(0, "フィットネス関数", "「### フィットネス関数」の小見出しが無い。5 節「設計」の中に、型の選定の次に置く")
+        return
+    t = table_with(body, "特性", "測り方", "閾値", "走る所")
+    if t is None:
+        r.fail(body[0][0], "フィットネス関数", "「特性 | 測り方 | 閾値 | 走る所」の表が無い（ソフトウェアアーキテクチャの基礎 6 章）")
+        return
+    kt, km, kv, kw = col(t, "特性"), col(t, "測り方"), col(t, "閾値"), col(t, "走る所")
+    names = [cell(cs, kt) for _, cs in t["rows"]]
+    for want in top:
+        if not any(want and (want in n or n in want) for n in names if n):
+            r.fail(t["no"], "フィットネス関数", f"上位の特性「{want[:12]}」のフィットネス関数が無い。上位 3 つの全部に置く")
+    for no, cs in t["rows"]:
+        if not re.search(r"\d", cell(cs, kv)):
+            r.fail(no, "フィットネス関数", f"「{cell(cs, kt)[:12]}」の閾値に数が無い。合否が決まる数で書く")
+        if EMPTY.match(cell(cs, km)):
+            r.fail(no, "フィットネス関数", "測り方が空")
+        if EMPTY.match(cell(cs, kw)):
+            r.fail(no, "フィットネス関数", "走る所（CI の毎回の PR・毎晩・リリースの前など）が空")
+
+
+def check_subdomain(lines, r):
+    """「### サブドメイン」: コア・一般・補完の表。ドメインモデルとイベントソーシングはコアだけ。"""
+    body = subsection(lines, "サブドメイン")
+    if body is None:
+        r.fail(0, "サブドメイン", "「### サブドメイン」の小見出しが無い。6 節「ドメインの境界」の中に置く（references/ddd-strategic.md）")
+        return
+    t = table_with(body, "サブドメイン", "種類", "作り方")
+    if t is None or not t["rows"]:
+        r.fail(body[0][0], "サブドメイン", "「サブドメイン | 種類 | 作り方 | 理由」の表が無いか 0 行")
+        return
+    kk, kh, kr = col(t, "種類"), col(t, "作り方"), col(t, "理由")
+    for no, cs in t["rows"]:
+        kind, how = cell(cs, kk), cell(cs, kh)
+        if kind not in SUBDOMAIN_KINDS:
+            r.fail(no, "サブドメイン", f"種類は {'・'.join(SUBDOMAIN_KINDS)} のどれか（ドメイン駆動設計をはじめよう 1 章）")
+            continue
+        if kind != "コア" and CORE_ONLY.search(how):
+            r.fail(no, "サブドメイン", f"{kind}にドメインモデルを使っている。ドメインモデルはコアだけに使う。補完はトランザクションスクリプトかアクティブレコード（同 10 章）")
+        if kind == "一般" and not BOUGHT.search(how):
+            r.warn(no, "サブドメイン", "一般は買うか既製品を使う。自作するなら理由を書く（同 1 章）")
+        if kr is not None and len(cell(cs, kr)) < 10:
+            r.fail(no, "サブドメイン", "理由を 10 字以上で書く")
+
+
+def check_parts(lines, secs, r):
+    """本文に部品の語があれば、「### 部品」の表に、その部品の項目の行があるか。流出経路の節と部品の表の中は数えない。"""
+    body = subsection(lines, "部品")
+    skip = {no for no, _ in (body or [])}
+    _, exits = find_section(secs, "流出経路")
+    skip |= {no for no, _ in (exits or [])}
+    text = [(no, l) for no, l in prose(lines) if no not in skip]
+    used = []
+    for part, trig, items in PARTS:
+        hit = next((no for no, l in text if trig.search(l)), None)
+        if hit is not None:
+            used.append((part, items, hit))
+    if not used:
+        return
+    if body is None:
+        names = "・".join(p for p, _, _ in used)
+        r.fail(used[0][2], "部品", f"本文に「{names}」があるのに「### 部品」の表が無い。8 節の中に置く（references/building-blocks.md）")
+        return
+    t = table_with(body, "部品", "項目", "決めたこと")
+    if t is None:
+        r.fail(body[0][0], "部品", "「部品 | 項目 | 決めたこと」の表が無い")
+        return
+    kp, ki, kd = col(t, "部品"), col(t, "項目"), col(t, "決めたこと")
+    for part, items, hit in used:
+        rows = [(no, cs) for no, cs in t["rows"] if part.split()[0] in cell(cs, kp)]
+        for key, digit in items:
+            row = next(((no, cs) for no, cs in rows if key in cell(cs, ki)), None)
+            if row is None:
+                r.fail(t["no"], "部品", f"「{part}」の「{key}」の行が無い（{hit} 行目に語がある）")
+            elif EMPTY.match(cell(row[1], kd)):
+                r.fail(row[0], "部品", f"「{part}」の「{key}」が空")
+            elif digit and not re.search(r"\d", cell(row[1], kd)):
+                r.fail(row[0], "部品", f"「{part}」の「{key}」に数が無い。無い数は「見込み」と書いて置く")
 
 
 # ---- 技術の選定
@@ -593,7 +778,44 @@ def selftest(kind):
             ("戻しにくい判断に ADR が無いと落ちる", r"ADR-0003", "後で書く", "[戻しにくい判断]"),
             ("状態の行が無いと落ちる", r"^\| 状態 \|.*\n", "", "[表題の下の表]"),
             ("流出経路の出口が 5 つだと落ちる", r"^\| 放置された複製 \|.*\n", "", "[流出経路]"),
+            # 型の選定（references/architecture-styles.md）
+            ("型の選定の小見出しが無いと落ちる", r"^### 型の選定$", "### 形の話", "[型の選定]"),
+            ("特性が 8 個だと落ちる", r"^(\| 費用 \| 月の額を.*\n)", r"\1" + "".join(f"| 特性{i} | 意味の説明 | いいえ |\n" for i in range(1, 4)),
+             "[型の選定]"),
+            ("上位の特性が 2 つだと落ちる", r"^(\| 変えやすさ \| 絞り込みの条件を、1 日で足せる \| )はい", r"\1いいえ", "[型の選定]"),
+            ("比較表の点が 1〜5 の外だと落ちる", r"^(\| マイクロサービス \| )5", r"\g<1>6", "[型の選定]"),
+            ("比較表の型の名前が型の一覧の外だと落ちる", r"^\| サービスベース \| 3", "| 小さなサービス群 | 3", "[型の選定]"),
+            ("比べた型が 2 つだと落ちる", r"^\| サービスベース \| 3 .*\n", "", "[型の選定]"),
+            ("量子の数が無いと落ちる", r"^\| 量子の数 \|.*\n", "", "[型の選定]"),
+            ("選んだ型の理由が短いと落ちる", r"^(\| 理由 \| ).*( \|)$", r"\1速い\2", "[型の選定]"),
+            # フィットネス関数（同上）
+            ("閾値の無いフィットネス関数は落ちる", r"\| 300ms 以下 \|", "| 速いこと |", "[フィットネス関数]"),
+            ("上位の特性のフィットネス関数が欠けると落ちる", r"^\| 壊れにくさ \| 倉庫の系を止めた.*\n", "", "[フィットネス関数]"),
+            ("走る所が空だと落ちる", r"\| CI の毎回の PR \|", "| － |", "[フィットネス関数]"),
+            # サブドメイン（references/ddd-strategic.md）
+            ("ドメインモデルを補完に使うと落ちる", r"^(\| 出荷の対象の一覧 \| 補完 \| )トランザクションスクリプト", r"\1ドメインモデル", "[サブドメイン]"),
+            ("種類が 3 つの語の外だと落ちる", r"^(\| 出荷の管理 \| )コア", r"\1中心", "[サブドメイン]"),
+            ("サブドメインの小見出しが無いと落ちる", r"^### サブドメイン$", "### 領域", "[サブドメイン]"),
+            # 部品（references/building-blocks.md）
+            ("本文に複製の語があるのに複製の項目が欠けると落ちる", r"^\| 複製 \| 遅れの上限 \|.*\n", "", "[部品]"),
+            ("遅れの上限に数が無いと落ちる", r"^(\| 複製 \| 遅れの上限 \| ).*( \|)$", r"\1短く保つ\2", "[部品]"),
+            ("本文にレート制限の語があるのに項目が無いと落ちる", r"^(API の素描は )", r"利用者ごとにレート制限を掛けます。\1", "[部品]"),
         ])
+        # 部品の語が無い小さな設計書では、部品の検査は鳴らない（流出経路の「放置された複製」は数えない）
+        base = EX_DOC.read_text(encoding="utf-8")
+        small = re.sub(r"^### 部品\n.*?(?=^## )", "", base, count=1, flags=re.M | re.S)
+        small = small.replace("UUIDv7", "時刻つきの連番").replace("読み取りの複製", "読み取りの写し")
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp) / "small.md"
+            p.write_text(small, encoding="utf-8")
+            rc, out = quiet("doc", [str(p)])
+            checks.append((rc == 0 and "[部品]" not in out and "放置された複製" in small and "### 部品" not in small,
+                           f"部品の語が無い設計書で部品の検査が鳴った: {out[-300:]}"))
+            # 量子が 1 つで分散の型を選ぶと WARN（FAIL にはしない）
+            p.write_text(re.sub(r"^\| 選んだ型 \| モジュラーモノリス \|$", "| 選んだ型 | サービスベース |", base, count=1, flags=re.M),
+                         encoding="utf-8")
+            rc, out = quiet("doc", [str(p)])
+            checks.append((rc == 0 and "WARN" in out and "[型の選定]" in out, f"量子 1 つで分散の型を選んで WARN が出ない: {out[-300:]}"))
     if kind == "tech":
         checks += variants("tech", EX_DOC, [
             ("輪の外の語は落ちる", r"^(\| PostgreSQL 16 \| )採用", r"\1おすすめ", "[輪]"),
