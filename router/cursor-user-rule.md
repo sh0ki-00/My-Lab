@@ -50,6 +50,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 手順書などの 8 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
 | 設計書・ADR・テストの戦略・AI の機能 | `tmp/skills/architect/templates/` |
 | API の契約・設計と実装計画 | `tmp/skills/backend/templates/` |
+| SQL の問い合わせ（.sql） | `tmp/skills/sql/templates/query-template.sql`（書き方は `tmp/skills/sql/SKILL.md`。検査は `tmp/skills/sql/scripts/sql-files-check.sh`） |
 | デザイン計画書・画面仕様 | `tmp/skills/designer/templates/` |
 | 画面の実装計画・自己点検票 | `tmp/skills/frontend/templates/` |
 | インフラ構成設計書 | `tmp/skills/infra/templates/` |

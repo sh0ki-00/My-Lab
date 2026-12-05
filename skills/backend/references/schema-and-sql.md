@@ -23,6 +23,9 @@
 | 論理削除（deleted_at）は、理由と、絞り込み・外部キー・消し込みの計画を書く | どの問い合わせにも絞り込みが要り、外部キーが消した行を守らない | Brandur「Soft deletion probably isn't worth it」 |
 | varchar(n) と char(n) より text と CHECK | 長さの上限を変えるのに表を書き直さずに済む（WARN） | PostgreSQL wiki |
 | 第 3 正規形より崩すときは、受け入れる異常を設計書に書く | 崩す理由を、後から読める | CMU 15-445 の正規形の講義の資料（要約で読んだ） |
+| 同じ形の表を年や月で分けない（sales_2024 など）。大きければ宣言のパーティション（PARTITION BY と PARTITION OF）にする | 年をまたぐ問い合わせが表の数だけ増え、表をまたぐ一意も守れない | Karwin「Metadata Tribbles」、ミック『達人に学ぶ DB 設計徹底指南書』7 章 |
+| 番号つきの列（tag1、tag2、tag3）を並べず、1 行 1 値の子の表にする。意味が列ごとに違うなら注釈「-- 番号つきの列の理由: …」 | 検索の条件が列の数だけ膨らみ、重なりを DB が断れない | Karwin「Multicolumn Attributes」 |
+| 代わりの鍵（id）を置く表にも、業務で一意な列の組の UNIQUE を置く。本当に無いなら注釈「-- 業務のキーが無い理由: …」 | 同じ業務の行が重なって入る | Karwin「ID Required」、ミック『達人に学ぶ DB 設計徹底指南書』8 章 |
 
 ## 2. 問い合わせと移行の決まり
 
@@ -40,6 +43,14 @@
 | 既存の表に足す外部キーと CHECK は NOT VALID で足し、別の段で VALIDATE する | 足す時に全部の行を読むロックを避ける | strong_migrations |
 | 列の型と名前は変えず、足す・移す・消すの 3 段にする | 古い実装が読めなくなる。型の変更は表を書き直す | strong_migrations、Fowler の Parallel Change、Stripe の Online migrations |
 | 既定値の無い NOT NULL の列を、既存の表に一度に足さない | 既存の行で落ちる | strong_migrations |
+| NULL との比較に = と <> を使わない。IS NULL と IS DISTINCT FROM を使う | NULL との比較は不明になり、行が黙って消える | ミック『達人に学ぶ SQL 徹底指南書』4 章、Karwin「Fear of the Unknown」 |
+| GROUP BY に無い列を、集約せずに SELECT しない | どの行の値か決まらない。PostgreSQL は止めるが、ほかの DB は黙って 1 行を選ぶ | Karwin「Ambiguous Groups」 |
+| ORDER BY RANDOM() で 1 行を選ばない | 全部の行に乱数を振って並べ替える | Karwin「Random Selection」 |
+| INSERT には列名を書く | 列を足すか並べ替えると壊れる | Karwin「Implicit Columns」 |
+| 累計・順位・前の行との差は、自己結合や相関副問い合わせでなくウィンドウ関数で書く（WARN） | 同じ表を行の数だけ読み直す | ミック『達人に学ぶ SQL 徹底指南書』2 章 |
+| 同じ表を条件だけ変えて UNION で何度も読まず、CASE 式で 1 回にまとめる（WARN） | 同じ表を UNION でつないだ SELECT の数だけ読む | ミック『達人に学ぶ SQL 徹底指南書』1 章 |
+
+問い合わせの書き方と例は `skills/sql/SKILL.md` にあります。上の 6 行と 1 節の終わりの 3 行は段階 3 で足した決まりで、持ち主はこの資料と `db_check.py` です。機械で確かめにくいウィンドウ関数と CASE 式は WARN にし、その理由を `skills/sql/references/query-rules.md` の 3 節に書きました。
 
 ## 3. トランザクション・時間の上限・接続の数
 
@@ -90,4 +101,5 @@
 | [gh-ost（GitHub）](https://github.com/github/gh-ost) | MySQL の止めない移行 |
 | [Soft deletion probably isn't worth it（Brandur）](https://brandur.org/soft-deletion) | 論理削除 |
 | [CMU 15-445/645](https://15445.courses.cs.cmu.edu/fall2025/) | 正規形（要約で読んだ） |
-| SQL Antipatterns（Bill Karwin） | 区切りの値、多態の参照、属性と値（要約で読んだ） |
+| SQL Antipatterns（Bill Karwin） | 区切りの値、多態の参照、属性と値、年ごとの表、番号つきの列、業務のキー、NULL の比較、GROUP BY の列、乱数の並び、INSERT の列名（要約で読んだ） |
+| ミック『達人に学ぶ SQL 徹底指南書 第 2 版』『達人に学ぶ DB 設計徹底指南書 第 2 版』（翔泳社） | 三値論理、ウィンドウ関数、CASE 式、表の分割、代わりの鍵（要点のノートで読んだ） |

@@ -24,6 +24,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - `references/async-and-cache.md`（キューとジョブとキャッシュの決まり。outbox、重複のキー、DLQ、saga、定期ジョブ、期限と消し方、HTTP のキャッシュ）。
 - `references/privacy-and-tenancy.md`（個人情報の一覧、消す範囲と日数、漏れたときの知らせ、外国に渡す根拠、ログに書かない物の正、マルチテナントの RLS）。
 - `references/schema-and-sql.md`（DB の設計と SQL の決まり。基準は PostgreSQL。型・鍵・制約、問い合わせと移行、分離レベルと時間の上限、実行計画、MySQL との差）。
+- `skills/sql/SKILL.md`（問い合わせの書き方と例。SQL を書くか直すときに開く。三値論理・ウィンドウ関数・CASE 式・関係の割り算・木構造のデータの型がある。決まりの持ち主はこのスキルの検査）。
 - `templates/`（計画の雛形 `backend-plan.md`、契約の雛形 `openapi-contract.json`）、`examples/`（注文一覧の計画、契約の 1 版目と壊した 2 版目）。見本の API は `samples/api/`。
 - データの辞書の完成例 `examples/data-dictionary-messy-shop.md`（messy-shop で道具を回した辞書。検査は `--root samples/messy-shop` を付けて回す）。キャッチアップの効き目の試験（C-3）で messy-shop を読むセッションは、この完成例を開かない。
 
@@ -35,6 +36,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 4. 件数が増えても回数と時間は増えないか。問い合わせの数を件数の違うデータで数え、予算は p99 と測定点で書く。
 5. どの段階で止めても壊れないか。足すのが先、消すのは別のリリース。どの出口からもデータが出ないか。
 6. 表と SQL は基準どおりか。時刻は timestamptz、鍵は identity か UUIDv7、外部キーにインデックスと ON DELETE。値は束縛の引数で、一覧は keyset。Repeatable Read と Serializable は 40001 で再試行する。性能は EXPLAIN (ANALYZE, BUFFERS) で示す。基準は PostgreSQL の文書と Use The Index, Luke!。
+7. 問い合わせと表は、`skills/sql/references/query-rules.md` の 9 つの決まりに沿うか。NULL は IS NULL か IS DISTINCT FROM で比べ、GROUP BY に無い列を素で選ばず、ORDER BY RANDOM() を使わず、INSERT に列名を書く。累計と順位はウィンドウ関数、同じ表の UNION は CASE 式にする（この 2 つは WARN）。表は年で分けず、番号つきの列を並べず、代わりの鍵の表にも業務の一意のキーを置く。出どころはミックの 2 冊と Karwin『SQL アンチパターン』。
 
 ## 手順
 

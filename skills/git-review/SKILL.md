@@ -31,6 +31,7 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 2. 紐づく Issue を読む。複数あれば全部を、`gh issue view <番号> --comments` でコメントまで読み、背景・完了の条件・やらないことを取る。Issue が無ければ「紐づく Issue 無し」と書き、PR の本文から目的を推し量って推測だと書き、投稿者への問いを置く。
 3. 差分と周りのコードを読む。`gh pr diff <番号>` の主な部分を読み、差分が呼ぶ関数と、同じことをしている既存のコードを開く。そのあと差分の残りを読み、`gh pr checks <番号>` で CI（自動のテストとビルド）の結果を見る。
    - PR のブランチを手元に取り（`gh pr checkout <番号>`）、向き先のブランチを基点に `bash skills/coding/scripts/code-check.sh --base <向き先>` と `bash skills/tdd/scripts/tdd-check.sh --base <向き先>` を回す。FAIL は、当たる条件の欄に「Issue の条件の外（書き方）」と書いて指摘にする。
+   - 差分に `.sql` があれば `bash skills/backend/scripts/sql-check.sh <.sql>` を回し、CREATE TABLE（表を作る文）があれば `bash skills/backend/scripts/schema-check.sh <.sql>` も回す。出た FAIL と WARN を指摘の材料にし、直し方の例は `skills/sql/SKILL.md` から引く。
 4. `templates/review-template.md` を `tmp/REVIEW_<番号>.md` に写し、目的と完了の条件を書く。条件は Issue をまたいで C-1 から通しで振る。
 5. 理想と今の流れの図を描き、図の読み方を 1 文書く。終わりの印: どの条件にも、満たす・満たさない・確かめられないの 1 つが付いた。
 6. 直してほしい所を重い順に書き、よかった所と確かめたことを書く。終わりの印: 満たさない条件ごとに、当たる条件がその番号の必須の指摘がある。
