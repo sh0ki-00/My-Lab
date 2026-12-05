@@ -2,7 +2,8 @@
 """sre_check — SRE の成果物の検査。標準の python3 だけで動く。
 
 使い方: sre_check.py slo <SLO 定義書.md>            SLO 定義書の欠け（SLI の測り点、目標と期間、承認者、エラーバジェットの扱いと止める範囲の例外、振り返りの条件 5 つ、
-                                                    通知の設計と Runbook への結び、Runbook の 7 つの節と、表の外の手の 2 番手への連絡）を落とす
+                                                    通知の設計と Runbook への結び、Runbook の 7 つの節と、表の外の手の 2 番手への連絡、
+                                                    トイルの週の時間と割合と 50% の上限）を落とす
         sre_check.py burn <SLO 定義書.md>           通知の表のバーンレート・失敗率の閾値・短い窓・使い切るまでの時間を計算し直し、食い違いを落とす
         sre_check.py burn --slo 99.9 --period 30d [--tiers 2%:1h:呼び出し,5%:6h:呼び出し,10%:3d:チケット] [--burn 14.4]
                                                     目標と期間から多窓・多段の閾値と、使い切るまでの時間を出す
@@ -293,8 +294,55 @@ def check_slo(path):
             rep.fail("表の外", f"{rb} の「どれにも合わないとき」に、2 番手へ知らせる手が無い")
         if a not in rtext:
             rep.fail("Runbook", f"{rb} に通知の名前「{a}」が無い")
-    rep.note(f"SLI {len(slis)}、通知の行 {len(alerts)}、Runbook {len(book_of)} 本、承認の行 {len(good_app)}")
+    toil = check_toil(secs, rep)
+    rep.note(f"SLI {len(slis)}、通知の行 {len(alerts)}、Runbook {len(book_of)} 本、承認の行 {len(good_app)}、トイル {toil}")
     return rep
+
+
+def hours(s):
+    m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*時間", s or "")
+    return float(m.group(1)) if m else None
+
+
+def check_toil(secs, rep):
+    """トイル（手でくり返し、価値の残らない運用の作業）の欄: 作業ごとの週の時間と割合、合計、週の働く時間。
+    合計の割合は 50% 未満（SRE の本 5 章）。割合は 週の時間 ÷ 週の働く時間 で計算し直し、1 ポイントより大きい差を落とす。"""
+    body = find_section(secs, "トイル")
+    if body is None:
+        rep.fail("トイル", "「## トイル」を含む節が無い。作業ごとの週の時間と割合を測る表を置く（SRE の本 5 章）")
+        return "なし"
+    _, rows = table_with(body, "作業", "週の時間", "割合")
+    if not rows:
+        rep.fail("トイル", "トイルの表（作業・週の時間・割合）が無い")
+        return "表なし"
+    total = next((r for r in rows if "合計" in cell(r, "作業")), None)
+    week = next((r for r in rows if "働く時間" in cell(r, "作業")), None)
+    items = [r for r in rows if r is not total and r is not week]
+    if total is None or week is None or not items:
+        rep.fail("トイル", "トイルの表に、作業の行と「合計」の行と「週の働く時間」の行がそろっていない")
+        return "行の欠け"
+    base = hours(cell(week, "週の時間"))
+    if not base:
+        rep.fail("トイル", "「週の働く時間」の行の週の時間が「40 時間」の形でない")
+        return "分母なし"
+    for r in items + [total]:
+        h, ratio = hours(cell(r, "週の時間")), pct(cell(r, "割合"))
+        name = cell(r, "作業")
+        if h is None or ratio is None:
+            rep.fail("トイル", f"「{name}」の週の時間か割合が「2 時間」「5%」の形でない")
+            continue
+        if abs(h / base * 100 - ratio) > 1.0:
+            rep.fail("トイル", f"「{name}」の割合 {ratio:g}% が、週の時間 {h:g} ÷ 週の働く時間 {base:g} の {h / base * 100:.1f}% と合わない")
+    hs = [hours(cell(r, "週の時間")) for r in items]
+    th, tr = hours(cell(total, "週の時間")), pct(cell(total, "割合"))
+    if None not in hs and th is not None and abs(sum(hs) - th) > 0.05:
+        rep.fail("トイル", f"合計の週の時間 {th:g} が、作業の行の和 {sum(hs):g} と合わない")
+    text = "\n".join(body)
+    if not re.search(r"50\s*%", text) or "上限" not in text:
+        rep.fail("トイルの上限", "トイルの節に、上限 50% の決め（合計を 50% 未満に抑え、超えたら自動にする仕事を先に積む）が無い")
+    if tr is not None and tr >= 50:
+        rep.fail("トイルの上限", f"トイルの合計が {tr:g}% で、上限の 50% に届いている。自動にする仕事を先に積み、50% 未満に下げる（SRE の本 5 章）")
+    return f"{tr:g}%" if tr is not None else "割合なし"
 
 
 # ---- burn-rate
@@ -421,6 +469,17 @@ GOOD_SLO = """# SLO 定義書: 見本
 | 直るまでの時間 | 60 分を超えた |
 | 監視の見落とし | 人が先に気づいた |
 
+## トイル
+
+上限は 50% です。
+
+| 作業 | 週の時間 | 割合 |
+|---|---|---|
+| 写しの作り直し | 2 時間 | 5% |
+| 鍵の手での配り直し | 1.5 時間 | 3.75% |
+| 合計 | 3.5 時間 | 8.75% |
+| 週の働く時間 | 40 時間 | 100% |
+
 ## 通知の設計
 
 | 通知 | SLI | 重さ | 予算の消費 | 長い窓 | 短い窓 | バーンレート | 失敗率の閾値 | 使い切るまで | Runbook |
@@ -458,6 +517,7 @@ def selftest(kind):
         if kind == "slo":
             cases = [
                 ("正例", make("good", GOOD_SLO), None),
+                ("完成例 examples/slo-order-list.md", EXAMPLE, None),
                 ("承認者が空", make("noapp", GOOD_SLO.replace("| 見本の責任者 |", "|  |")), "承認者"),
                 ("承認の節が無い", make("nosec", GOOD_SLO.replace("## 承認\n", "## 記録\n")), "必須の節"),
                 ("測り点が DB", make("point", GOOD_SLO.replace("ロードバランサーの記録", "DB の CPU")), "測り点"),
@@ -474,6 +534,15 @@ def selftest(kind):
                 ("振り返りの条件が無い", make("nopm", GOOD_SLO.replace("## 振り返りの条件", "## 記録の条件")), "必須の節"),
                 ("監視の見落としの行が無い", make("pmmiss", GOOD_SLO.replace("| 監視の見落とし | 人が先に気づいた |\n", "")), "振り返りの条件"),
                 ("直るまでの時間に数が無い", make("pmnum", GOOD_SLO.replace("| 60 分を超えた |", "| 長いとき |")), "振り返りの条件"),
+                # トイルの欄と 50% の上限（改善提案書 R-20261203-02 の段階 6）。落ちる例と、誤って鳴らない例
+                ("トイルの節が無い", make("notoil", GOOD_SLO.replace("## トイル\n", "## 手の作業\n")), "トイル"),
+                ("トイルの表に割合の列が無い", make("toilcol", GOOD_SLO.replace("| 作業 | 週の時間 | 割合 |", "| 作業 | 週の時間 | 備考 |")), "トイル"),
+                ("トイルの割合が計算と合わない", make("toilpct", GOOD_SLO.replace("| 2 時間 | 5% |", "| 2 時間 | 1% |").replace("| 3.5 時間 | 8.75% |", "| 3.5 時間 | 4.75% |")), "トイル"),
+                ("トイルの合計が作業の和と合わない", make("toilsum", GOOD_SLO.replace("| 3.5 時間 | 8.75% |", "| 3 時間 | 7.5% |")), "トイル"),
+                ("トイルの合計が 50%", make("toil50", GOOD_SLO.replace("| 2 時間 | 5% |", "| 18.5 時間 | 46.25% |").replace("| 3.5 時間 | 8.75% |", "| 20 時間 | 50% |")), "トイルの上限"),
+                ("トイルの上限の決めが無い", make("toilcap", GOOD_SLO.replace("上限は 50% です。\n", "週ごとに測ります。\n")), "トイルの上限"),
+                ("トイルが 49%（上限の内）", make("toil49", GOOD_SLO.replace("| 2 時間 | 5% |", "| 18.1 時間 | 45.25% |").replace("| 3.5 時間 | 8.75% |", "| 19.6 時間 | 49% |")), None),
+                ("トイルの割合を丸めて書く", make("toilround", GOOD_SLO.replace("| 3.75% |", "| 4% |").replace("| 8.75% |", "| 9% |")), None),
             ]
             for label, path, rule in cases:
                 expect(label, check_slo(path), rule)

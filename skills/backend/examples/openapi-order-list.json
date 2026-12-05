@@ -22,6 +22,23 @@
       "bearer": []
     }
   ],
+  "x-cors": {
+    "description": "ブラウザから呼ぶ画面の origin だけを並べる。鍵は Authorization の見出しで送り、Cookie は使わないので、資格情報（credentials）は送らせない",
+    "allowOrigins": [
+      "https://admin.example.com"
+    ],
+    "allowCredentials": false,
+    "allowMethods": [
+      "GET",
+      "POST"
+    ],
+    "allowHeaders": [
+      "Authorization",
+      "Content-Type",
+      "Idempotency-Key"
+    ],
+    "maxAge": 600
+  },
   "tags": [
     {
       "name": "orders"

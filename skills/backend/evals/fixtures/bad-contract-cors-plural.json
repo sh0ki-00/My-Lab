@@ -1,0 +1,38 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "負例: CORS の * と資格情報の組と、単数形の資源の名前（架空）",
+    "version": "1.0.0"
+  },
+  "x-cors": {
+    "allowOrigins": [
+      "*"
+    ],
+    "allowCredentials": true
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "paths": {
+    "/v1/order/{orderId}": {
+      "get": {
+        "operationId": "getOrder",
+        "responses": {
+          "200": {
+            "description": "1 件"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

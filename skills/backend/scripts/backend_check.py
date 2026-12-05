@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """backend_check — バックエンドの成果物と実装の検査。標準の python3 だけで動く。
 
-使い方: backend_check.py contract <契約.json>                 1 版の契約の決まり（エラーの 4 点、冪等キー、認可、一覧の起点の送り）
+使い方: backend_check.py contract <契約.json>                 1 版の契約の決まり（エラーの 4 点、冪等キー、認可、一覧の起点の送り、CORS、複数形ほか）
         backend_check.py contract <旧版.json> <新版.json>      2 版の比較で、契約を壊す変更を落とす
         backend_check.py plan <設計と実装計画.md>              計画の節と表（契約、認可、冪等、エラー、移行と版と段の表、問い合わせ、p99、観測、流出経路、テスト、段階、未確定）
         backend_check.py queries [--app <module.py>] [--plan <計画.md> | --budget-ms <ms>] [--sizes 24,400] [--requests 200]
@@ -41,6 +41,20 @@ PROBLEM_FIELDS = {"type", "title", "status"}  # RFC 9457 の problem details
 KEBAB = re.compile(r"^(v\d+|[a-z0-9]+(-[a-z0-9]+)*)$")
 UPPER_SNAKE = re.compile(r"^[A-Z][A-Z0-9_]{0,62}$")  # AIP-193: 大文字の snake_case で 63 字まで
 EXITS = ["公開設定", "権限の持たせすぎ", "ログへの混入", "他人の ID での閲覧", "依存部品", "放置された複製"]
+# CORS の origin は「スキーム://ホスト[:ポート]」だけ。パス、末尾の /、ホストの *、null は合わない（Fetch Standard）
+ORIGIN = re.compile(r"^https?://[A-Za-z0-9.-]+(:\d{1,5})?$")
+# 資源の名前の複数形。綴りの規則（末尾の s）で読めない語だけを一覧に持つ。理由は references/contract-and-errors.md
+PLURAL_IRREGULAR = {"people", "children", "men", "women", "data", "media", "criteria", "phenomena", "feet", "teeth", "geese",
+                    "mice", "indices", "matrices", "vertices", "alumni", "fungi", "cacti", "bacteria",
+                    "staff", "info", "information", "metadata", "feedback", "equipment", "software", "hardware", "sheep", "fish", "deer"}
+SINGULAR_S = {"status", "alias", "analysis", "basis", "axis", "bus", "campus", "canvas", "virus", "corpus", "census"}
+
+
+def is_plural(word, extra=()):
+    w = word.lower()
+    if w in PLURAL_IRREGULAR or w in extra:
+        return True
+    return w.endswith("s") and not w.endswith("ss") and w not in SINGULAR_S
 
 
 class Report:
@@ -155,6 +169,58 @@ def check_doc_rules(doc, r):
     cons = info.get("x-consumers")
     if not (isinstance(cons, list) and cons and all(isinstance(c, dict) and c.get("name") and c.get("contractTest") for c in cons)):
         r.warn("(全体)", "契約の試験", "info.x-consumers に使う側の名前と契約の試験（contractTest）が無い。使う側ごとに Pact の契約を持ち、CI で配る前に can-i-deploy を回す（Pact の文書）")
+    check_cors(doc, r)
+    check_plural(doc, r)
+
+
+def check_cors(doc, r):
+    """CORS の決まり: 契約の頂上の x-cors に、許す origin の一覧を並べる。* と資格情報の組は使わない。"""
+    cors = doc.get("x-cors")
+    src = "『Web API: The Good Parts』4 章、Fetch Standard"
+    if not isinstance(cors, dict):
+        r.fail("(全体)", "CORS", f"契約の頂上に x-cors が無い。ブラウザから呼ぶ画面の origin を allowOrigins に並べる。ブラウザから呼ばない API は browser を false にし、reason に理由を書く（{src}）")
+        return
+    if cors.get("browser") is False:
+        if not str(cors.get("reason", "")).strip():
+            r.fail("(全体)", "CORS", "x-cors の browser が false なのに reason が無い。ブラウザから呼ばない理由を書く")
+        if cors.get("allowOrigins"):
+            r.fail("(全体)", "CORS", "x-cors の browser が false なのに allowOrigins がある。どちらか一方にする")
+        return
+    origins = cors.get("allowOrigins")
+    if not (isinstance(origins, list) and origins and all(isinstance(o, str) and o.strip() for o in origins)):
+        r.fail("(全体)", "CORS", f"x-cors に許す origin の一覧（allowOrigins）が無いか空。画面の origin を 1 つずつ並べる（{src}）")
+        return
+    if "*" in origins:
+        if cors.get("allowCredentials") is True:
+            r.fail("(全体)", "CORS", f"allowOrigins の * と allowCredentials の true を組んでいる。ブラウザが応答を捨て、許す相手も決まらない。origin を並べる（{src}）")
+        elif len(origins) > 1:
+            r.fail("(全体)", "CORS", "allowOrigins に * とほかの origin が混ざっている。* を外して origin を並べる")
+        else:
+            r.warn("(全体)", "CORS", "allowOrigins が * だけ。資格情報の要らない公開の読み取りに限る。画面が決まっていれば origin を並べる")
+    for o in origins:
+        if o != "*" and not ORIGIN.match(o):
+            r.fail("(全体)", "CORS", f"allowOrigins の「{o}」が「スキーム://ホスト[:ポート]」の形でない。パス、末尾の /、ホストの *、null は書かない（Fetch Standard）")
+
+
+def check_plural(doc, r):
+    """資源の名前の決まり: 集まりの位置（{引数} の直前と、一覧を返す GET の末尾）の語を複数形の名詞にする。"""
+    extra = {str(w).lower() for w in (doc.get("x-plural-exceptions") or []) if isinstance(w, str)}
+    seen = set()
+    for (m, path), (op, _) in ops(doc).items():
+        segs = [s for s in path.strip("/").split("/") if s]
+        spots = [segs[k] for k in range(len(segs) - 1) if segs[k + 1].startswith("{")]
+        ok = json_schema(doc, resolve(doc, (op.get("responses") or {}).get("200") or {}))
+        items = resolve(doc, (ok.get("properties") or {}).get("items") or {})
+        if m == "get" and segs and not segs[-1].startswith("{") and "array" in types(items):
+            spots.append(segs[-1])
+        for seg in spots:
+            if seg.startswith("{") or re.fullmatch(r"v\d+", seg):
+                continue
+            word = re.split(r"[-_]", seg.split(":")[0])[-1]
+            if word and not is_plural(word, extra) and (path, seg) not in seen:
+                seen.add((path, seg))
+                r.fail(f"{m.upper()} {path}", "複数形", f"資源の名前「{seg}」が複数形でない（例: order → orders、category → categories）。"
+                       "不規則な複数形と数えない名詞は x-plural-exceptions に並べる（『Web API: The Good Parts』2 章）")
 
 
 def check_rules(doc, r):
@@ -686,6 +752,37 @@ def selftest(kind):
             rc, out = quiet(run_contract, [str(FIX / "bad-contract-web.json")])
             for rule in ("OpenAPI", "パス", "起点の送り", "エラーの形", "エラーのコード", "冪等キー", "長い処理", "楽観ロック", "PATCH", "回数の上限", "版", "契約の試験"):
                 checks.append((rc == 1 and f"[{rule}]" in out, f"Web API の負例の契約で「{rule}」が出ない"))
+            # CORS と複数形（改善提案書 R-20261203-02 の段階 6）。完成例の 1 か所を変えた写しで、落ちる例と誤って鳴らない例を見る
+            def variant(label, fn, rule):
+                d = copy.deepcopy(doc)
+                fn(d)
+                pv = pathlib.Path(tmp) / "variant.json"
+                pv.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+                rc_, out_ = quiet(run_contract, [str(pv)])
+                if rule:
+                    checks.append((rc_ == 1 and f"[{rule}]" in out_, f"「{label}」が [{rule}] で落ちない: {out_[-300:]}"))
+                else:
+                    checks.append((rc_ == 0, f"誤って鳴らない例「{label}」が落ちた: {out_[-300:]}"))
+
+            def rename(d, old, new):
+                d["paths"] = {(new if k == old else k): v for k, v in d["paths"].items()}
+
+            variant("x-cors が無い", lambda d: d.pop("x-cors"), "CORS")
+            variant("allowOrigins が空", lambda d: d["x-cors"].update(allowOrigins=[]), "CORS")
+            variant("* と資格情報の組", lambda d: d["x-cors"].update(allowOrigins=["*"], allowCredentials=True), "CORS")
+            variant("origin の末尾に /", lambda d: d["x-cors"].update(allowOrigins=["https://admin.example.com/"]), "CORS")
+            variant("origin が null", lambda d: d["x-cors"].update(allowOrigins=["null"]), "CORS")
+            variant("browser が false で理由が無い", lambda d: d.__setitem__("x-cors", {"browser": False}), "CORS")
+            variant("{orderId} の前が単数形", lambda d: rename(d, "/v1/orders/{orderId}", "/v1/order/{orderId}"), "複数形")
+            variant("一覧の末尾が単数形", lambda d: rename(d, "/v1/orders", "/v1/order"), "複数形")
+            variant("-ss で終わる単数形", lambda d: rename(d, "/v1/orders/{orderId}", "/v1/address/{orderId}"), "複数形")
+            variant("ブラウザから呼ばない API（理由つき）", lambda d: d.__setitem__("x-cors", {"browser": False, "reason": "社内のバッチだけが呼ぶ"}), None)
+            variant("* だけで資格情報なし（WARN）", lambda d: d["x-cors"].update(allowOrigins=["*"], allowCredentials=False), None)
+            variant("origin を 2 つ（ポートつき）", lambda d: d["x-cors"].update(allowOrigins=["https://admin.example.com", "http://localhost:5173"]), None)
+            variant("不規則な複数形 people", lambda d: rename(d, "/v1/orders/{orderId}", "/v1/people/{orderId}"), None)
+            variant("kebab-case の複数形 line-items", lambda d: rename(d, "/v1/orders/{orderId}", "/v1/line-items/{orderId}"), None)
+            variant("x-plural-exceptions の語", lambda d: (rename(d, "/v1/orders/{orderId}", "/v1/inventory/{orderId}"),
+                                                         d.__setitem__("x-plural-exceptions", ["inventory"])), None)
     elif kind == "plan":
         rc, out = quiet(run_plan, [str(PLAN)])
         checks.append((rc == 0, f"完成例が落ちた: {out[-400:]}"))

@@ -22,6 +22,7 @@
 #  10) 個人情報とマルチテナント: 完成例 examples/data-inventory-order-list.md が data-inventory-check を、
 #      examples/schema-tenancy-order-list.sql が schema-check を通る。雛形は穴埋めで、負例 fixtures/bad-data-inventory.md は
 #      個人情報の 11 の決まり、fixtures/bad-tenancy.sql はテナントの 5 つの決まりの名前で落ちる。
+#  11) CORS と資源の名前: fixtures/bad-contract-cors-plural.json が [CORS] と [複数形] で落ち、完成例の契約は許す origin を並べる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -214,6 +215,12 @@ for rule in アプリの役割 "RLS を越える役割" "テナントの RLS" "R
   judge "fixtures/bad-tenancy.sql が「${rule}」で落ちる" PASS "$(has schema-check "\\[$rule\\]" "$FX/bad-tenancy.sql")"
 done
 judge "完成例のスキーマ examples/schema-order-list.sql は tenant_id が無いのでテナントの決まりを問わない" PASS "$(verdict schema-check "$EX/schema-order-list.sql")"
+
+# 11) CORS と資源の名前（改善提案書 R-20261203-02 の段階 6）: 負例が決まりの名前で落ち、完成例の契約は x-cors を持つ
+for rule in CORS 複数形; do
+  judge "fixtures/bad-contract-cors-plural.json が「${rule}」で落ちる" PASS "$(has contract-check "\\[$rule\\]" "$FX/bad-contract-cors-plural.json")"
+done
+judge "examples/openapi-order-list.json は許す origin を並べる" PASS "$(grep -q '"allowOrigins"' "$EX/openapi-order-list.json" && echo PASS || echo FAIL)"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1

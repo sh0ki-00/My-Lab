@@ -6,7 +6,7 @@
 見ること（出典は references/observability.md）:
   RED の表（対象・率・エラー・時間。時間は p99 などの分位）と USE の表（資源・使用率・飽和・エラー）、
   `http.server.request.duration` のヒストグラムと単位 s、単位は UCUM（s・By・1・{…}）で名前に単位を重ねない、
-  指標の属性に値の種類の多い欄（生のパス、利用者の id）を入れない、サーバーの span の名前は「メソッド ルート」で生のパスを入れない、
+  指標の属性に値の種類の多い欄（生のパス、利用者の id、references の一覧の名前）を入れない、サーバーの span の名前は「メソッド ルート」で生のパスを入れない、
   span の状態（5xx だけ Error、4xx は付けない）、traceparent の受け渡し、Baggage に秘密を入れない、
   ログの trace_id と span_id、1 要求に 1 つの広いイベントと値の種類の多い欄（利用者・契約者・版）、書かないもの。
 出力: FAIL <対象> [<決まり>] <内容>、MEASURE <値>、最後に RESULT: PASS|FAIL telemetry-check <対象> (FAIL n)。
@@ -31,7 +31,33 @@ UNIT_OK = re.compile(r"^(s|By|1|\{[A-Za-z_.]+\})$")
 UNIT_IN_NAME = re.compile(r"[._](seconds?|ms|millis(econds)?|bytes|percent|total)$")
 HIGH_CARD = re.compile(r"url\.(path|full|query)|user\.id|enduser\.id|session\.id|order\.id|trace_?id", re.I)
 SERVER_NAME = re.compile(r"^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|HTTP) (/\S*)$")
+# 指標の属性（ラベル）に入れない、値の種類の多い属性の名前。正規化（小文字、camelCase と . と - を _ に）してから比べる。
+# references/observability.md の「値の種類の多い属性」の表と同じ並び（自己試験で突き合わせる）
+HIGH_CARD_NAMES = {
+    "user_id", "enduser_id", "customer_id", "account_id", "member_id", "request_id", "trace_id", "span_id",
+    "session_id", "order_id", "cart_id", "device_id", "idempotency_key", "email", "email_address", "phone",
+    "phone_number", "ip", "ip_address", "client_ip", "client_address", "user_agent", "user_agent_original",
+    "url_full", "url_path", "url_query",
+}
+REFERENCE = SKILL / "references" / "observability.md"
 SECRET = re.compile(r"token|password|passwd|secret|api[._-]?key|authorization|cookie|email|mail|phone|鍵|パスワード|氏名|住所|電話", re.I)
+
+
+def norm_attr(name):
+    """属性の名前を比べる形にする。userId → user_id、user.id → user_id、client-ip → client_ip"""
+    s = re.sub(r"(?<=[a-z0-9])([A-Z])", r"_\1", name.strip("`* "))
+    return re.sub(r"[.\-]+", "_", s).lower()
+
+
+def high_card_attrs(attrs):
+    """属性の欄から、値の種類の多い属性の名前を返す。括弧の中の注記は見ない"""
+    text = re.sub(r"[（(][^）)]*[）)]", " ", attrs)
+    out = []
+    for tok in re.split(r"[、,，;；\s/]+", text):
+        tok = tok.strip("`* ")
+        if tok and not HIGH_CARD.search(tok) and norm_attr(tok) in HIGH_CARD_NAMES:
+            out.append(tok)
+    return out
 
 
 def raw_segments(route):
@@ -94,6 +120,9 @@ def check(path):
         hit = HIGH_CARD.search(attrs)
         if hit:
             rep.fail("指標の属性", f"指標「{name}」の属性に値の種類の多い欄「{hit.group(0)}」がある。広いイベントへ回す")
+        for tok in high_card_attrs(attrs):
+            rep.fail("高カーディナリティ", f"指標「{name}」のラベルに値の種類の多い属性「{tok}」がある。系列の数が値の数だけ増える。"
+                     "ラベルから外し、広いイベントの欄に入れる（『オブザーバビリティ・エンジニアリング』1 章と 5 章）")
     if metrics and not seen_duration:
         rep.fail("処理時間の指標", f"{DURATION}（HTTP の処理時間のヒストグラム）の行が無い")
     # 追跡
@@ -148,6 +177,12 @@ def check(path):
     return rep
 
 
+def reference_section():
+    """references/observability.md の「値の種類の多い属性」の節の本文"""
+    text = REFERENCE.read_text(encoding="utf-8") if REFERENCE.is_file() else ""
+    return "\n".join(find_section(sections(text), "値の種類の多い属性") or [])
+
+
 def selftest():
     ok = True
     good = EXAMPLE.read_text(encoding="utf-8")
@@ -168,6 +203,17 @@ def selftest():
         ("USE の飽和が空", ("| 処理を待つ要求の数（`http.server.active_requests`） |", "|  |"), "USE"),
         ("RED の時間が平均", ("| 同じ指標の p99。予算 200ms |", "| 平均の時間 |"), "RED"),
         ("RED の節が無い", ("## RED（要求の率・エラー・時間）", "## 要求の数"), "必須の節"),
+        # 値の種類の多い属性をラベルに入れる（改善提案書 R-20261203-02 の段階 6）
+        ("ラベルに user_id", ("| {connection} | db.client.connection.state |", "| {connection} | db.client.connection.state、user_id |"), "高カーディナリティ"),
+        ("ラベルに request_id", ("| {row} | http.route |", "| {row} | http.route、request_id |"), "高カーディナリティ"),
+        ("ラベルに camelCase の customerId", ("| {row} | http.route |", "| {row} | http.route、customerId |"), "高カーディナリティ"),
+        ("ラベルに email", ("| {request} | http.request.method、http.route |", "| {request} | http.request.method、http.route、email |"), "高カーディナリティ"),
+    ]
+    # 誤って鳴らない例: 値の種類の少ない user の属性、括弧の中の注記、広いイベントの欄の user.id と trace_id
+    quiet = [
+        ("値の種類の少ない user.tier", ("| {row} | http.route |", "| {row} | http.route、user.tier |")),
+        ("括弧の中の注記", ("| {row} | http.route |", "| {row} | http.route（user_id は広いイベントへ） |")),
+        ("order.status は少ない", ("| {row} | http.route |", "| {row} | http.route、order.status |")),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         rep = check(EXAMPLE)
@@ -185,12 +231,28 @@ def selftest():
             if rule not in r.rules():
                 ok = False
                 print(f"FAIL selftest telemetry-check: 「{label}」が [{rule}] で落ちない（検出: {sorted(r.rules())}）")
+        for label, (a, b) in quiet:
+            if a not in good:
+                ok = False
+                print(f"FAIL selftest telemetry-check: 「{label}」の置き換え元が完成例に無い")
+                continue
+            f = pathlib.Path(tmp) / "quiet.md"
+            f.write_text(good.replace(a, b), encoding="utf-8")
+            r = check(f)
+            if r.items:
+                ok = False
+                print(f"FAIL selftest telemetry-check: 誤って鳴らない例「{label}」が落ちた: {r.items}")
+    listed = set(re.findall(r"^\| `([a-z_]+)` \|", reference_section(), re.M))
+    if listed != HIGH_CARD_NAMES:
+        ok = False
+        print(f"FAIL selftest telemetry-check: references の値の種類の多い属性の表と HIGH_CARD_NAMES が食い違う"
+              f"（表だけ {sorted(listed - HIGH_CARD_NAMES)}、検査だけ {sorted(HIGH_CARD_NAMES - listed)}）")
     for label, f, rule in (("雛形", TEMPLATE, "穴埋め"), ("負例", BAD, "span の名前")):
         r = check(f)
         if rule not in r.rules():
             ok = False
             print(f"FAIL selftest telemetry-check: {label}が [{rule}] で落ちない（検出: {sorted(r.rules())}）")
-    n = 1 + len(variants) + 2
+    n = 1 + len(variants) + len(quiet) + 1 + 2
     print(f"RESULT: {'PASS' if ok else 'FAIL'} telemetry-check --selftest ({n} 例)")
     return ok
 
