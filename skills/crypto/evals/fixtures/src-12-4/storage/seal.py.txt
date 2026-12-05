@@ -1,0 +1,3 @@
+def seal(data_key, plain):
+    nonce = b"fixed-nonce!"
+    return AESGCM(data_key).encrypt(nonce, plain, None)

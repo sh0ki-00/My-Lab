@@ -1,0 +1,3 @@
+def cache_key(url):
+    # 暗号ではない: キャッシュのキーに使うだけで、改ざんの検出には使わない
+    return hashlib.md5(url.encode()).hexdigest()

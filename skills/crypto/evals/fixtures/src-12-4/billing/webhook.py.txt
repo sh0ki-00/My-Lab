@@ -1,0 +1,3 @@
+def is_valid(secret, body, received):
+    expected = hmac.new(secret, body, hashlib.sha256).hexdigest()
+    return expected == received_signature(received)

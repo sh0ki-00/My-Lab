@@ -1,0 +1,631 @@
+#!/usr/bin/env python3
+"""crypto-check: 暗号の使い方の誤りを、コードの足した行から落とす。決まりは skills/crypto/references/crypto-rules.md にある。
+
+使い方:
+  crypto-check.sh [--base <ブランチ>] [ファイルかディレクトリ…]   既定。<ブランチ> との分岐点から作業ツリーまでの差分の、足した行だけを見る
+  crypto-check.sh --all [ファイルかディレクトリ…]                ファイルの全部の行を見る。引数が無ければ git が追う全部
+  crypto-check.sh --table <設計書.md>…                          設計書の暗号の表（守る物・方式・鍵の置き場・入れ替え・漏れたときの作り直し）を見る
+  crypto-check.sh --selftest
+言語: Python（.py）、JavaScript（.js .mjs .cjs .jsx）、TypeScript（.ts .mts .cts .tsx）、シェル（.sh .bash と、bash か sh の shebang）。
+シェルは openssl のコマンドの使い方と、証明書の検証を切る curl と wget の印を見る。
+暗号でない用途の MD5 と SHA-1 と乱数は、注釈「# 暗号ではない: 理由」（JavaScript と TypeScript は「// 暗号ではない: 理由」）が
+同じ行か直前の行にあれば通す。パスワードの速いハッシュ、証明書、比較、JWT、nonce、モード、RSA は注釈で通さない。
+出力: FAIL <ファイル>:<行> [<決まり>] <直し方> と WARN の行、最後に RESULT: PASS|FAIL crypto-check (...)。FAIL が 1 件でもあれば終了コード 1。
+"""
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+SKILL = HERE.parent
+CASES = SKILL / "evals" / "fixtures" / "cases.txt"
+SAFE_EXAMPLE = SKILL / "examples" / "safe-usage.md"
+TABLE_EXAMPLE = SKILL / "examples" / "crypto-table-example.md"
+TABLE_TEMPLATE = SKILL / "templates" / "crypto-table.md"
+
+EXT = {".py": "py", ".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "js",
+       ".ts": "js", ".mts": "js", ".cts": "js", ".tsx": "js", ".sh": "sh", ".bash": "sh"}
+SKIP_DIRS = {"node_modules", ".git", "dist", "build", ".venv", "venv", "__pycache__"}
+ANNOT = re.compile(r"(#|//)\s*暗号ではない\s*[:：]\s*\S")
+EXEMPT_RULES = {"ハッシュ", "乱数"}  # 注釈で通す決まり
+KEYWORDS = re.compile(r"token|secret|key|passw|pwd|nonce|\biv\b|salt|otp|session|reset|csrf|signature|\bsig\b|invite|verif|\bpin\b|auth",
+                      re.I)
+PASSWORD = re.compile(r"passw|\bpwd\b|\bpw\b", re.I)
+MIN_RSA = 3072
+
+
+def lang_of(path):
+    p = pathlib.Path(path)
+    if p.suffix in EXT:
+        return EXT[p.suffix]
+    if p.suffix:
+        return None
+    try:
+        with open(p, "rb") as f:
+            head = f.readline(200)
+    except OSError:
+        return None
+    return "sh" if re.match(rb"#!.*\b(ba)?sh\b", head) else None
+
+
+def strip_comment(line, lang):
+    """行の注釈を外す。文字列の中の # と // は、前が空白のときだけ注釈と見る（URL の // は残る）。"""
+    s = line.strip()
+    if lang in ("py", "sh"):
+        if s.startswith("#"):
+            return ""
+        return re.split(r"\s#\s", line, maxsplit=1)[0]
+    if s.startswith(("//", "*", "/*")):
+        return ""
+    return re.split(r"(?<=[\s;)}])//", line, maxsplit=1)[0]
+
+
+class Finding:
+    def __init__(self, line, rule, text, warn=False):
+        self.line, self.rule, self.text, self.warn = line, rule, text, warn
+
+
+def call_text(code, start, limit=800):
+    """start（開き括弧の位置）から、括弧が閉じるまでの文字列を返す。"""
+    depth = 0
+    for i in range(start, min(len(code), start + limit)):
+        c = code[i]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return code[start:i + 1]
+    return code[start:start + limit]
+
+
+def line_of(code, pos):
+    return code.count("\n", 0, pos) + 1
+
+
+# ---- 決まりごとの照合。どれも (行の正規表現, 決まり, 直し方, WARN か) か、関数で書く
+PY_RULES = [
+    (r"\bAES\.MODE_ECB\b|\bmodes\.ECB\s*\(", "モード", "ECB は同じ塊が同じ暗号文になる。AESGCM（認証つき暗号）にする", False),
+    (r"\bAES\.MODE_CBC\b|\bmodes\.CBC\s*\(", "モード", "CBC は MAC と組むときだけ。AESGCM にするか、MAC を組んだ理由を設計書の暗号の表に書く", True),
+    (r"\bverify\s*=\s*False\b|\bssl\s*=\s*False\b", "証明書", "証明書の検証を切っている。verify の False の指定を消し、社内の CA なら verify に CA の束のパスを渡す", False),
+    (r"_create_unverified_context\s*\(|\bcheck_hostname\s*=\s*False\b|\bCERT_NONE\b", "証明書",
+     "証明書の検証を切っている。ssl.create_default_context() を使い、CERT_REQUIRED と check_hostname を保つ", False),
+    (r"\bAES\.new\s*\([^,()]+,\s*AES\.MODE_\w+\s*,\s*b?[\"']", "nonce", "IV か nonce が直書き。os.urandom(12) などで暗号化のたびに作り、暗号文と一緒に持つ", False),
+    (r"\bmodes\.(GCM|CBC|CTR|CFB|OFB)\s*\(\s*(b[\"']|bytes\s*\(\s*\d)", "nonce", "IV か nonce が直書き。os.urandom で暗号化のたびに作る", False),
+    (r"\b(nonce|iv|IV)\s*=\s*(b[\"']|bytes\s*\(\s*\d|b?[\"'][0-9a-fA-F]{8,}[\"'])", "nonce",
+     "nonce が直書き。鍵ごとに 1 回だけの値を os.urandom(12) で作る", False),
+    (r"\b\w+_(nonce|iv)\s*=\s*(b[\"']|bytes\s*\(\s*\d)", "nonce", "nonce が直書き。鍵ごとに 1 回だけの値を os.urandom(12) で作る", False),
+    (r"\bRSA\.generate\s*\(\s*(\d+)", "RSA", None, False),
+    (r"\bCipher\s+import\b.*\bPKCS1_v1_5\b|\bPKCS1_v1_5\.new\s*\(", "RSA", "RSA の暗号化に PKCS#1 v1.5 を使っている。PKCS1_OAEP にする", False),
+]
+JS_RULES = [
+    (r"[\"'`]\s*aes-\d+-ecb\s*[\"'`]|\bAES-ECB\b", "モード", "ECB は同じ塊が同じ暗号文になる。aes-256-gcm（認証つき暗号）にする", False),
+    (r"[\"'`]\s*aes-\d+-cbc\s*[\"'`]|[\"']AES-CBC[\"']", "モード", "CBC は MAC と組むときだけ。aes-256-gcm にするか、MAC を組んだ理由を設計書の暗号の表に書く", True),
+    (r"\brejectUnauthorized\s*:\s*false\b|\bstrictSSL\s*:\s*false\b", "証明書", "証明書の検証を切っている。rejectUnauthorized: false を消し、社内の CA なら ca に束を渡す", False),
+    (r"NODE_TLS_REJECT_UNAUTHORIZED[^\n]*[\"'`]?0", "証明書", "証明書の検証を全体で切っている。NODE_TLS_REJECT_UNAUTHORIZED を設定しない", False),
+    (r"\bcheckServerIdentity\s*:\s*\([^)]*\)\s*=>\s*(undefined|null|\{\s*\})", "証明書", "ホスト名の照合を切っている。checkServerIdentity を消す", False),
+    (r"createCipheriv\s*\([^,]+,[^,]+,\s*(Buffer\.(from|alloc)\s*\(\s*([\"'`\d]|\[)|[\"'`]|new Uint8Array\s*\(\s*(\d|\[))", "nonce",
+     "IV か nonce が直書き。crypto.randomBytes(12) で暗号化のたびに作る", False),
+    (r"\b(nonce|iv|IV|counter)\s*[:=]\s*(Buffer\.(from|alloc)\s*\(\s*([\"'`\d]|\[)|[\"'`][0-9a-fA-F]{8,}|new Uint8Array\s*\(\s*(\d|\[))", "nonce",
+     "nonce が直書き。crypto.randomBytes(12) か crypto.getRandomValues(new Uint8Array(12)) で作る", False),
+    (r"\b\w+(Nonce|Iv)\s*=\s*(Buffer\.(from|alloc)\s*\(\s*([\"'`\d]|\[)|new Uint8Array\s*\(\s*(\d|\[))", "nonce",
+     "nonce が直書き。crypto.randomBytes(12) で作る", False),
+    (r"\bRSA_PKCS1_PADDING\b|[\"']RSAES-PKCS1-v1_5[\"']", "RSA", "RSA の暗号化に PKCS#1 v1.5 を使っている。OAEP（RSA_PKCS1_OAEP_PADDING か RSA-OAEP）にする", False),
+    (r"\bMath\.random\s*\(\s*\)\s*\.toString\s*\(\s*36\s*\)", "乱数", "Math.random は予測できる。crypto.randomBytes(32).toString(\"base64url\") にする", False),
+]
+
+
+def rsa_bits_fail(bits):
+    return f"RSA の鍵が {bits} ビット。{MIN_RSA} ビット以上にするか、新しく作るなら Ed25519 か X25519 にする"
+
+
+def check_py(code_lines, code):
+    out = []
+    for no, s in enumerate(code_lines, 1):
+        if not s.strip():
+            continue
+        for rx, rule, fix, warn in PY_RULES:
+            m = re.search(rx, s)
+            if not m:
+                continue
+            if rule == "RSA" and fix is None:
+                bits = int(m.group(1))
+                if bits < MIN_RSA:
+                    out.append(Finding(no, rule, rsa_bits_fail(bits)))
+                continue
+            out.append(Finding(no, rule, fix, warn))
+        m = re.search(r"\bkey_size\s*=\s*(\d+)", s)
+        if m and int(m.group(1)) < MIN_RSA and re.search(r"\brsa\b", s, re.I):
+            out.append(Finding(no, "RSA", rsa_bits_fail(int(m.group(1)))))
+        if re.search(r"\bPKCS1v15\s*\(", s):
+            near = " ".join(code_lines[max(0, no - 4):no + 1])
+            if re.search(r"\b(en|de)crypt\s*\(", near):
+                out.append(Finding(no, "RSA", "RSA の暗号化に PKCS#1 v1.5 を使っている。padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), ...) にする"))
+        # ハッシュ: MD5 と SHA-1。パスワードに速いハッシュを使うなら、パスワードの決まりで落とす
+        weak = re.search(r"\bhashlib\.(md5|sha1)\s*\(|\bhashlib\.new\s*\(\s*[\"'](md5|sha1)[\"']|\b(MD5|SHA1)\.new\s*\(|\bhashes\.(MD5|SHA1)\s*\(|"
+                         r"\bdigestmod\s*=\s*[\"']?(hashlib\.)?(md5|sha1)\b|\bhmac\.new\s*\([^)]*\bhashlib\.(md5|sha1)\b", s, re.I)
+        fast = re.search(r"\bhashlib\.(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d+|blake2[bs])\s*\(|\bhashlib\.new\s*\(", s)
+        if (weak or fast) and PASSWORD.search(s):
+            out.append(Finding(no, "パスワード", "パスワードを速いハッシュにかけている。保存の決まりは skills/security/references/auth-and-session.md（Argon2id など）"))
+        elif weak and "usedforsecurity=False" not in s.replace(" ", ""):
+            out.append(Finding(no, "ハッシュ", "MD5 と SHA-1 は改ざんの検出と署名に使えない。SHA-256 か HMAC-SHA256 にする。暗号でない用途なら「# 暗号ではない: 理由」を書く"))
+        # 乱数: random の関数の近くに鍵やトークンの語がある
+        if re.search(r"\brandom\.(random|randint|randrange|choice|choices|getrandbits|randbytes|sample|uniform|seed)\s*\(", s):
+            near = " ".join(code_lines[max(0, no - 3):no + 2])
+            if KEYWORDS.search(near):
+                out.append(Finding(no, "乱数", "鍵とトークンを random で作っている。secrets.token_urlsafe(32) か secrets.token_bytes(32) にする"))
+        out.extend(compare(no, s, "hmac.compare_digest(a, b)", " ".join(code_lines[max(0, no - 4):no - 1])))
+        # AESGCM などの encrypt の第 1 引数（nonce）が直書き
+        if re.search(r"\.encrypt\s*\(\s*(b[\"']|bytes\s*\(\s*\d)[^)]*,", s) and re.search(r"AESGCM|ChaCha20Poly1305|AESCCM|AESOCB3", code):
+            out.append(Finding(no, "nonce", "nonce が直書き。os.urandom(12) で暗号化のたびに作り、暗号文と一緒に持つ"))
+    for m in re.finditer(r"\bjwt\.decode\s*\(", code):
+        call = call_text(code, m.end() - 1)
+        no = line_of(code, m.start())
+        out.extend(jwt_issues(no, call, "algorithms=[\"RS256\"]"))
+    return out
+
+
+def check_js(code_lines, code):
+    out = []
+    for no, s in enumerate(code_lines, 1):
+        if not s.strip():
+            continue
+        for rx, rule, fix, warn in JS_RULES:
+            if re.search(rx, s):
+                out.append(Finding(no, rule, fix, warn))
+        m = re.search(r"\bmodulusLength\s*:\s*(\d+)", s)
+        if m and int(m.group(1)) < MIN_RSA:
+            out.append(Finding(no, "RSA", rsa_bits_fail(int(m.group(1)))))
+        weak = re.search(r"\bcreate(Hash|Hmac)\s*\(\s*[\"'`](md5|sha1|sha-1)[\"'`]|\bsubtle\.digest\s*\(\s*[\"'`]SHA-1[\"'`]|"
+                         r"\brequire\s*\(\s*[\"']md5[\"']\s*\)|\bfrom\s+[\"']md5[\"']", s, re.I)
+        fast = re.search(r"\bcreateHash\s*\(", s)
+        if (weak or fast) and PASSWORD.search(s):
+            out.append(Finding(no, "パスワード", "パスワードを速いハッシュにかけている。保存の決まりは skills/security/references/auth-and-session.md（Argon2id など）"))
+        elif weak:
+            out.append(Finding(no, "ハッシュ", "MD5 と SHA-1 は改ざんの検出と署名に使えない。SHA-256 か HMAC-SHA256 にする。暗号でない用途なら「// 暗号ではない: 理由」を書く"))
+        if re.search(r"\bMath\.random\s*\(", s) and not re.search(r"\.toString\s*\(\s*36\s*\)", s):
+            near = " ".join(code_lines[max(0, no - 3):no + 2])
+            if KEYWORDS.search(near):
+                out.append(Finding(no, "乱数", "鍵とトークンを Math.random で作っている。crypto.randomBytes(32) か crypto.getRandomValues にする"))
+        out.extend(compare(no, s, "crypto.timingSafeEqual(a, b)", " ".join(code_lines[max(0, no - 4):no - 1])))
+    for m in re.finditer(r"\b(jwt\.verify|jwtVerify)\s*\(", code):
+        call = call_text(code, m.end() - 1)
+        out.extend(jwt_issues(line_of(code, m.start()), call, "{ algorithms: [\"RS256\"] }"))
+    return out
+
+
+SH_RULES = [
+    (r"\bopenssl\s+(md5|sha1)\b|\bopenssl\s+dgst\b[^|;&]*\s-(md5|sha1)\b", "ハッシュ",
+     "MD5 と SHA-1 は改ざんの検出と署名に使えない。openssl dgst -sha256 にする。暗号でない用途なら「# 暗号ではない: 理由」を書く", False),
+    (r"\bopenssl\s+passwd\b", "パスワード", "openssl passwd の形式は速い。保存の決まりは skills/security/references/auth-and-session.md（Argon2id など）", False),
+    (r"\bopenssl\s+enc\b[^|;&]*-\w+-ecb\b", "モード", "ECB は同じ塊が同じ暗号文になる。認証つき暗号を持つライブラリで暗号化する", False),
+    (r"\bopenssl\s+enc\b[^|;&]*-\w+-cbc\b", "モード", "openssl enc の CBC には改ざんの検出が無い。MAC を組むか、認証つき暗号を持つ道具にする", True),
+    (r"\bopenssl\s+enc\b[^|;&]*\s-iv\s+[0-9a-fA-F]{8,}", "nonce", "IV が直書き。openssl rand -hex 16 で暗号化のたびに作る", False),
+    (r"\bcurl\b[^|;&]*\s(-k|--insecure)\b|\bwget\b[^|;&]*--no-check-certificate", "証明書",
+     "証明書の検証を切っている。-k を消し、社内の CA なら --cacert <CA の束> を渡す", False),
+    (r"NODE_TLS_REJECT_UNAUTHORIZED=[\"']?0", "証明書", "証明書の検証を全体で切っている。NODE_TLS_REJECT_UNAUTHORIZED を設定しない", False),
+]
+
+
+def check_sh(code_lines, code):
+    out = []
+    for no, s in enumerate(code_lines, 1):
+        if not s.strip():
+            continue
+        for rx, rule, fix, warn in SH_RULES:
+            if re.search(rx, s):
+                out.append(Finding(no, rule, fix, warn))
+        m = re.search(r"\bopenssl\s+genrsa\b(.*)", s)
+        if m:
+            nums = [int(x) for x in re.findall(r"(?<![-\w])(\d{3,5})\b", m.group(1))]
+            bits = nums[-1] if nums else 2048
+            if bits < MIN_RSA:
+                why = rsa_bits_fail(bits) if nums else f"ビット数が無いと 2048 ビットになる。{MIN_RSA} 以上を書くか、openssl genpkey -algorithm ed25519 にする"
+                out.append(Finding(no, "RSA", why))
+        for m in re.finditer(r"\brsa:(\d+)\b|\brsa_keygen_bits:(\d+)\b", s):
+            bits = int(m.group(1) or m.group(2))
+            if bits < MIN_RSA:
+                out.append(Finding(no, "RSA", rsa_bits_fail(bits)))
+        if re.search(r"\bopenssl\s+rsautl\b", s) and "-encrypt" in s and "-oaep" not in s:
+            out.append(Finding(no, "RSA", "rsautl -encrypt の既定は PKCS#1 v1.5。openssl pkeyutl -encrypt -pkeyopt rsa_padding_mode:oaep にする"))
+        if re.search(r"\bopenssl\s+pkeyutl\b", s) and "-encrypt" in s and "rsa_padding_mode:oaep" not in s:
+            out.append(Finding(no, "RSA", "RSA の鍵なら既定は PKCS#1 v1.5。-pkeyopt rsa_padding_mode:oaep を付ける"))
+    return out
+
+
+STRING = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`[^`]*`')
+MAC_WORD = re.compile(r"\bhmac\b|signature|\bsig\b|_sig\b|Sig\b|\bmac\b|\bmac_|Mac\b", re.I)
+MAC_MADE = re.compile(r"\bhmac\.(new|digest)\s*\(|\bcreateHmac\s*\(")
+
+
+def compare(no, s, fix, before=""):
+    """MAC と署名を == で比べている行。文字列の中の語は見ない。鍵の無いハッシュの照合（ファイルの指紋）は落とさない。"""
+    s = STRING.sub('""', s)
+    if not re.search(r"(?<![=!<>])(===|!==|==|!=)(?!=)", s):
+        return []
+    if "compare_digest" in s or "timingSafeEqual" in s:
+        return []
+    if not (MAC_WORD.search(s) or MAC_MADE.search(before)):
+        return []
+    if re.search(r"(===|!==|==|!=)\s*(None|null|undefined|True|False|true|false|\d+|\"\"|'')\s*($|[):;,\]&|])", s):
+        return []
+    if re.search(r"\b(len|typeof)\b|\.length\b", s):
+        return []
+    return [Finding(no, "比較", f"署名か MAC を == で比べている。{fix} にする")]
+
+
+def jwt_issues(no, call, fix):
+    out = []
+    if re.search(r"[\"']verify_signature[\"']\s*:\s*False|\bverify\s*=\s*False", call):
+        out.append(Finding(no, "JWT", "JWT の署名の検証を切っている。verify_signature を消し、受け付ける alg を固定する"))
+    if re.search(r"algorithms\s*[:=]\s*\[[^\]]*[\"']none[\"']", call, re.I):
+        out.append(Finding(no, "JWT", "alg の none を受け付けている。none を外し、使う 1 つの alg に固定する"))
+    elif not re.search(r"\balgorithms\b", call):
+        out.append(Finding(no, "JWT", f"受け付ける alg を固定していない。{fix} を渡す"))
+    return out
+
+
+CHECKERS = {"py": check_py, "js": check_js, "sh": check_sh}
+
+
+def analyze(path, lang, text, only=None):
+    """ファイルの全部を読み、only（行番号の集合）にある行の発見だけを返す。"""
+    raw = text.split("\n")
+    code_lines = [strip_comment(line, lang) for line in raw]
+    code = "\n".join(code_lines)
+    found = []
+    for f in CHECKERS[lang](code_lines, code):
+        if only is not None and f.line not in only:
+            continue
+        if f.rule in EXEMPT_RULES:
+            here = raw[f.line - 1]
+            prev = raw[f.line - 2] if f.line >= 2 else ""
+            if ANNOT.search(here) or (ANNOT.search(prev) and prev.strip().startswith(("#", "//"))):
+                continue
+        key = (f.line, f.rule, f.text)
+        if key not in {(x.line, x.rule, x.text) for x in found}:
+            found.append(f)
+    return found
+
+
+# ---- 対象の集め方
+def git(args, cwd=None):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def walk(paths):
+    for p in paths:
+        p = pathlib.Path(p)
+        if p.is_dir():
+            for root, dirs, files in os.walk(p):
+                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+                for name in sorted(files):
+                    yield pathlib.Path(root) / name
+        elif p.is_file():
+            yield p
+
+
+def targets_all(paths):
+    if paths:
+        return list(walk(paths))
+    rc, out, _ = git(["ls-files", "--cached", "--others", "--exclude-standard"])
+    if rc == 0:
+        return [pathlib.Path(x) for x in out.splitlines() if x and pathlib.Path(x).is_file()]
+    return list(walk(["."]))
+
+
+def targets_diff(base, paths):
+    """(パス, 足した行の集合) の並びを返す。分岐点から作業ツリーまでの差分と、追っていない新しいファイル。"""
+    rc, top, err = git(["rev-parse", "--show-toplevel"])
+    if rc != 0:
+        raise SystemExit("crypto-check: git の作業ツリーの外です。--all を付けて全体を見てください")
+    top = pathlib.Path(top.strip())
+    ref = base
+    if git(["rev-parse", "--verify", "--quiet", ref + "^{commit}"])[0] != 0:
+        alt = "origin/" + base
+        if git(["rev-parse", "--verify", "--quiet", alt + "^{commit}"])[0] != 0:
+            raise SystemExit(f"crypto-check: 比べる先のブランチ {base} がありません。--base <ブランチ> か --all を付けてください")
+        ref = alt
+    rc, mb, _ = git(["merge-base", ref, "HEAD"])
+    start = mb.strip() if rc == 0 and mb.strip() else ref
+    spec = ["--", *paths] if paths else []
+    rc, out, err = git(["diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", start, *spec])
+    if rc != 0:
+        raise SystemExit(f"crypto-check: git diff が失敗しました: {err.strip()}")
+    added, cur = {}, None
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            name = line[4:]
+            cur = None if name == "/dev/null" else name[2:] if name.startswith("b/") else name
+            if cur is not None:
+                added.setdefault(cur, set())
+        elif line.startswith("@@") and cur is not None:
+            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                first, count = int(m.group(1)), int(m.group(2) or "1")
+                added[cur].update(range(first, first + count))
+    rc, out, _ = git(["ls-files", "--others", "--exclude-standard", "--full-name", *spec])
+    for name in out.splitlines() if rc == 0 else []:
+        p = top / name
+        if p.is_file():
+            try:
+                n = len(p.read_text(encoding="utf-8", errors="replace").split("\n"))
+            except OSError:
+                continue
+            added[name] = set(range(1, n + 1))
+    cwd = pathlib.Path.cwd()
+    result = []
+    for name, lines in sorted(added.items()):
+        if not lines:
+            continue
+        p = top / name
+        try:
+            shown = p.relative_to(cwd)
+        except ValueError:
+            shown = p
+        result.append((p, shown, lines))
+    return result
+
+
+def run_code(mode, base, paths):
+    items = []
+    if mode == "all":
+        for p in targets_all(paths):
+            items.append((p, p, None))
+    else:
+        items = targets_diff(base, paths)
+    fails = warns = files = lines = 0
+    for p, shown, only in items:
+        lang = lang_of(p)
+        if lang is None or any(part in SKIP_DIRS for part in pathlib.Path(p).parts):
+            continue
+        try:
+            text = pathlib.Path(p).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        files += 1
+        lines += len(only) if only is not None else len(text.split("\n"))
+        for f in sorted(analyze(p, lang, text, only), key=lambda x: (x.line, x.rule)):
+            tag = "WARN" if f.warn else "FAIL"
+            print(f"{tag} {shown}:{f.line} [{f.rule}] {f.text}")
+            if f.warn:
+                warns += 1
+            else:
+                fails += 1
+    what = "見た行" if mode == "all" else "見た足した行"
+    print(f"RESULT: {'FAIL' if fails else 'PASS'} crypto-check (FAIL {fails}、WARN {warns}、見たファイル {files}、{what} {lines})")
+    return 1 if fails else 0
+
+
+# ---- 設計書の暗号の表
+TABLE_COLS = ("守る物", "方式", "鍵の置き場", "入れ替え", "漏れたときの作り直し")
+WEAK_ALGO = re.compile(r"\bMD5\b|\bSHA-?1\b|\bECB\b|\bDES\b|\b3DES\b|\bRC4\b|PKCS#1 v1\.5", re.I)
+PERIOD = re.compile(r"\d+\s*(日|か月|ヶ月|週|年|時間)|毎(日|週|月|年)|使うたび|1 回ごと")
+
+
+def check_table(path):
+    items = []
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    lines = text.split("\n")
+    header = None
+    rows = []
+    for no, line in enumerate(lines, 1):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.strip().startswith("|") else None
+        if cells is None:
+            if header is not None and rows:
+                break
+            continue
+        if header is None:
+            if all(any(col == c for c in cells) for col in TABLE_COLS):
+                header = cells
+            continue
+        if all(re.fullmatch(r":?-+:?", c) for c in cells):
+            continue
+        rows.append((no, cells))
+    if header is None:
+        items.append((1, "暗号の表", f"列が {len(TABLE_COLS)} つそろった表が無い。列は {'・'.join(TABLE_COLS)}"))
+    elif not rows:
+        items.append((1, "暗号の表", "表に行が無い。守る物ごとに 1 行書く"))
+    for no, cells in rows:
+        row = dict(zip(header, cells))
+        for col in TABLE_COLS:
+            v = row.get(col, "")
+            if not v or v in ("-", "—", "未定"):
+                items.append((no, "暗号の表", f"「{col}」が空。決めて書く"))
+            elif re.search(r"<[^<>]{1,60}>", v):
+                items.append((no, "穴埋め", f"「{col}」に雛形の欄が残っている: {v}"))
+        if WEAK_ALGO.search(row.get("方式", "")):
+            items.append((no, "方式", f"方式に使わない方式がある: {row.get('方式')}。references/choosing-algorithms.md の表から選ぶ"))
+        rot = row.get("入れ替え", "")
+        if rot and not re.search(r"<[^<>]{1,60}>", rot) and not PERIOD.search(rot):
+            items.append((no, "入れ替え", f"入れ替えの周期が無い: {rot}。「90 日ごと」のように書く"))
+        key = row.get("鍵の置き場", "")
+        if re.search(r"コード|ソース|\.env\b|設定のファイル|リポジトリ", key) and not re.search(r"書かない|置かない", key):
+            items.append((no, "鍵の置き場", f"鍵をコードか設定のファイルに置いている: {key}。KMS か秘密の置き場にする"))
+    for no, rule, detail in items:
+        print(f"FAIL {path}:{no} [{rule}] {detail}")
+    print(f"RESULT: {'FAIL' if items else 'PASS'} crypto-check --table {path}")
+    return items
+
+
+# ---- 自己試験
+def parse_cases(text):
+    """=== rule=<決まり> lang=<py|js|sh> expect=<FAIL|PASS|WARN> の見出しと、次の見出しまでのコード片の組を返す。"""
+    cases, cur = [], None
+    for line in text.split("\n"):
+        m = re.match(r"^=== (.*)$", line)
+        if m:
+            attrs = dict(kv.split("=", 1) for kv in m.group(1).split())
+            cur = {**attrs, "code": []}
+            cases.append(cur)
+        elif cur is not None:
+            cur["code"].append(line)
+    for c in cases:
+        c["code"] = "\n".join(c["code"]).strip("\n") + "\n"
+    return cases
+
+
+FENCE_LANG = {"python": "py", "javascript": "js", "typescript": "js", "bash": "sh", "sh": "sh"}
+
+
+def fences(text):
+    out, cur, lang = [], [], None
+    for line in text.split("\n"):
+        s = line.strip()
+        if s.startswith("```"):
+            if lang is None and s[3:].strip() in FENCE_LANG:
+                lang, cur = FENCE_LANG[s[3:].strip()], []
+            elif lang is not None:
+                out.append((lang, "\n".join(cur)))
+                lang = None
+            continue
+        if lang is not None:
+            cur.append(line)
+    return out
+
+
+def quiet(fn, *args):
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        r = fn(*args)
+    return r, buf.getvalue()
+
+
+def selftest():
+    ok = True
+    ext = {"py": ".py", "js": ".ts", "sh": ".sh"}
+    cases = parse_cases(CASES.read_text(encoding="utf-8"))
+    rules_failed = set()
+    for i, c in enumerate(cases, 1):
+        found = analyze(f"case{i}", c["lang"], c["code"])
+        fails = {f.rule for f in found if not f.warn}
+        warns = {f.rule for f in found if f.warn}
+        want, rule = c["expect"], c["rule"]
+        good = (rule in fails) if want == "FAIL" else (rule in warns and not fails) if want == "WARN" else not fails and not warns
+        if want == "FAIL" and good:
+            rules_failed.add(rule)
+        if not good:
+            ok = False
+            print(f"FAIL selftest 例 {i}（{rule}、期待 {want}）: FAIL {sorted(fails)} WARN {sorted(warns)}\n{c['code']}")
+    need = {"ハッシュ", "パスワード", "モード", "nonce", "乱数", "比較", "証明書", "JWT", "RSA"}
+    if need - rules_failed:
+        ok = False
+        print(f"FAIL selftest 負例の無い決まり: {sorted(need - rules_failed)}")
+    blocks = fences(SAFE_EXAMPLE.read_text(encoding="utf-8"))
+    if len({lang for lang, _ in blocks}) < 3:
+        ok = False
+        print("FAIL selftest 完成例 safe-usage.md に Python・TypeScript・シェルのコード片がそろっていない")
+    for lang, code in blocks:
+        found = analyze("example", lang, code)
+        if found:
+            ok = False
+            print(f"FAIL selftest 完成例のコード片が落ちた: {[(f.line, f.rule) for f in found]}\n{code}")
+    # 差分の行だけを見ること: 分岐点より前の行は見ず、足した行と追っていない新しいファイルだけを見る
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(tmp)
+        g = ["-c", "user.name=selftest", "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false",
+             "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=main"]
+        old = "import hashlib\nold = hashlib.md5(data).hexdigest()\n"  # 暗号ではない: 差分の試験に書き込む負例
+        (d / "old.py").write_text(old, encoding="utf-8")
+        steps = [["init", "-q"], ["add", "old.py"], ["commit", "-q", "-m", "base"], ["checkout", "-q", "-b", "work"]]
+        if any(subprocess.run(["git", *g, *s], cwd=d, capture_output=True).returncode != 0 for s in steps):
+            ok = False
+            print("FAIL selftest 差分の試験の git の準備が失敗した")
+        else:
+            (d / "old.py").write_text(old + "new = hashlib.sha1(data).hexdigest()\n", encoding="utf-8")  # 暗号ではない: 差分の試験に書き込む負例
+            (d / "fresh.js").write_text("const token = Math.random().toString(36);\n", encoding="utf-8")
+            here = os.getcwd()
+            try:
+                os.chdir(d)
+                rc, out = quiet(run_code, "diff", "main", [])
+                rc_all, out_all = quiet(run_code, "all", "main", [])
+            finally:
+                os.chdir(here)
+            want = ["FAIL fresh.js:1 [乱数]", "FAIL old.py:3 [ハッシュ]"]
+            got = [x for x in out.splitlines() if x.startswith("FAIL")]
+            if rc != 1 or [x.split(" ", 3)[:3] for x in got] != [x.split(" ") for x in want]:
+                ok = False
+                print(f"FAIL selftest 差分の行だけ: 期待 {want}、実際 {got}")
+            if "old.py:2 [ハッシュ]" not in out_all or rc_all != 1:
+                ok = False
+                print(f"FAIL selftest --all が古い行を見ていない: {out_all}")
+    # 設計書の暗号の表
+    if quiet(check_table, TABLE_EXAMPLE)[0]:
+        ok = False
+        print("FAIL selftest 暗号の表の完成例が落ちた")
+    if "穴埋め" not in {r for _, r, _ in quiet(check_table, TABLE_TEMPLATE)[0]}:
+        ok = False
+        print("FAIL selftest 暗号の表の雛形が [穴埋め] で落ちない")
+    text = TABLE_EXAMPLE.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        for rule, old, new in (("方式", "AES-256-GCM", "AES-256-ECB"), ("入れ替え", "KMS の鍵は 365 日ごとに自動で入れ替え、データ鍵は行を書くたびに作る", "決まったら入れ替える")):
+            if old not in text:
+                ok = False
+                print(f"FAIL selftest 暗号の表の完成例に「{old}」が無い（{rule} の負例が作れない）")
+                continue
+            f = pathlib.Path(tmp) / f"bad-{rule}.md"
+            f.write_text(text.replace(old, new, 1), encoding="utf-8")
+            if rule not in {r for _, r, _ in quiet(check_table, f)[0]}:
+                ok = False
+                print(f"FAIL selftest 暗号の表の [{rule}] の負例が通った")
+    print(f"RESULT: {'PASS' if ok else 'FAIL'} crypto-check --selftest ({len(cases)} 例、決まり {len(rules_failed)}/{len(need)})")
+    return ok
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv and argv[0] == "--selftest":
+        return 0 if selftest() else 1
+    if argv and argv[0] == "--table":
+        if len(argv) < 2:
+            print("使い方: crypto-check.sh --table <設計書.md>…")
+            return 2
+        bad = False
+        for p in argv[1:]:
+            if not pathlib.Path(p).is_file():
+                print(f"FAIL {p}:0 [ファイル] 無い")
+                bad = True
+                continue
+            bad = bool(check_table(p)) or bad
+        return 1 if bad else 0
+    mode, base, paths = "diff", "main", []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--all":
+            mode = "all"
+        elif a == "--base":
+            if i + 1 >= len(argv):
+                print("使い方: --base <ブランチ>")
+                return 2
+            base = argv[i + 1]
+            i += 1
+        elif a.startswith("--base="):
+            base = a.split("=", 1)[1]
+        elif a.startswith("-"):
+            print(f"crypto-check: 知らない引数 {a}")
+            return 2
+        else:
+            paths.append(a)
+        i += 1
+    for p in paths:
+        if not pathlib.Path(p).exists():
+            print(f"crypto-check: {p} がありません")
+            return 2
+    try:
+        return run_code(mode, base, paths)
+    except SystemExit as e:
+        print(e)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
