@@ -43,8 +43,44 @@ RED の時間は平均で語らず、ヒストグラムから p99 を出しま�
 | 単位 | UCUM で書く。時間は s、比は 1、数は {request} のような波括弧。% と ms は使わない |
 | 名前に単位を重ねない | `_seconds`、`_ms`、`_total`、`_percent` を名前に付けない |
 | 指標の属性 | メソッド、ルート、状態番号のような値の種類の少ない欄だけ。利用者の id や生のパスは入れない |
+| 値の種類の多い属性 | 下の表の名前（user_id、request_id、email など）を指標のラベルに入れたら FAIL。広いイベントの欄に入れる。出どころは『オブザーバビリティ・エンジニアリング』1 章（カーディナリティ）と 5 章（構造化イベント） |
 | サーバーの span の名前 | 「メソッド ルート」の形（`GET /v1/orders/{orderId}`）。生のパスや問い合わせの文字列は入れない |
 | span の状態 | サーバーの span は 5xx だけを Error にし、4xx は付けない（使う側の誤りなので） |
+
+## 値の種類の多い属性
+
+この節は、指標のラベルに入れない属性の名前の一覧です。指標は、ラベルの値の組ごとに系列を 1 本ずつ持ちます。値の種類の多い属性をラベルに入れると、系列の数が値の数だけ増え、集める費用が跳ね上がります。こうした属性は広いイベントの欄に入れ、あとから絞り込みます。
+
+`scripts/telemetry-check.sh` は、名前を小文字に直し、camelCase と `.` と `-` を `_` に直してから比べます。`userId` も `user.id` も `user_id` として見ます。括弧の中の注記は見ません。表を変えたら、`telemetry_check.py` の `HIGH_CARD_NAMES` も同じに変えます。自己試験が食い違いを落とします。
+
+| 属性の名前 | 値の種類が多い理由 |
+|---|---|
+| `user_id` | 利用者の数だけある |
+| `enduser_id` | 利用者の数だけある（OpenTelemetry の enduser.id） |
+| `customer_id` | 顧客の数だけある |
+| `account_id` | 口座の数だけある |
+| `member_id` | 会員の数だけある |
+| `request_id` | 要求ごとに新しい |
+| `trace_id` | 要求ごとに新しい |
+| `span_id` | 処理ごとに新しい |
+| `session_id` | ログインごとに新しい |
+| `order_id` | 注文ごとに新しい |
+| `cart_id` | かごごとに新しい |
+| `device_id` | 端末の数だけある |
+| `idempotency_key` | 書き込みごとに新しい。値は秘密でもある |
+| `email` | 利用者の数だけある。個人の情報でもある |
+| `email_address` | 同じ |
+| `phone` | 利用者の数だけある。個人の情報でもある |
+| `phone_number` | 同じ |
+| `ip` | 接続元の数だけある |
+| `ip_address` | 同じ |
+| `client_ip` | 同じ |
+| `client_address` | 同じ（OpenTelemetry の client.address） |
+| `user_agent` | 端末と版の組の数だけある |
+| `user_agent_original` | 同じ（OpenTelemetry の user_agent.original） |
+| `url_full` | 生の URL。問い合わせの値の数だけある |
+| `url_path` | 生のパス。番号の数だけある |
+| `url_query` | 問い合わせの値の数だけある |
 
 ## 文脈とログ
 
@@ -73,3 +109,4 @@ RED の時間は平均で語らず、ヒストグラムから p99 を出しま�
 | RED method（Tom Wilkie、Grafana のブログ、2018） | https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/ |
 | USE method（Brendan Gregg） | https://www.brendangregg.com/usemethod.html |
 | Observability Engineering（Majors、Fong-Jones、Miranda、O'Reilly、2022） | 本の紹介の範囲 |
+| チャリティー・メジャーズほか『オブザーバビリティ・エンジニアリング』（オライリー・ジャパン）1 章と 5 章 | 値の種類の多い属性をラベルでなく広いイベントに置くこと |

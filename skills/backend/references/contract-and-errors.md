@@ -91,6 +91,29 @@
 
 Idempotency-Key と RateLimit のヘッダーは、どちらも IETF の草案で、まだ RFC ではありません。版が変わったら、この表を見直します。
 
+## CORS と資源の名前
+
+契約は、次の 2 つの決まりにもそろえます。どちらも `scripts/contract-check.sh` が契約の JSON から機械で見ます。
+
+| # | 決まり | 検査の名前 | 出どころ |
+|---|---|---|---|
+| 13 | 契約の頂上の `x-cors` の `allowOrigins` に、許す origin（スキーム・ホスト・ポートの組）を並べる。一覧が無いか空なら FAIL。`*` と `allowCredentials: true` の組も FAIL。ブラウザから呼ばない API は `browser: false` と理由の `reason` を書く | [CORS] | 『Web API: The Good Parts』4 章、Fetch Standard |
+| 14 | 集まりの位置（`{orderId}` の直前と、一覧を返す GET の末尾）の資源の名前は、複数形の名詞にする | [複数形] | 『Web API: The Good Parts』2 章 |
+
+OpenAPI 3.1 には、CORS（別の origin のページからブラウザが API を呼ぶための許可）を書く欄がありません。それでも契約に置きます。契約は、画面と API が同じ約束を見る場所だからです。設計と実装計画に書くと、契約の検査からは見えません。そこで、`info.x-consumers` と同じ拡張の欄（`x-` で始まる欄）で、契約の頂上に置きました。
+
+`*` と資格情報（Cookie や認証の見出し）の組は、ブラウザが応答を捨てます。動かないうえに、許す相手も決まりません。`*` だけで資格情報の無い契約は WARN にとどめ、公開の読み取りに限って使えます。origin の値は Fetch Standard の比べ方に合わせ、パス・末尾の `/`・ホストの `*`・`null` を FAIL にします。
+
+複数形の判定は、FAIL にして、例外の一覧を持つ形にしました。英語の綴りの規則だけでは、people や data のような不規則な複数形を単数と読み誤るからです。誤りは 2 つの一覧で防ぎます。
+
+| 一覧 | 中身 | 置き場 |
+|---|---|---|
+| 不規則な複数形と数えない名詞 | people、children、data、media、criteria、indices、staff、info、metadata、feedback、equipment、software ほか | `backend_check.py` の `PLURAL_IRREGULAR` |
+| s で終わる単数形 | status、alias、analysis、basis、bus、campus、canvas、virus ほか。ss で終わる語（address、class）も単数と読む | `backend_check.py` の `SINGULAR_S` |
+| 契約ごとの例外 | 上の一覧に無い語（inventory など） | 契約の頂上の `x-plural-exceptions` |
+
+WARN にしなかったのは、資源の名前が公開したあとに直せない約束だからです。誤って鳴ったときは、例外の一覧に語を足せば通り、足した語はレビューで見えます。検査は集まりの位置だけを見ます。`/v1/orders/ship` のような操作の語と、kebab-case の前の語（`line-items` の line）は問いません。
+
 他人の資源に返す番号は、今の決まりのまま 404 で隠します。AIP-193 は、権限を先に見て 403 を返す形を勧めています。どちらも、資源が在るかを他人に教えない点は同じで、この一式は OWASP の API1 の考えに合わせて 404 を選びました（改善提案書 R-20261201-01 の問い 2）。
 
 ## 出典
@@ -109,3 +132,5 @@ Idempotency-Key と RateLimit のヘッダーは、どちらも IETF の草案�
 | Zalando RESTful API Guidelines（<https://opensource.zalando.com/restful-api-guidelines/>） | パスの kebab-case、429 と Retry-After（参照日 2026-12-01。本文の一部を読んだ） |
 | IETF「RateLimit header fields for HTTP」の草案（12 版） | 回数の上限のヘッダー（参照日 2026-12-01） |
 | Pact の文書（<https://docs.pact.io/pact_broker/can_i_deploy>） | 使う側の契約の試験と can-i-deploy（参照日 2026-12-01） |
+| 水野貴明『Web API: The Good Parts』（オライリー・ジャパン）2 章と 4 章 | 資源の名前の複数形、CORS の * と資格情報の組 |
+| WHATWG Fetch Standard の CORS の節（<https://fetch.spec.whatwg.org/>） | origin の比べ方、* と資格情報の組をブラウザが許さないこと |

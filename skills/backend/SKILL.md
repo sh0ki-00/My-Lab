@@ -30,7 +30,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 
 ## 判断の観点
 
-1. 契約が先か。入出力の形とエラーの表を JSON で決めてから作る。壊すなら版を分ける。世界の基準は Google の API 設計の指針（AIP-180、AIP-158）。エラーは application/problem+json（RFC 9457）で、Web API の 12 の決まりは `references/contract-and-errors.md` にある。
+1. 契約が先か。入出力の形とエラーの表を JSON で決めてから作る。壊すなら版を分ける。世界の基準は Google の API 設計の指針（AIP-180、AIP-158）。エラーは application/problem+json（RFC 9457）で、Web API の 12 の決まりと、CORS と資源の名前（複数形）の 2 つの決まりは `references/contract-and-errors.md` にある。
 2. 認可は資源 1 件ごとにサーバーで判定しているか。範囲は鍵から決め、他人の資源は 404 で隠す。基準は OWASP API Security Top 10 の API1。
 3. 同じ要求には同じ答えか。書き込みは冪等キー、競合は版番号。一括は検証で分け、書く行は全件か無し。
 4. 件数が増えても回数と時間は増えないか。問い合わせの数を件数の違うデータで数え、予算は p99 と測定点で書く。
@@ -42,7 +42,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 
 0. 既存の DB の数を調べる依頼で、地図（tmp/catchup/index.md）があるときは、データの節（辞書）が新しいかを先に見る。`scripts/schema-snapshot.sh` の --expect-hash で形を比べ、触る表を `scripts/data-profile.sh` で数え直す。数は `scripts/data-query.sh` の記録から出す。記録は tmp/flow/<件名>/queries.jsonl に置き、地図の記録には足さない。地図が無ければ、最初の返答で 1 行伝えて手順 1 へ進む。終わりの印: `scripts/data-dictionary-check.sh` が辞書と調査の文書で PASS。
 1. 入力を読む。画面仕様のエラー表と権限表、実装計画の API への要望とタイムアウト。終わりの印: 要望の数とエラーコードの数を言える。
-2. 契約を書く。`templates/openapi-contract.json` を写し、操作・応答の欄・エラー・冪等キー・起点の送りを決める。終わりの印: `scripts/contract-check.sh <契約.json>` が PASS。
+2. 契約を書く。`templates/openapi-contract.json` を写し、操作・応答の欄・エラー・冪等キー・起点の送り・CORS の許す origin（`x-cors`）を決める。終わりの印: `scripts/contract-check.sh <契約.json>` が PASS。
 3. 要望に 1 件ずつ答える。断るなら理由と代わりの案を書く。エラーは画面仕様のコードと 1 対 1 にし、画面仕様に無いコードはデザイナーに文を頼む。
 4. 認可を表にする。役割ごとに読む・書く・判定の場所。他人の資源は 404、役割の無い書き込みは 403。
 5. 冪等と同時の更新を決める。キーの保持の期間、同じキーで違う内容の 422、一括の書き込みの単位。

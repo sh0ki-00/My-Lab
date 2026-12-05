@@ -65,6 +65,17 @@
 | 測れていない | 可否を返さない。測り点を直すことを最初の処置にする |
 | 1 件で 20% 以上を使った | 障害の記録を書き、処置に担当・期限・完了条件を付ける |
 
+## トイル
+
+この節は、SLO 定義書に置くトイルの欄の決め方です。トイルは、手作業でくり返し、自動にでき、価値の残らない運用の作業です。測らないと減らせないので、定義書に週の時間と割合の表を置きます。
+
+| 決まり | 検査の名前 | 出どころ |
+|---|---|---|
+| 「## トイル」の節に、作業・週の時間・割合の表を置く。行は作業ごとと「合計」と「週の働く時間」。割合は週の時間 ÷ 週の働く時間で、1 ポイントより大きい差と、作業の和と合わない合計を落とす | [トイル] | 『SRE サイトリライアビリティエンジニアリング』5 章 |
+| 合計の割合は 50% 未満にし、節に上限 50% の決めを書く。50% に届いたら、自動にする仕事を機能の仕事より先に積む | [トイルの上限] | 『SRE サイトリライアビリティエンジニアリング』5 章 |
+
+本の目標は、各人の時間に占めるトイルを 5 割未満に抑えることなので、50% ちょうども落とします。当番の応答は土台のトイルでゼロにはできないので、表には当番の作業も入れます。
+
 ## リリースの可否
 
 この節は、秘書の承認伺いに入れる可否の 1 行の書き方です。可否の根拠は予算の残量だけで、残量は測った値だけを使います。
@@ -85,3 +96,4 @@
 | Site Reliability Engineering、4 章「Service Level Objectives」 | https://sre.google/sre-book/service-level-objectives/ |
 | The Site Reliability Workbook、2 章「Implementing SLOs」 | https://sre.google/workbook/implementing-slos/ |
 | The Site Reliability Workbook、付録「Example Error Budget Policy」 | https://sre.google/workbook/error-budget-policy/ |
+| Site Reliability Engineering、5 章「Eliminating Toil」（邦訳『SRE サイトリライアビリティエンジニアリング』5 章） | https://sre.google/sre-book/eliminating-toil/ |

@@ -7,6 +7,8 @@
 #   5) 確かめの道具: 出題役の命令で別の置き場の鍵を読む確かめは落ち、道具で立て直さない直す節は別の起動で落ちる。
 #   6) 観測の計画: 完成例は telemetry-check を通り、雛形と生のパスの span の写しと負例 fixtures/bad-telemetry.md は名指しで落ちる。
 #   7) リリースの計画: 完成例は release-plan-check を通り、雛形は穴埋めで、負例 fixtures/bad-release-plan.md は 8 つの決まりの名前で落ちる。
+#   8) 段階 6: 指標のラベルに user_id を入れた写しは [高カーディナリティ] で落ち、user.tier は通る。bad-slo.md は [トイル]、
+#      トイルの合計を 50% にした写しは [トイルの上限] で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals sre (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:${PATH:-}"
@@ -85,6 +87,18 @@ judge "templates/release-plan.md が「穴埋め」で落ちる" PASS "$(has rel
 for rule in ブランチ 成果物 フラグ カナリア 広げ方 自動の戻し スモーク 移行; do
   judge "fixtures/bad-release-plan.md が「${rule}」で落ちる" PASS "$(has release-plan-check "\\[$rule\\]" "$FX/bad-release-plan.md")"
 done
+
+# 8) 段階 6（改善提案書 R-20261203-02）: 値の種類の多いラベルとトイルの欄
+# 完成例の中の文字そのものを置き換えるので、広げない。
+# shellcheck disable=SC2016
+sed 's#| {row} | http.route |#| {row} | http.route、user_id |#' "$EX/telemetry-order-list.md" > "$tmp/label-user-id.md"
+judge "指標のラベルに user_id を入れた写しは「高カーディナリティ」で落ちる" PASS "$(has telemetry-check '\[高カーディナリティ\]' "$tmp/label-user-id.md")"
+sed 's#| {row} | http.route |#| {row} | http.route、user.tier |#' "$EX/telemetry-order-list.md" > "$tmp/label-user-tier.md"
+judge "値の種類の少ない user.tier のラベルは通る" PASS "$(verdict telemetry-check "$tmp/label-user-tier.md")"
+judge "fixtures/bad-slo.md が「トイル」で落ちる" PASS "$(has slo-doc-check '\[トイル\]' "$FX/bad-slo.md")"
+cp -R "$EX/runbooks" "$tmp/"  # 定義書の Runbook への結びは相対のパスなので、写しの隣に置く
+sed -e 's/| 3 時間 | 7.5% |/| 16.5 時間 | 41.25% |/' -e 's/| 6.5 時間 | 16.25% |/| 20 時間 | 50% |/' "$EX/slo-order-list.md" > "$tmp/toil-50.md"
+judge "トイルの合計を 50% にした写しは「トイルの上限」で落ちる" PASS "$(has slo-doc-check '\[トイルの上限\]' "$tmp/toil-50.md")"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals sre ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals sre ($pass/$total)"; exit 1

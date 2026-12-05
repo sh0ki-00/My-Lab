@@ -22,6 +22,23 @@
    "bearer": []
   }
  ],
+ "x-cors": {
+  "description": "ブラウザから呼ぶ画面の origin だけを並べる（例の値を置き換える）。* は資格情報と組まない。ブラウザから呼ばない API は browser を false にし、reason に理由を書く",
+  "allowOrigins": [
+   "https://admin.example.com"
+  ],
+  "allowCredentials": false,
+  "allowMethods": [
+   "GET",
+   "POST"
+  ],
+  "allowHeaders": [
+   "Authorization",
+   "Content-Type",
+   "Idempotency-Key"
+  ],
+  "maxAge": 600
+ },
  "tags": [
   {
    "name": "orders"
