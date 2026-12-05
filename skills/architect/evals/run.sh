@@ -3,11 +3,14 @@
 #   1) 完成例の設計書が design-doc-check・tech-choice-check・c4-check を通り、完成例の ADR の置き場が adr-check を通る。
 #      雛形 2 点は穴埋めのままなので落ちる。
 #   2) cases/<名前>.md と cases/<名前>.expect（「<引数> PASS|FAIL」。引数は - だけ）を対にし、design-doc-check の判定が期待と合うか。
-#   3) 壊した見本 cases/bad-design-doc.md が、理由 5 つ（やらないこと・代替案・分位・戻しにくい判断・6 本の柱）をすべて出す。
+#   3) 壊した見本 cases/bad-design-doc.md が、理由 9 つ（やらないこと・代替案・分位・戻しにくい判断・6 本の柱・
+#      型の選定・フィットネス関数・サブドメイン・部品）をすべて出す。
 #   4) テストの戦略: 完成例 examples/test-plan-order-list.md が test-plan-check を通り、雛形は穴埋めで落ち、
 #      負例 evals/fixtures/bad-test-plan.md は 11 の決まりの名前で落ちる。
 #   5) AI の機能: 完成例 examples/llm-design-order-list.md が llm-design-check を通り、雛形は穴埋めで落ち、
 #      負例 evals/fixtures/bad-llm-design.md は 12 の決まりの名前で落ちる。
+#   6) 型の選定（改善提案書 R-20261203-02 の段階 5）: 完成例の閾値を消すと「フィットネス関数」で落ち、
+#      部品の表と部品の語を消した小さな設計書は「部品」で鳴らない。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals architect (<合格>/<全部>)。
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd -P)" || exit 1
@@ -41,7 +44,7 @@ done
 
 # 3) 壊した見本の理由
 out="$(bash "$S/design-doc-check.sh" "$HERE/cases/bad-design-doc.md" 2>&1)"
-for rule in やらないこと 代替案 分位 戻しにくい判断 "6 本の柱"; do
+for rule in やらないこと 代替案 分位 戻しにくい判断 "6 本の柱" 型の選定 フィットネス関数 サブドメイン 部品; do
   if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
   judge "cases/bad-design-doc.md が「${rule}」で落ちる" PASS "$got"
 done
@@ -67,6 +70,16 @@ for rule in 成功の線 評価の問題 端の例 "AI の採点" "CI の評価"
   if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
   judge "fixtures/bad-llm-design.md が「${rule}」で落ちる" PASS "$got"
 done
+
+# 6) 型の選定とフィットネス関数と部品（改善提案書 R-20261203-02 の段階 5）
+work="$(mktemp -d)" || exit 1
+trap 'rm -rf "$work"' EXIT
+sed 's/| 300ms 以下 |/| 速いこと |/' "$EX/design-doc-order-list.md" > "$work/no-threshold.md"
+if bash "$S/design-doc-check.sh" "$work/no-threshold.md" 2>&1 | grep -q '\[フィットネス関数\]'; then got=PASS; else got=FAIL; fi
+judge "閾値の無いフィットネス関数が「フィットネス関数」で落ちる" PASS "$got"
+LC_ALL=C awk '/^### 部品$/{skip=1; next} skip && /^## /{skip=0} !skip' "$EX/design-doc-order-list.md" \
+  | sed -e 's/UUIDv7/時刻つきの連番/g' -e 's/読み取りの複製/読み取りの写し/g' > "$work/small.md"
+judge "部品の語が無い小さな設計書（設計書）" PASS "$(verdict design-doc-check "$work/small.md")"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals architect ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals architect ($pass/$total)"; exit 1

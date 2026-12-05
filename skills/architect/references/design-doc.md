@@ -15,10 +15,10 @@
 | 2 目標とやらないこと | やらないことは、ありえた目標をわざと外したもの | 同上 |
 | 3 品質シナリオ | 3〜5 個。刺激・環境・応答・応答の数値 | arc42 の 1 節と 10 節 |
 | 4 負荷の見積もり | 利用者・ピークの毎秒の要求・読みと書きの比・データの増え方を式つきで | System Design Primer の手順 1 |
-| 5 設計 | 全体の 2〜3 文、文脈図、配る単位が 2 つ以上ならコンテナ図、API の素描、データの置き方 | Google の design doc、C4 |
-| 6 ドメインの境界 | 文脈の地図、用語集、集約 | `references/ddd.md` |
+| 5 設計 | 全体の 2〜3 文、文脈図、配る単位が 2 つ以上ならコンテナ図、API の素描、データの置き方、型の選定、フィットネス関数 | Google の design doc、C4、`references/architecture-styles.md` |
+| 6 ドメインの境界 | サブドメイン、文脈の地図、用語集、集約 | `references/ddd-strategic.md`、`references/ddd.md` |
 | 7 代替案 | 外した案 2 つ以上と引き換え | Google の design doc、MADR |
-| 8 拡げ方と詰まる所 | 最初に詰まる所と、対策の引き換え | System Design Primer の手順 4 |
+| 8 拡げ方と詰まる所 | 最初に詰まる所と、対策の引き換え。本文に部品の語があれば部品の表 | System Design Primer の手順 4、`references/building-blocks.md` |
 | 9 技術の選定 | 輪と、新しい技術 3 つまで | `references/tech-choice.md` |
 | 10 戻しにくい判断 | 戻し方か出口と ADR | Fowler「Who Needs an Architect?」、AWS Well-Architected |
 | 11 横断の配慮 | 安全・個人情報・観測は必ず | Google の design doc |
@@ -26,7 +26,7 @@
 | 13 6 本の柱 | 運用・安全・信頼性・性能・費用・持続の危険 | AWS と Google Cloud の Well-Architected |
 | 14 未決 | 決め方と期限 | Oxide の RFD、HashiCorp の RFC |
 
-表題の下の表には、状態・著者・承認者・査読の場・大きさ・配る単位を置きます。状態は提案・議論中・承認・却下・置き換えの 5 つで、Oxide の RFD の状態を 5 つに絞った社内の決めです。
+型の選定などの 4 つの小見出しは、14 の節の番号を変えずに、5 節・6 節・8 節の中へ足しました。表題の下の表には、状態・著者・承認者・査読の場・大きさ・配る単位を置きます。状態は提案・議論中・承認・却下・置き換えの 5 つで、Oxide の RFD の状態を 5 つに絞った社内の決めです。
 
 ## 2. やらないこと
 
