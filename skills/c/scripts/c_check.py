@@ -600,14 +600,32 @@ RISKY_TOOL_FLAGS = re.compile(r"-fplugin|-fpass-plugin|-Xclang|(?<![\w-])--?load
 RX_YAML_HIDING = re.compile(r"\\|(?:^|[\s:\[{,-])[!&*]", re.MULTILINE)
 
 
+RX_SHELL_QUOTING = re.compile(r"[\"'\\]")
+
+
+def json_strings(value: object) -> list[str]:
+    """JSON を読んだ値から、文字列を全部取り出す（鍵も含む）。"""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in (str(k), *json_strings(v))]
+    if isinstance(value, list):
+        return [s for item in value for s in json_strings(item)]
+    return []
+
+
 def config_is_risky(path: pathlib.Path) -> bool:
     """道具の設定 1 つが、プラグインを読む指定を持つか。JSON は書き換えを戻してから照らし、読めなければ危ないとみなす。"""
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.name.endswith(".json"):
         try:
-            text = json.dumps(json.loads(text), ensure_ascii=False)
+            strings = json_strings(json.loads(text))
         except ValueError:
             return True
+        # command はシェルの規則で分けられ、引用符と \ で語を組み替えられる。あれば危ないとみなす
+        if any(RX_SHELL_QUOTING.search(value) for value in strings):
+            return True
+        text = "\n".join(strings)
     elif path.name == ".clang-tidy" and ("ExtraArgs" in text or RX_YAML_HIDING.search(text)):
         return True
     return bool(RISKY_TOOL_FLAGS.search(text))
