@@ -23,6 +23,7 @@
 #      examples/schema-tenancy-order-list.sql が schema-check を通る。雛形は穴埋めで、負例 fixtures/bad-data-inventory.md は
 #      個人情報の 11 の決まり、fixtures/bad-tenancy.sql はテナントの 5 つの決まりの名前で落ちる。
 #  11) CORS と資源の名前: fixtures/bad-contract-cors-plural.json が [CORS] と [複数形] で落ち、完成例の契約は許す origin を並べる。
+#  12) Python の Web: pyweb-check の自己試験、完成例と雛形が通り、負例 fixtures/python-web/bad が 8 つの決まりで落ちて 3 つの WARN を出し、ok は通る。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -221,6 +222,23 @@ for rule in CORS 複数形; do
   judge "fixtures/bad-contract-cors-plural.json が「${rule}」で落ちる" PASS "$(has contract-check "\\[$rule\\]" "$FX/bad-contract-cors-plural.json")"
 done
 judge "examples/openapi-order-list.json は許す origin を並べる" PASS "$(grep -q '"allowOrigins"' "$EX/openapi-order-list.json" && echo PASS || echo FAIL)"
+
+# 12) Python の Web のフレームワーク（FastAPI と Django。R-20261206-01 の段 7）
+judge "pyweb-check --selftest" PASS "$(verdict pyweb-check --selftest)"
+judge "examples/python-web が pyweb-check --all を通る" PASS "$(PYWEB_CHECK_NO_TOOLS=1 verdict pyweb-check --all "$EX/python-web")"
+judge "templates/python-web が pyweb-check --all を通る" PASS "$(PYWEB_CHECK_NO_TOOLS=1 verdict pyweb-check --all "$SKILL/templates/python-web")"
+pw_out="$(PYWEB_CHECK_NO_TOOLS=1 bash "$S/pyweb-check.sh" --all "$FX/python-web/bad" 2>&1)"
+for rule in 入力 応答 debug 非同期 CORS 秘密 ALLOWED_HOSTS SQL; do
+  if printf '%s\n' "$pw_out" | grep -q "^FAIL .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/python-web/bad が「${rule}」で落ちる" PASS "$r"
+done
+for rule in 設定 CSRF SQL; do
+  if printf '%s\n' "$pw_out" | grep -q "^WARN .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/python-web/bad が「${rule}」の WARN になる" PASS "$r"
+done
+judge "fixtures/python-web/ok で誤って落ちない" PASS "$(PYWEB_CHECK_NO_TOOLS=1 verdict pyweb-check --all "$FX/python-web/ok")"
+if bash "$ROOT/tools/check-file.sh" "$EX/python-web/pyweb-example.md" >/dev/null 2>&1; then r=PASS; else r=FAIL; fi
+judge "examples/python-web/pyweb-example.md が check-file を通る" PASS "$r"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1
