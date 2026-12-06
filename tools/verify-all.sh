@@ -60,6 +60,7 @@ step() {  # step <番号> <名前> <コマンド...> → 実行し、結果を�
 v_format() {  # 1 形式: スキルの構成、JSON、常時ルールの frontmatter、Python と Node の構文
   local rc=0 f
   bash "$TOOLS/check-skill.sh" || rc=1
+  bash skills/skill-authoring/scripts/skill-author-check.sh || rc=1  # 新しく足したスキルだけを見る（無ければ git の呼び出しだけで終わる）
   need jq || return 1
   for f in $(json_files); do jq -e . "$f" >/dev/null 2>&1 || { printf 'FAIL %s [json] 読めない\n' "$f"; rc=1; }; done
   for f in .cursor/rules/*.mdc; do

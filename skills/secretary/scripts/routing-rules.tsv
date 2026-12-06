@@ -76,3 +76,5 @@ GraphQL|gRPC|[Pp]rotobuf|Protocol Buffers|\.proto\b|introspection|graphql-grpc-c
 # AI エージェントと MCP の規則（2026-12-06 の段 8）。エージェントの設計は architect（アーキテクトとセキュリティ）、MCP の設定は security の mcp-config-check へ回す。
 AI ?エージェント|エージェント[^。]{0,8}(?:設計|道具|権限|承認|守り|止め方)|混乱した代理人|confused deputy	アーキテクト+セキュリティ	architect	設計（AI エージェント）	no
 (?<![A-Za-z])MCP(?![A-Za-z])|Model Context Protocol|mcp(?:_config)?\.json|claude_desktop_config	セキュリティ	security	守り（MCP の設定）	no
+# skill-authoring の規則は、スキルを足す依頼と検査のスクリプトの書き方の依頼（スキルを足す・作る、新しいスキル、SKILL.md、検査のスクリプト、skill-author-check、check-skill）を skill-authoring へ回す。役割は持たない。2026-12-06 の R-20261206-02 で足した。
+(?:スキルを(?:足|作|追加|新しく)|新しいスキル|SKILL\.md|検査のスクリプト|skill-author-check|check-skill)	-	skill-authoring	スキルの作り方	no
