@@ -47,6 +47,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 返信・回答の文、失敗の連絡 | `tmp/skills/reply/templates/qa-reply.md` か `tmp/skills/reply/templates/failure-notice.md`（書き方は `tmp/skills/reply/SKILL.md`。質問に 1 問ずつ結論から答える） |
 | 他人の PR のレビュー文 | `tmp/skills/git-review/templates/review-template.md`（書き方は `tmp/skills/git-review/SKILL.md`。差分より先に紐づく Issue を読む） |
 | TypeScript の設定（tsconfig.json） | `tmp/skills/typescript/templates/tsconfig.json`（書き方は `tmp/skills/typescript/SKILL.md`。書いたら ts-check を回す） |
+| Python の設定（pyproject.toml） | `tmp/skills/python/templates/pyproject.toml`（書き方は `tmp/skills/python/SKILL.md`。書いたら py-check を回す） |
 | 手順書などの 8 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
 | 設計書・ADR・テストの戦略・AI の機能 | `tmp/skills/architect/templates/` |
 | API の契約・設計と実装計画 | `tmp/skills/backend/templates/` |

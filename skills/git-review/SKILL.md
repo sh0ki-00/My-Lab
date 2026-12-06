@@ -42,6 +42,8 @@ description: 他人の PR をレビューし、投稿者が 1 回読めば何を
 
 PR の差分に .ts か .tsx があれば、手順 3 で `bash skills/typescript/scripts/ts-check.sh --base <PR の向き先のブランチ> <ディレクトリ>` を、PR のブランチを取り出した作業ツリーで回す。FAIL の行は、指摘の場所と直し方に使う。
 
+PR の差分に .py があれば、同じ手順 3 で `bash skills/python/scripts/py-check.sh --base <PR の向き先のブランチ> <ディレクトリ>` を、同じ作業ツリーで回す。FAIL の行の使い方も同じである。
+
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |

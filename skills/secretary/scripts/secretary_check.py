@@ -1035,6 +1035,12 @@ ROUTE_SKILL_CASES = [
     ("テストを先に書いてから不具合を直して", ["tdd"]),
     ("この関数に TypeScript の型をつけて", ["typescript"]),
     ("tsconfig を見直して any を消して", ["typescript"]),
+    # Python の語があれば python だけに当て、「型をつけて」を typescript に取らせない（R-20261206-01 の段 1）
+    ("この関数に Python の型ヒントを付けて", ["python"]),
+    ("Python の関数に型をつけて", ["python"]),
+    ("pyproject を見直して Any を消して", ["python"]),
+    ("mypy が通るように型をつけて", ["python"]),
+    ("TypeScript と Python の両方に型をつけて", ["typescript", "python"]),
     ("この集計の SQL を直して", ["sql"]),
     ("売上の累計をウィンドウ関数で出すクエリを書いて", ["sql"]),
     ("注文テーブルのスキーマと SQL を書いて", ["backend", "sql"]),
