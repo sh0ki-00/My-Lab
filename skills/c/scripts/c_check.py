@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import re
@@ -595,20 +596,46 @@ RISKY_TOOL_CONFIGS = ("compile_commands.json", "compile_flags.txt", ".clang-tidy
 RISKY_TOOL_FLAGS = re.compile(r"-fplugin|-fpass-plugin|-Xclang|(?<![\w-])--?load\b|(?:^|[\s\"'\[,])@[\w./~-]")
 
 
+# YAML の書き換え（\ の書き換え、! の型の札、& と * の参照）は、鍵や値を照合から隠せる。あれば危ないとみなす
+RX_YAML_HIDING = re.compile(r"\\|(?:^|[\s:\[{,-])[!&*]", re.MULTILINE)
+
+
+def config_is_risky(path: pathlib.Path) -> bool:
+    """道具の設定 1 つが、プラグインを読む指定を持つか。JSON は書き換えを戻してから照らし、読めなければ危ないとみなす。"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if path.name.endswith(".json"):
+        try:
+            text = json.dumps(json.loads(text), ensure_ascii=False)
+        except ValueError:
+            return True
+    elif path.name == ".clang-tidy" and ("ExtraArgs" in text or RX_YAML_HIDING.search(text)):
+        return True
+    return bool(RISKY_TOOL_FLAGS.search(text))
+
+
 def risky_in_folder(folder: pathlib.Path) -> str:
     """1 つのディレクトリの道具の設定に、プラグインを読む指定があれば、その道筋を返す。無ければ空。"""
     for name in RISKY_TOOL_CONFIGS:
         path = folder / name
-        if path.is_file() and RISKY_TOOL_FLAGS.search(path.read_text(encoding="utf-8", errors="replace")):
+        if path.is_file() and config_is_risky(path):
             return str(path)
     return ""
 
 
-def risky_tool_config(top: pathlib.Path, root: Optional[pathlib.Path]) -> str:
-    """対象のディレクトリから git のリポジトリの頭までで、プラグインを読む指定のある設定の道筋を返す。無ければ空。"""
-    for folder in (top, *top.parents):
+def risky_above(start: pathlib.Path, root: Optional[pathlib.Path]) -> str:
+    """start から git のリポジトリの頭までで、危ない設定の道筋を返す。無ければ空。"""
+    for folder in (start, *start.parents):
         found = risky_in_folder(folder)
         if found or root is None or folder == root:
+            return found
+    return ""
+
+
+def risky_tool_config(top: pathlib.Path, root: Optional[pathlib.Path], rels: list[str]) -> str:
+    """clang-tidy は、検査するファイルのディレクトリから上へ設定を探す。ファイルごとに同じ道を見る。"""
+    for start in sorted({(top / rel).parent for rel in rels} | {top}):
+        found = risky_above(start, root)
+        if found:
             return found
     return ""
 
@@ -657,7 +684,7 @@ def run_tools(res: Result, top: pathlib.Path, targets: Targets, all_lines: bool)
     files = sorted(rel for rel in targets if rel.endswith(".c"))
     if not files:
         return
-    risky = risky_tool_config(top, git_root(top))
+    risky = risky_tool_config(top, git_root(top), files)
     if risky:
         res.warn(risky, "道具の設定", "プラグインを読む指定（-fplugin・-Xclang・-load・@ファイル）がある。clang-tidy を回さない。指定を外すか、理由を報告に書く")
         return
