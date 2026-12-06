@@ -588,6 +588,31 @@ def from_lines(output: str, pattern: re.Pattern[str], top: pathlib.Path) -> list
     return found
 
 
+# clang-tidy が読む設定。compile_commands.json・compile_flags.txt・.clang-tidy の ExtraArgs は、
+# プラグインを読む指定（-fplugin・-Xclang -load ほか）や @ファイル を持てる。
+# 他人の PR を検査するとき、PR の中のプラグインを動かさないため、その指定があれば道具を回さない。
+RISKY_TOOL_CONFIGS = ("compile_commands.json", "compile_flags.txt", ".clang-tidy")
+RISKY_TOOL_FLAGS = re.compile(r"-fplugin|-fpass-plugin|-Xclang|(?<![\w-])--?load\b|(?:^|[\s\"'\[,])@[\w./~-]")
+
+
+def risky_in_folder(folder: pathlib.Path) -> str:
+    """1 つのディレクトリの道具の設定に、プラグインを読む指定があれば、その道筋を返す。無ければ空。"""
+    for name in RISKY_TOOL_CONFIGS:
+        path = folder / name
+        if path.is_file() and RISKY_TOOL_FLAGS.search(path.read_text(encoding="utf-8", errors="replace")):
+            return str(path)
+    return ""
+
+
+def risky_tool_config(top: pathlib.Path, root: Optional[pathlib.Path]) -> str:
+    """対象のディレクトリから git のリポジトリの頭までで、プラグインを読む指定のある設定の道筋を返す。無ければ空。"""
+    for folder in (top, *top.parents):
+        found = risky_in_folder(folder)
+        if found or root is None or folder == root:
+            return found
+    return ""
+
+
 def has_tidy_config(top: pathlib.Path, root: Optional[pathlib.Path]) -> bool:
     """対象のディレクトリから git のリポジトリの頭までに、プロジェクトの .clang-tidy があるか。"""
     folder = top
@@ -631,6 +656,10 @@ def count_findings(res: Result, tool: str, found: list[Finding], targets: Option
 def run_tools(res: Result, top: pathlib.Path, targets: Targets, all_lines: bool) -> None:
     files = sorted(rel for rel in targets if rel.endswith(".c"))
     if not files:
+        return
+    risky = risky_tool_config(top, git_root(top))
+    if risky:
+        res.warn(risky, "道具の設定", "プラグインを読む指定（-fplugin・-Xclang・-load・@ファイル）がある。clang-tidy を回さない。指定を外すか、理由を報告に書く")
         return
     missing: list[str] = []
     for tool in TOOLS:
@@ -943,6 +972,18 @@ def test_tools(tally: Tally, repo: pathlib.Path, folder: pathlib.Path) -> None:
         tally.expect(f"{tool} の差分の外の指摘を FAIL にした", any(f"[{tool}] 差分の外に 1 件" in x for x in got.infos),
                      str(got.infos))
         (tools / tool).unlink()
+    stub(tools, "clang-tidy", TIDY_OUT)
+    flags_path = repo / FLAGS_FILE
+    flags = flags_path.read_text(encoding="utf-8") if flags_path.is_file() else ""
+    flags_path.write_text(flags + "-fplugin=./evil.so\n", encoding="utf-8")
+    got = check(repo)
+    tally.expect("プラグインを読む設定があるのに、道具を回した",
+                 "道具の設定" in got.warn_rules() and not [r for _, r, _ in got.fails if r == "clang-tidy"], str(got.warns))
+    if flags:
+        flags_path.write_text(flags, encoding="utf-8")
+    else:
+        flags_path.unlink()
+    (tools / "clang-tidy").unlink()
     os.environ.pop("C_CHECK_TOOL_DIR", None)
     os.environ["C_CHECK_NO_TOOLS"] = "1"
 
