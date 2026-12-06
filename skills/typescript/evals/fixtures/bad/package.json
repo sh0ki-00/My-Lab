@@ -1,0 +1,7 @@
+{
+  "name": "order-bad",
+  "private": true,
+  "engines": {
+    "node": "^23.0.0"
+  }
+}
