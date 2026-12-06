@@ -56,6 +56,7 @@
 | 提案（機能の願い） | 画面・機能・一覧・表示を「作り直したい」「追加したい」「刷新」 | CEO、デザイナー、フロントエンド、バックエンド | `ceo` のあと各役割 |
 | 設計（システム） | 設計書（運用設計書と構成設計書を除く）、アーキテクチャ、システム設計、構成図、ADR、技術の選定、フレームワークや DB を選ぶ、ドメイン駆動、DDD、負荷の見積もり | アーキテクト | `architect` |
 | 設計（システム）の型と部品 | マイクロサービス、モノリス、フィットネス関数、サービスメッシュ、ストラングラー、シャーディング、一貫性ハッシュ | アーキテクト | `architect` |
+| 設計（AI エージェント） | AI エージェント、エージェントの設計・道具・権限・承認・守り・止め方、混乱した代理人 | アーキテクト、セキュリティ | `architect`（決まりは `skills/architect/references/agents-and-mcp.md`） |
 | 画面だけ（見た目と操作） | 画面・表示・ボタンの「切り替え」「見せる」「隠す」「並び順」「文言」、画面だけ、見た目だけ。API・データ・保存・送信・権限に触れる語があれば当たらない | デザイナー、フロントエンド（他の型の役割を足さない） | `designer` のあと `frontend` |
 | 設計（画面） | 見た目、デザイン、使いにくい、分かりにくい、画面案、AI っぽい | デザイナー | `designer` |
 | 実装（画面） | 画面の実装、コンポーネント、崩れ、スマホ、キーボード、アクセシビリティ | フロントエンド | `frontend` |
@@ -67,8 +68,10 @@
 | 提案（守りの機能） | 2 段階認証、多要素認証 | CEO、セキュリティ、バックエンド、フロントエンド | `security` のあと各役割 |
 | 認証・認可と個人情報 | 認証、パスワード、ログインの実装、認可、権限、個人情報、保持期間 | バックエンド、セキュリティ | `backend` |
 | 暗号の使い方 | 暗号、暗号化、ハッシュ、署名、鍵の管理、TLS の設定、証明書の検証、乱数、HMAC、nonce、JWT の検証（RoE の「署名と日付」を除く） | バックエンド、セキュリティ | `crypto` |
-| 基盤 | AWS、クラウド、Terraform、CI/CD（自動の検査と配備）、バックアップ、復元、月額 | インフラ | `infra` |
+| Web の守りの設定 | HSTS、CSP、nosniff、Referrer-Policy、X-Frame-Options、セキュリティヘッダー、SameSite、HttpOnly、Cookie の属性、CORS、SSRF、アップロードの検証と上限 | バックエンド、セキュリティ | `security`（web-hardening-check） |
+| 基盤 | AWS、クラウド、Terraform、CI/CD（自動の検査と配備）、GitHub Actions、Dependabot、ロックファイル、バックアップ、復元、月額 | インフラ | `infra` |
 | 守り | 脆弱性、侵入テスト、不正アクセス、穴がないか | セキュリティ | `security` |
+| 守り（MCP の設定） | MCP、Model Context Protocol、.mcp.json、mcp.json、claude_desktop_config | セキュリティ | `security`（検査は `skills/security/scripts/mcp-config-check.sh`） |
 | 検知 | 検知 | セキュリティ、SRE | `security` |
 | 信頼性 | 監視、アラート、SLO（信頼性の目標）、観測、オブザーバビリティ、障害、本番で落ちた、リリースしていいか、訓練、容量 | SRE | `sre` |
 | Issue 文 | Issue、チケット、起票 | なし（秘書が書く） | `git-issue` |
@@ -78,6 +81,14 @@
 | コードの書き方 | リファクタ、命名、コード・関数・変数を読みやすく、コードを書いて、コードを直して、入れ子が深い、関数が長い、握りつぶし | なし（コードを書く役割が開く。ほかの型の役割にスキルとして足す） | `coding` |
 | テスト駆動 | TDD、テスト駆動、テストを先に、テストファースト、レッド・グリーン、再現テスト | なし（コードを書く役割が開く。ほかの型の役割にスキルとして足す） | `tdd` |
 | TypeScript | TypeScript、tsconfig、型をつけて、型付け、any を消して | なし（書く役割が開く。画面なら `frontend`、API なら `backend` の手順の中から） | `typescript` |
+| JavaScript | JavaScript、JSDoc、@ts-check、require を import に、CommonJS、engines、Node の版、strictTypeChecked、Zod | なし（書く役割が開く。画面なら `frontend`、API なら `backend` の手順の中から） | `typescript` |
+| Python | Python、pyproject、型ヒント、mypy、pyright、ruff、Any を消して（Python の語と並ぶ「型をつけて」も、こちらだけに当てる） | なし（書く役割が開く。API なら `backend` の手順の中から） | `python` |
+| シェルスクリプト | シェルスクリプト、bash、.sh、shellcheck（シェルの検査の道具）、sh-check、set -euo pipefail（「コマンド」の語だけでは当てない） | なし（書く役割が開く。CI の中のスクリプトなら `infra` の手順の中から） | `shell` |
+| C | C 言語、C のコード、.c と .h のファイル名、CERT C、c-check（C++・.cpp・CERT C++ には当てない） | なし（書く役割が開く。API なら `backend` の手順の中から） | `c` |
+| C++ | C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、_GLIBCXX_ASSERTIONS、_LIBCPP_HARDENING_MODE（C と .h は `c`） | なし（書く役割が開く。API なら `backend` の手順の中から） | `cpp` |
+| React と Next.js の守り | Next.js、App Router、Server Action、use server、use client、server-only、dangerouslySetInnerHTML、NEXT_PUBLIC_、react-server-dom、react-next-check | フロントエンド | `frontend`（`skills/frontend/references/react-next.md`。書く前に `typescript` も開く） |
+| Python の Web | FastAPI、Django、Pydantic、pydantic-settings、pyweb-check、ALLOWED_HOSTS、csrf_exempt | バックエンド | `backend`（`skills/backend/references/python-web.md`。書く前に `python` も開く） |
+| GraphQL と gRPC | GraphQL、gRPC、.proto、Protocol Buffers、introspection、graphql-grpc-check、buf lint、buf breaking | バックエンド | `backend`（`skills/backend/references/graphql-grpc.md`） |
 | 質問 | なぜ、仕組み、分からない、教えて | なし（秘書が答える） | `ja-professor` |
 | 報告 | 完了報告、検証の記録 | なし（秘書が門で見る） | `verify` |
 | 手順書 | 手順書、作業手順、手順をまとめて、やり方をまとめて | なし（秘書が書く。基盤や当番の手順なら、その役割にも問う） | `documents` |

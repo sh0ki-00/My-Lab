@@ -47,15 +47,27 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 返信・回答の文、失敗の連絡 | `tmp/skills/reply/templates/qa-reply.md` か `tmp/skills/reply/templates/failure-notice.md`（書き方は `tmp/skills/reply/SKILL.md`。質問に 1 問ずつ結論から答える） |
 | 他人の PR のレビュー文 | `tmp/skills/git-review/templates/review-template.md`（書き方は `tmp/skills/git-review/SKILL.md`。差分より先に紐づく Issue を読む） |
 | TypeScript の設定（tsconfig.json） | `tmp/skills/typescript/templates/tsconfig.json`（書き方は `tmp/skills/typescript/SKILL.md`。書いたら ts-check を回す） |
+| Node の版と ES モジュールの設定（package.json） | `tmp/skills/typescript/templates/package.json`（書き方は `tmp/skills/typescript/SKILL.md`。engines に長期サポートの版を下限に書き、ts-check を回す） |
+| eslint の設定（型つきの厳しい設定） | `tmp/skills/typescript/templates/eslint.config.mjs`（書き方は `tmp/skills/typescript/SKILL.md` の手順 5） |
+| Python の設定（pyproject.toml） | `tmp/skills/python/templates/pyproject.toml`（書き方は `tmp/skills/python/SKILL.md`。書いたら py-check を回す） |
+| シェルスクリプト（.sh） | `tmp/skills/shell/templates/script.sh`（書き方は `tmp/skills/shell/SKILL.md`。書いたら sh-check を回す） |
+| C のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/c/templates/Makefile` と `tmp/skills/c/templates/compile_flags.txt`（書き方は `tmp/skills/c/SKILL.md`。書いたら c-check を回す） |
+| C++ のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/cpp/templates/Makefile` と `tmp/skills/cpp/templates/compile_flags.txt`（書き方は `tmp/skills/cpp/SKILL.md`。書いたら cpp-check を回す） |
+| FastAPI のアプリの型と設定の読み方 | `tmp/skills/backend/templates/python-web/`（書き方は `tmp/skills/backend/references/python-web.md`。書いたら pyweb-check と py-check を回す） |
+| gRPC の .proto と GraphQL のサーバーの設定 | `tmp/skills/backend/templates/graphql-grpc/`（書き方は `tmp/skills/backend/references/graphql-grpc.md`。書いたら graphql-grpc-check を回す） |
 | 手順書などの 8 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
-| 設計書・ADR・テストの戦略・AI の機能 | `tmp/skills/architect/templates/` |
+| 設計書・ADR・テストの戦略・AI の機能・AI エージェント | `tmp/skills/architect/templates/` |
 | API の契約・設計と実装計画 | `tmp/skills/backend/templates/` |
 | SQL の問い合わせ（.sql） | `tmp/skills/sql/templates/query-template.sql`（書き方は `tmp/skills/sql/SKILL.md`。検査は `tmp/skills/sql/scripts/sql-files-check.sh`） |
 | デザイン計画書・画面仕様 | `tmp/skills/designer/templates/` |
 | 画面の実装計画・自己点検票 | `tmp/skills/frontend/templates/` |
+| Next.js の Server Action とデータの層 | `tmp/skills/frontend/templates/react-next/`（書き方は `tmp/skills/frontend/references/react-next.md`。書いたら react-next-check と ts-check を回す） |
 | インフラ構成設計書 | `tmp/skills/infra/templates/` |
+| CI のワークフローと依存の自動更新 | `tmp/skills/infra/templates/ci/` |
 | SLO・Runbook・障害の記録・リリースの計画 | `tmp/skills/sre/templates/` |
 | 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
+| Web の守りの設定（推すヘッダー、Express・Next.js・FastAPI での付け方） | `tmp/skills/security/templates/web-hardening/`（決まりは `tmp/skills/security/references/web-hardening.md`。検査は `tmp/skills/security/scripts/web-hardening-check.sh`） |
+| MCP の設定（.mcp.json など） | `tmp/skills/security/examples/mcp-config/mcp.json`（決まりは `tmp/skills/architect/references/agents-and-mcp.md` の 6 節。書いたら `tmp/skills/security/scripts/mcp-config-check.sh` を回す） |
 | 設計書の暗号の表 | `tmp/skills/crypto/templates/crypto-table.md`（書き方は `tmp/skills/crypto/SKILL.md`。コードの差分は `tmp/skills/crypto/scripts/crypto-check.sh` で検査する） |
 | 事業判断メモ | `tmp/skills/ceo/templates/` |
 | 完了報告 | `tmp/skills/verify/templates/completion-report.md` |

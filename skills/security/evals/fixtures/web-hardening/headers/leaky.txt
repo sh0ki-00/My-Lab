@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=63072000
+Content-Security-Policy: script-src 'nonce-example' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: origin-when-cross-origin
+X-Powered-By: Express
+Server: nginx/1.25.3
+X-XSS-Protection: 1; mode=block
+

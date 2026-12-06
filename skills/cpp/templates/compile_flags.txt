@@ -1,0 +1,11 @@
+-std=c++20
+-Wall
+-Wextra
+-Wpedantic
+-Werror
+-Wconversion
+-Wsign-conversion
+-Wformat=2
+-Wimplicit-fallthrough
+-D_GLIBCXX_ASSERTIONS
+-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST

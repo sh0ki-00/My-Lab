@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "latest": {
+      "command": "npx",
+      "args": ["-y", "@example/files-mcp@latest", "/"]
+    },
+    "unpinned": {
+      "command": "uvx",
+      "args": ["example-mcp"],
+      "env": {
+        "API_KEY": "dummy-literal-not-a-real-key"
+      }
+    },
+    "plain-http": {
+      "url": "http://mcp.example.com/mcp"
+    },
+    "home": {
+      "command": "sudo",
+      "args": ["npx", "fs-mcp@1.0.0", "~"]
+    }
+  }
+}

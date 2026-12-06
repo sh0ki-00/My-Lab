@@ -1,6 +1,6 @@
 ---
 name: security
-description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE の欠けと手元の外の宛先を roe-check で、報告の 5 点の欠けと手元の外の宛先と攻撃のコード、RoE の範囲と違う宛先・写し・試験を report-check で、CVSS 4.0 の点数と重さの食い違いを cvss4 で機械で落とす。アプリのログインとセッションの設計（OAuth の流れと PKCE、トークンの宛先と入れ替え、パスワードの長さと保存、Cookie と期限、管理者のパスキー）を書き、auth-check で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Also use when designing app login, OAuth or OpenID Connect flows, tokens, password rules and storage, session cookies and timeouts, or passkeys. Triggers: 認証, ログイン, セッション, OAuth, PKCE, パスワード, Cookie, パスキー, 多要素, セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威の見立て, 脅威モデル, 攻撃者の目, RoE, 交戦規則, 範囲, 許可, CVSS, CVSS 4.0, 重さ, 点数, 脆弱性, 穴, 再現の手順, 再検証, 検知の行列, 検知, 通知, 盲点, OWASP, 認可の穴, なりすまし.
+description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE は roe-check、報告は report-check、CVSS 4.0 の点数は cvss4 で機械で落とす。アプリのログインとセッションの設計（OAuth と PKCE、トークン、パスワード、Cookie、パスキー）を書き、auth-check で落とす。MCP の設定は mcp-config-check、Web の守りの設定（ヘッダー・Cookie・CORS・SSRF・受け取るファイル）は web-hardening-check で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Also for app login, OAuth, tokens, passwords, session cookies or passkeys. Also for MCP server configs and web hardening (headers, CORS, SSRF, uploads). Triggers: 認証, ログイン, セッション, OAuth, PKCE, パスワード, Cookie, パスキー, 多要素, セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威モデル, 攻撃者の目, RoE, 交戦規則, CVSS 4.0, 重さ, 脆弱性, 再現の手順, 再検証, 検知の行列, 検知, OWASP, 認可の穴, なりすまし, MCP, .mcp.json, CORS, SSRF.
 ---
 
 # security — 許された対象だけを攻撃者の目で試し、直しと再検証まで渡す
@@ -20,6 +20,8 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 - `references/cvss4-scoring.md`（基本の 11 個の値の選び方、計算の手順、表の出典）。
 - `references/detection-matrix.md`（4 つの列、段階の分け方、盲点の扱い）。
 - `references/auth-and-session.md`（OAuth と OpenID Connect の流れとトークン、パスワードの長さと保存、セッションの Cookie と期限、管理者のパスキー）。
+- `references/web-hardening.md`（Web の守りの 10 の決まり、推すヘッダーの全文、コードと保存したヘッダーの検査の決まり、許す注釈）。雛形は `templates/web-hardening/`（Express・Next.js・FastAPI）、完成例は `examples/web-hardening/`。
+- `skills/architect/references/agents-and-mcp.md` の 6 節（MCP の設定の 6 つの決まり）と、完成例 `examples/mcp-config/`。
 - `templates/`（`roe.md`、`standing-roe.md`、`pentest-plan.md`、`pentest-report.md`、`detection-matrix.md`、`auth-design.md`）と `examples/`。見本の API は `samples/api/`、脆弱性を仕込んだ試験の的は `evals/vulnerable-app/`。
 
 ## 判断の観点
@@ -48,6 +50,9 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 13. ログインとセッションの設計を頼まれたら、`templates/auth-design.md` から流れ・トークン・パスワード・セッション・管理者の 5 節を書く。終わりの印: `scripts/auth-check.sh <設計>` が PASS。
 14. 暗号を使う所は、`skills/crypto/SKILL.md` を開いて決まりを当てる。当たるのは、保存の暗号化・署名・トークンの乱数・TLS の設定・JWT である。コードの差分には `skills/crypto/scripts/crypto-check.sh` を回し、`RESULT: PASS` を確かめる。設計書を見るのは auth-check で、コードを見るのは crypto-check である。
 
+15. 差分に MCP の設定ファイル（.mcp.json、mcp.json、mcp_config.json、claude_desktop_config.json）があれば、`scripts/mcp-config-check.sh --base main <ディレクトリ>` を回す。終わりの印: `RESULT: PASS mcp-config-check`。docker の札だけの WARN は、digest で止めるか、止めない理由を報告に書く。
+16. 配るコードの差分に、Web の守りの設定を当てる。`scripts/web-hardening-check.sh --base main <ディレクトリ>` を回す。依頼者が手元の宛先（127.0.0.1・localhost・::1）から `curl -sI` で保存したヘッダーがあれば、`--headers <ファイル>` も回す。手元が HTTP だけなら `--http-only <理由>` を付ける。終わりの印: どちらも `RESULT: PASS web-hardening-check`。SSRF とアップロードの WARN は、直すか、直さない理由を報告に書く。
+
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |
@@ -58,6 +63,7 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 | 検知の行列 | `tmp/flow/<件名>/detection-matrix.md` | SRE（検知すべき経路と盲点）、バックエンド（ログの項目） |
 | 認証とセッションの設計 | `tmp/flow/<件名>/auth-design.md` | バックエンド（設計と実装計画から指す）、フロントエンド（ログインの画面と Cookie） |
 | 攻撃の台帳と結果の節 | `tmp/.verify/attack-<日付>.json` と完了報告の「攻撃の結果」の節 | 秘書（門で攻撃の結果を見る）、直す役 |
+| Web の守りの設定の検査の結果 | 完了報告の検証の欄（RESULT の行と WARN の行） | バックエンド、フロントエンド（直す役） |
 
 秘書には、要約 10 行以内・未解決の対立・承認が要る判断の 3 つを `skills/secretary/templates/reply-from-role.md` の型で返す。承認が要るのは、RoE の署名と範囲の追加と破壊的な試験である。直す前の穴を関係者の外に知らせるときも承認が要る。
 
@@ -72,6 +78,8 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 - パスワードの流れと暗黙の流れを設計に入れる。パスワードを速いハッシュか戻せる形で保存する。Cookie の期限だけでセッションを切る。
 - 測っていない数値を実測と書く。点数を手で計算して書く。
 - 他の役割の判断を代行する。承認のない commit・push・Issue と PR の作成。
+- 検査のために、セキュリティの役が宛先へ要求を送ってヘッダーを取る。保存は依頼者が手元の宛先から行い、検査はファイルを読むだけにする。
+- 守りのヘッダーを切る設定を、理由の注釈なしに入れる。script-src の 'unsafe-inline' と、資格情報を許す CORS の `*` を残す。
 
 ## 提出前の確認
 
@@ -82,3 +90,5 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 5. 各文書の `tools/check-file.sh` と `tools/check-refs.sh` が PASS。
 6. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
 7. 認証とセッションの設計を書いたときは、`scripts/auth-check.sh <設計>` が PASS。
+8. MCP の設定を見たときは、`scripts/mcp-config-check.sh` が PASS。
+9. 配るコードを変えたときは、`scripts/web-hardening-check.sh --base main <ディレクトリ>` が PASS。保存したヘッダーがあれば、`--headers <ファイル>` も PASS。

@@ -11,6 +11,8 @@
 #      負例 evals/fixtures/bad-llm-design.md は 12 の決まりの名前で落ちる。
 #   6) 型の選定（改善提案書 R-20261203-02 の段階 5）: 完成例の閾値を消すと「フィットネス関数」で落ち、
 #      部品の表と部品の語を消した小さな設計書は「部品」で鳴らない。
+#   7) AI エージェント（R-20261206-01 の段 8）: 完成例 examples/agent-design/ が agent-design-check を通り、雛形は穴埋めで落ち、
+#      負例 evals/fixtures/agent-design/bad-agent-design.md は 10 の決まりの名前で落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals architect (<合格>/<全部>)。
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd -P)" || exit 1
@@ -80,6 +82,17 @@ judge "閾値の無いフィットネス関数が「フィットネス関数」�
 LC_ALL=C awk '/^### 部品$/{skip=1; next} skip && /^## /{skip=0} !skip' "$EX/design-doc-order-list.md" \
   | sed -e 's/UUIDv7/時刻つきの連番/g' -e 's/読み取りの複製/読み取りの写し/g' > "$work/small.md"
 judge "部品の語が無い小さな設計書（設計書）" PASS "$(verdict design-doc-check "$work/small.md")"
+
+# 7) AI エージェント（R-20261206-01 の段 8）: 完成例が通り、雛形と負例が決まりの名前で落ちる
+judge "examples/agent-design（AI エージェント）" PASS "$(verdict agent-design-check "$EX/agent-design/agent-design-order-list.md")"
+judge "agent-design-check の自己試験" PASS "$(verdict agent-design-check --selftest)"
+if bash "$S/agent-design-check.sh" "$SKILL/templates/agent-design.md" 2>&1 | grep -q '\[穴埋め\]'; then got=PASS; else got=FAIL; fi
+judge "templates/agent-design.md が「穴埋め」で落ちる" PASS "$got"
+out="$(bash "$S/agent-design-check.sh" "$HERE/fixtures/agent-design/bad-agent-design.md" 2>&1)"
+for rule in 穴埋め 結ぶ文書 道具 人の承認 外の文章 トークン 利用者ごとの権限 記録 止め方 脅威; do
+  if printf '%s\n' "$out" | grep -q "\[$rule\]"; then got=PASS; else got=FAIL; fi
+  judge "fixtures/agent-design/bad-agent-design.md が「${rule}」で落ちる" PASS "$got"
+done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals architect ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals architect ($pass/$total)"; exit 1

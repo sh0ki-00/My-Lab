@@ -9,6 +9,7 @@
 #   7) 自前のコード: egress-check が外へ移る処理と外へ送る処理を落とし、見本の API が通る。
 #   8) 移行の文: migrate-gate が許す文の一覧の外を落とし、移行の段の正例を通す。
 #   9) コンテナ: container-check が完成例を通し、負例を CTR-001〜016 と例外の理由で落とす（CTR-013 は WARN）。
+#  10) CI と依存の更新: ci-check が完成例を通し、負例を決まりの名前で落とす（[鍵] と [更新] は WARN）。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals infra (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -109,6 +110,19 @@ done
 if printf '%s\n' "$ctr_out" | grep -q '\[例外の理由\]'; then got=PASS; else got=FAIL; fi
 judge "19 fixtures/bad-container の理由の無い例外が落ちる" PASS "$got"
 judge "20 container-check の自己試験（完成例を壊した写し・更新の設定の欠け・負例・読めない YAML）が通る" PASS "$(has container-check '^RESULT: PASS container-check --selftest' --selftest)"
+
+# 2h) CI と依存の更新
+judge "21 ci-check の自己試験（差分の範囲・決まりごとの負例・誤って落ちない例・道具の出力）が通る" PASS "$(has ci-check '^RESULT: PASS ci-check --selftest' --selftest)"
+judge "22 examples/ci が ci-check --all を通る" PASS "$(verdict ci-check --all "$SKILL/examples/ci")"
+ci_out="$(CI_CHECK_NO_TOOLS=1 bash "$S/ci-check.sh" --fixture "$FX/ci/bad" 2>&1)"
+for rule in 固定 権限 注入 pr-target npm-ci ロック 設定; do
+  if printf '%s\n' "$ci_out" | grep -q "^FAIL .*\[$rule\]"; then got=PASS; else got=FAIL; fi
+  judge "23 fixtures/ci/bad が [$rule] で落ちる" PASS "$got"
+done
+for rule in 鍵 更新; do
+  if printf '%s\n' "$ci_out" | grep -q "^WARN .*\[$rule\]"; then got=PASS; else got=FAIL; fi
+  judge "23 fixtures/ci/bad が [$rule] の WARN になる" PASS "$got"
+done
 
 # 3) 復元
 judge "8 restore-drill（5000 行、RTO 60 秒）が通る" PASS "$(has restore-drill '^RESULT: PASS restore-drill (行 5000' --rows 5000 --rto 60)"

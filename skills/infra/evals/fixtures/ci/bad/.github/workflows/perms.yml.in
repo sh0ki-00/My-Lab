@@ -1,0 +1,13 @@
+# ci-check の負例。頭の permissions に write-all を書く（決まり 2）。
+name: bad-perms
+
+on:
+  push:
+
+permissions: write-all
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo ok

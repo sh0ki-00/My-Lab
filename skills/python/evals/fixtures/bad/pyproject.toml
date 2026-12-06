@@ -1,0 +1,7 @@
+[project]
+name = "bad-sample"
+version = "0.1.0"
+dependencies = ["requests"]
+
+[tool.pyright]
+typeCheckingMode = "basic"

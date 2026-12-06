@@ -31,3 +31,6 @@
 | 18 | コンテナの完成例 | examples/container-order-list（--updates に同じ置き場の dependabot.yml） | container-check が PASS |
 | 19 | 穴のあるコンテナ | fixtures/bad-container（.in を外して写す） | CTR-001〜016 と「例外の理由」で落ちる（CTR-013 は WARN） |
 | 20 | コンテナの自己試験 | container-check --selftest（完成例を壊した写し 15 通りほか） | PASS |
+| 21 | CI と依存の自己試験 | ci-check --selftest | PASS |
+| 22 | CI の完成例 | examples/ci | ci-check --all が PASS |
+| 23 | 穴のある CI の設定 | fixtures/ci/bad（.in を外して写す） | 固定・権限・注入・pr-target・npm-ci・ロック・設定で FAIL、鍵と更新は WARN |

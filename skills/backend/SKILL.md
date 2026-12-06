@@ -1,6 +1,6 @@
 ---
 name: backend
-description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1 の JSON）を先に決め、認可・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。契約は contract-check、N+1 と p99 は query-count-check、計画は backend-plan-check で機械で落とす。既存の DB は実物から読み、data-dictionary-check で落とす。表と SQL は schema-check（テナントの RLS を含む）・sql-check・explain-check、キューとキャッシュは async-check・cache-check、個人情報の一覧は data-inventory-check で落とす。Use when designing or changing an API contract, writing a backend design and implementation plan, deciding authorization, idempotency, pagination, error formats, migrations or performance budgets, queues, outbox, DLQ, sagas, caching, a personal data inventory with retention and deletion, or multi-tenant row-level security, and when checking for N+1 queries or breaking contract changes. Also use when reading an existing database. Triggers: 個人情報, データの寿命, 保持の期間, テナント, マルチテナント, RLS, キュー, outbox, DLQ, saga, キャッシュ, Cache-Control, スキーマ, EXPLAIN, 分離レベル, バックエンド, API, 契約, OpenAPI, エラーコード, 認可, 冪等, ページング, N+1, p99, 移行, ログ, 流出経路, 設計と実装計画, 既存の DB, キャッチアップ, データの辞書.
+description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1 の JSON）を先に決め、認可・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。契約は contract-check、N+1 と p99 は query-count-check、計画は backend-plan-check で機械で落とす。既存の DB は実物から読み、data-dictionary-check で落とす。表と SQL は schema-check（テナントの RLS を含む）・sql-check・explain-check、キューとキャッシュは async-check・cache-check、個人情報の一覧は data-inventory-check で落とす。gRPC の .proto と GraphQL のサーバーの設定は graphql-grpc-check で落とす。FastAPI と Django の書き方は pyweb-check で落とす。Use when designing or changing an API contract, writing a backend design and implementation plan, deciding authorization, idempotency, pagination, error formats, migrations or performance budgets, queues, caching, personal data, or multi-tenant row-level security, and when checking for N+1 queries or breaking contract changes. Also use when reading an existing database. Triggers: 個人情報, テナント, RLS, キュー, outbox, DLQ, saga, キャッシュ, スキーマ, EXPLAIN, バックエンド, API, 契約, OpenAPI, 認可, 冪等, ページング, N+1, p99, 移行, 流出経路, 既存の DB, FastAPI, Django, GraphQL, gRPC.
 ---
 
 # backend — 契約・認可・冪等・移行を決めた計画を書き、検査で守られた API にする
@@ -18,6 +18,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - インフラの環境と秘密の置き場、セキュリティの脅威モデル、SRE の SLO。無ければ仮置きにし、未確定に書く。
 - `references/contract-and-errors.md`（契約が先、壊す変更、エラーの 4 点、起点の送り、冪等キーと一括の書き込み）。
 - `references/authz-and-exfil.md`（資源 1 件ごとの認可、404 で隠す、流出経路の 6 つの出口と図の描き方）。
+- `skills/security/references/web-hardening.md`（Web の守りの 10 の決まり。Cookie の属性・CORS・守りのヘッダー・外の URL の取得・受け取るファイル）。雛形は `skills/security/templates/web-hardening/` に Express・Next.js・FastAPI の 3 つがある。
 - `references/data-performance-ops.md`（N+1 を作らない、p99 と測定点、意味を変えない足し算の移行と版と段の表、1 要求 1 行のログ）。
 - `skills/sre/references/reliability-patterns.md`（計画の「信頼性」の節の決まり。再試行は 1 つの層で 3 回まで。期限の残りを渡し、混んだら 503 で断る。縮退とスイッチ、2 つの確かめ）。
 - `references/existing-data.md`（既存の DB を掴む順、問いの種類で裁く、罠の 10 の型、DB を読む線、調査の決まりと検査）。
@@ -25,6 +26,8 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - `references/privacy-and-tenancy.md`（個人情報の一覧、消す範囲と日数、漏れたときの知らせ、外国に渡す根拠、ログに書かない物の正、マルチテナントの RLS）。
 - `references/schema-and-sql.md`（DB の設計と SQL の決まり。基準は PostgreSQL。型・鍵・制約、問い合わせと移行、分離レベルと時間の上限、実行計画、MySQL との差）。
 - `skills/sql/SKILL.md`（問い合わせの書き方と例。SQL を書くか直すときに開く。三値論理・ウィンドウ関数・CASE 式・関係の割り算・木構造のデータの型がある。決まりの持ち主はこのスキルの検査）。
+- `references/graphql-grpc.md`（gRPC と GraphQL の 10 の決まり。.proto の reserved・番号と型・版と、GraphQL の一覧の上限・introspection・深さと重さと batching の上限）。雛形は `templates/graphql-grpc/`、完成例は `examples/graphql-grpc/`。
+- `references/python-web.md`（FastAPI と Django の 10 の決まり。入力と応答のモデル・async の中の止まる呼び出し・CORS・設定と秘密・Django の設定と SQL）。雛形は `templates/python-web/`、完成例は `examples/python-web/`。
 - `templates/`（計画の雛形 `backend-plan.md`、契約の雛形 `openapi-contract.json`）、`examples/`（注文一覧の計画、契約の 1 版目と壊した 2 版目）。見本の API は `samples/api/`。
 - データの辞書の完成例 `examples/data-dictionary-messy-shop.md`（messy-shop で道具を回した辞書。検査は `--root samples/messy-shop` を付けて回す）。キャッチアップの効き目の試験（C-3）で messy-shop を読むセッションは、この完成例を開かない。
 
@@ -37,12 +40,13 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 5. どの段階で止めても壊れないか。足すのが先、消すのは別のリリース。どの出口からもデータが出ないか。
 6. 表と SQL は基準どおりか。時刻は timestamptz、鍵は identity か UUIDv7、外部キーにインデックスと ON DELETE。値は束縛の引数で、一覧は keyset。Repeatable Read と Serializable は 40001 で再試行する。性能は EXPLAIN (ANALYZE, BUFFERS) で示す。基準は PostgreSQL の文書と Use The Index, Luke!。
 7. 問い合わせと表は、`skills/sql/references/query-rules.md` の 9 つの決まりに沿うか。NULL は IS NULL か IS DISTINCT FROM で比べ、GROUP BY に無い列を素で選ばず、ORDER BY RANDOM() を使わず、INSERT に列名を書く。累計と順位はウィンドウ関数、同じ表の UNION は CASE 式にする（この 2 つは WARN）。表は年で分けず、番号つきの列を並べず、代わりの鍵の表にも業務の一意のキーを置く。出どころはミックの 2 冊と Karwin『SQL アンチパターン』。
+8. gRPC と GraphQL も、契約と同じ考えで守っているか。.proto は消したフィールドの番号と名前を reserved に入れ、番号と型を変えない。壊すなら v2 の package を作る。GraphQL は一覧に件数の上限の引数を置き、本番で introspection を閉じる。深さ・重さ・まとめての件数にも上限を掛ける。出どころは OWASP の GraphQL Cheat Sheet、Proto Best Practices、AIP-180。
 
 ## 手順
 
 0. 既存の DB の数を調べる依頼で、地図（tmp/catchup/index.md）があるときは、データの節（辞書）が新しいかを先に見る。`scripts/schema-snapshot.sh` の --expect-hash で形を比べ、触る表を `scripts/data-profile.sh` で数え直す。数は `scripts/data-query.sh` の記録から出す。記録は tmp/flow/<件名>/queries.jsonl に置き、地図の記録には足さない。地図が無ければ、最初の返答で 1 行伝えて手順 1 へ進む。終わりの印: `scripts/data-dictionary-check.sh` が辞書と調査の文書で PASS。
 1. 入力を読む。画面仕様のエラー表と権限表、実装計画の API への要望とタイムアウト。終わりの印: 要望の数とエラーコードの数を言える。
-2. 契約を書く。`templates/openapi-contract.json` を写し、操作・応答の欄・エラー・冪等キー・起点の送り・CORS の許す origin（`x-cors`）を決める。終わりの印: `scripts/contract-check.sh <契約.json>` が PASS。
+2. 契約を書く。`templates/openapi-contract.json` を写し、操作・応答の欄・エラー・冪等キー・起点の送り・CORS の許す origin（`x-cors`）を決める。終わりの印: `scripts/contract-check.sh <契約.json>` が PASS。gRPC か GraphQL の API なら、`templates/graphql-grpc/` を写し、`scripts/graphql-grpc-check.sh --base <ブランチ> <ディレクトリ>` を通す。
 3. 要望に 1 件ずつ答える。断るなら理由と代わりの案を書く。エラーは画面仕様のコードと 1 対 1 にし、画面仕様に無いコードはデザイナーに文を頼む。
 4. 認可を表にする。役割ごとに読む・書く・判定の場所。他人の資源は 404、役割の無い書き込みは 403。
 5. 冪等と同時の更新を決める。キーの保持の期間、同じキーで違う内容の 422、一括の書き込みの単位。
@@ -54,8 +58,11 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 11. 検査を通す。`scripts/backend-plan-check.sh <計画>` と `tools/check-file.sh <計画>`。秘書が `editor` で読み手テスト（バックエンドからは呼べない）。
 12. 承認のあとで実装する。契約のとおりに作り、段階ごとに `scripts/query-count-check.sh --plan <計画> --app <実装>` を回す。測った問い合わせの数と p99 を計画の表に写す。
    暗号を使う所は、`skills/crypto/SKILL.md` を開き、計画に暗号の表を置いてから書く。当たるのは、保存の暗号化・署名・トークンの乱数・TLS の設定・JWT である。書いたら `skills/crypto/scripts/crypto-check.sh` を回し、`RESULT: PASS` を確かめる。
-13. 契約を変えるときは、`scripts/contract-check.sh <旧版> <新版>` で壊す変更が 0 件であることを確かめる。
+   Python で書くときは、書く前に `skills/python/SKILL.md` を開いて従う。書いたら `bash skills/python/scripts/py-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT と INFO の行を完了の報告に写す。
+   FastAPI か Django で書くときは、`references/python-web.md` の 10 の決まりに従い、雛形 `templates/python-web/` を写す。書いたら `bash skills/backend/scripts/pyweb-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT と INFO の行を完了の報告に写す。
+13. 契約を変えるときは、`scripts/contract-check.sh <旧版> <新版>` で壊す変更が 0 件であることを確かめる。.proto を変えるときは、`scripts/graphql-grpc-check.sh --base <ブランチ>` で分岐点の版と比べ、FAIL 0 を確かめる。buf が無い旨の INFO の行は、完了の報告に写す。
 14. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を完了の報告に貼る。
+15. 応答のヘッダー・Cookie・CORS・外の URL の取得・ファイルの受け取りを書いたら、`bash skills/security/scripts/web-hardening-check.sh --base main <ディレクトリ>` を回す。終わりの印: `RESULT: PASS web-hardening-check`。WARN は直すか、直さない理由を報告に書く。
 
 ## 出力と受け渡し
 
@@ -84,6 +91,8 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - 本物の鍵をファイルに書く。他の役割の判断を代行する。承認のない commit・push・Issue と PR の作成、本番への操作、データの削除と移行の実行。
 - 辞書に無い列と値で数える。コードから読んだだけの数を、実測と書く。クエリの記録を手で書く。
 - 書き込みの文を DB に流す。AI が本番の DB につなぐ。本番の行を写す。個人が分かる値を辞書と記録に残す。
+- async def の中の止まる呼び出し。`*` と資格情報を組んだ CORS。DEBUG = True のまま配る設定。直書きの秘密と、組み立てた SQL を raw・execute に渡すこと。
+- .proto のフィールドを reserved に入れずに消す、番号か型を変える。本番で GraphQL の introspection を開いたままにする。深さと重さの上限の無い GraphQL のサーバー。
 
 ## 提出前の確認
 
@@ -97,3 +106,6 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 8. キューかキャッシュを使うときは、`scripts/async-check.sh <計画>` と `scripts/cache-check.sh <計画> --contract <契約>` が PASS。
 9. 個人情報を持つときは `scripts/data-inventory-check.sh <一覧>` が PASS。テナントの表があるときは、`scripts/schema-check.sh` の RLS の決まりも PASS。
 10. 実装したときは、`skills/coding/scripts/code-check.sh --base main` と `skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` が PASS。
+11. FastAPI か Django で書いたときは、`scripts/pyweb-check.sh --base <ブランチ> <ディレクトリ>` が PASS。WARN（`*` だけの CORS、os.environ の直の読み、str の秘密の欄、csrf_exempt、extra()）は直すか、理由を報告に書く。
+12. Cookie・CORS・応答のヘッダー・外の URL の取得・ファイルの受け取りを書いたときは、`skills/security/scripts/web-hardening-check.sh --base main <ディレクトリ>` が PASS。
+13. gRPC か GraphQL を書いたときは、`scripts/graphql-grpc-check.sh --base <ブランチ> <ディレクトリ>` が PASS。WARN（package の版、一覧の上限、batching の既定）は直すか、理由を計画に書く。

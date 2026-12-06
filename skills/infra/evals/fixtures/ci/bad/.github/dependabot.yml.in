@@ -1,0 +1,5 @@
+# ci-check の負例。項目に schedule の interval が無く、github-actions の項目も無い（決まり 7）。
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/web"

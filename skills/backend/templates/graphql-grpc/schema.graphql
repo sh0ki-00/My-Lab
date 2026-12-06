@@ -1,0 +1,48 @@
+# 注文の API の GraphQL のスキーマの雛形。一覧を返すフィールドには first か limit を置き、最大はサーバーで決める。
+# 一覧は起点の送り（Connection の型）にする。決まりは skills/backend/references/graphql-grpc.md にある。
+scalar DateTime
+
+enum OrderStatus {
+  PLACED
+  SHIPPED
+  CANCELED
+}
+
+type Query {
+  "注文 1 件。他人の注文は null にして、在ることを教えない。"
+  order(id: ID!): Order
+  "注文の一覧。first の既定は 20、最大は 100 で、超えたら検証の誤りにする。"
+  orders(first: Int = 20, after: String): OrderConnection!
+}
+
+type Order {
+  id: ID!
+  status: OrderStatus!
+  "支払う額（円の整数）。"
+  totalYen: Int!
+  createdAt: DateTime!
+  "注文の行。1 件の注文の行は最大 50 行。"
+  lines(first: Int = 50): [OrderLine!]!
+  tags: [String!]!
+}
+
+type OrderLine {
+  sku: String!
+  quantity: Int!
+  unitPriceYen: Int!
+}
+
+type OrderConnection {
+  edges: [OrderEdge!]!
+  pageInfo: PageInfo!
+}
+
+type OrderEdge {
+  cursor: String!
+  node: Order!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}

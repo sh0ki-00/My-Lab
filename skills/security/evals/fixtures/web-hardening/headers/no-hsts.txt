@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Security-Policy: script-src 'nonce-example' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+

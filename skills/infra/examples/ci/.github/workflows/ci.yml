@@ -1,0 +1,40 @@
+# 守りを入れた CI の雛形。写す先は .github/workflows/ci.yml。決まりは skills/infra/references/ci-and-deps.md にある。
+# uses の SHA は、2026-12-06 に git ls-remote で引いた版の札の commit。上げるのは Dependabot の PR に任せる（決まり 7）。
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 頭は読むだけにする。書き込みが要る job だけ、その job の permissions で足す（決まり 2）。
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      # 部品は 40 桁の commit SHA で固定し、版は同じ行のコメントに書く（決まり 1）。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      # ロックファイルのとおりに入れ、部品の入れ時の命令は動かさない（決まり 6）。
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      # 外から来る値は env に移し、シェルの変数で読む（決まり 3）。
+      - name: PR の題名を記録に出す
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf 'title: %s\n' "$PR_TITLE"

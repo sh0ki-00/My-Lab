@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: デザイン計画書・トークン・画面仕様を受け取り、性能予算（LCP 2.5 秒・INP 200ms・CLS 0.1 と初期表示の JS 170KB）とアクセシビリティ（axe 違反 0、キーボードで完結）の内側で、計画どおりに画面を実装する。実装計画を 14 節（構成・状態・データ取得・エラー・性能予算・テスト・アクセシビリティ・忠実度・横断事項ほか）で書き、トークン以外の生の値と縮小版の無い動きを機械で落とし、実装後は測った数字だけで自己点検票を書く。画面の型が没入なら、場面の演出を 3 つのレイヤーで作り、motion-measure で 12 項目を測る。検査は frontend-gate.sh の 1 コマンドで束ねる。Use when planning or implementing a screen, component, form or client-side state; when building or measuring scene animations and transitions; when setting performance budgets or front-end CI gates; when writing a self-check with measured numbers; and when checking an implementation against design tokens. Triggers: フロントエンド, 画面実装, 画面を作って, コンポーネント, 部品, フォーム, 状態管理, 実装計画, 性能予算, LCP, INP, CLS, バンドル, JS の大きさ, 自己点検票, アクセシビリティ, a11y, キーボード操作, トークンで描く, 忠実度の報告, 演出, アニメーション, 遷移, 没入, フレーム落ち, React, Next.js, Vue, Playwright.
+description: デザイン計画書・トークン・画面仕様を受け取り、性能予算（LCP 2.5 秒・INP 200ms・CLS 0.1 と初期表示の JS 170KB）とアクセシビリティ（axe 違反 0、キーボードで完結）の内側で、計画どおりに画面を実装する。実装計画を 14 節（構成・状態・データ取得・エラー・性能予算・テスト・アクセシビリティ・忠実度・横断事項ほか）で書き、トークン以外の生の値と縮小版の無い動きを機械で落とし、実装後は測った数字だけで自己点検票を書く。画面の型が没入なら、場面の演出を 3 つのレイヤーで作り、motion-measure で 12 項目を測る。検査は frontend-gate.sh の 1 コマンドで束ねる。React と Next.js の守り（Server Action の認可、環境変数、消毒、版）は react-next-check で落とす。Use when planning or implementing a screen, component, form or client-side state; when building or measuring scene animations and transitions; when setting performance budgets or front-end CI gates; when writing a self-check with measured numbers; and when checking an implementation against design tokens. Triggers: フロントエンド, 画面実装, 画面を作って, コンポーネント, 部品, フォーム, 状態管理, 実装計画, 性能予算, LCP, INP, CLS, バンドル, JS の大きさ, 自己点検票, アクセシビリティ, a11y, キーボード操作, トークンで描く, 忠実度の報告, 演出, アニメーション, 遷移, 没入, フレーム落ち, React, Next.js, Vue, Playwright, App Router, Server Action, use server, use client, server-only, dangerouslySetInnerHTML, react-next-check.
 ---
 
 # frontend — 計画どおりの画面を、予算とアクセシビリティの内側で実装し、数字で証明する
@@ -16,6 +16,7 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 - バックエンドの契約（エラーコードの表と応答時間）。無ければ上限を仮置きにし、未確定に書く。
 - `references/architecture-and-state.md`（動く場所、状態の置き場、取得、2 文のエラー）、`references/performance-budget.md`（3 指標と JS の上限、測定条件、演出の予算）、`references/a11y-and-testing.md`（APG の型、手動 5 項目、1 対 1 のテスト）、`references/cross-cutting.md`（動き・国際化・安全・型・トークン）。
 - 実装計画の「画面の型」が没入のときだけ、`references/immersive.md`（3 つのレイヤー、軽い手段の 5 段、実装の決まり 10 個、試験の約束 window.__scene、計測の 12 項目）。
+- React か Next.js で書くときだけ、`references/react-next.md`（Server Action の認可と検証、use client の環境変数とサーバー専用の部品、server-only、消毒、勧告の直った版）。雛形は `templates/react-next/`、完成例は `examples/react-next/`。
 - 実装の前に開く共通の下地: `skills/coding/SKILL.md`（コードの書き方）と `skills/tdd/SKILL.md`（試験を先に書く順）。手順 9 の実装は、この 2 つの手順で進める。
 - `templates/`（実装計画、自己点検票、Lighthouse CI と size-limit の設定）、`examples/`（今の型は注文一覧の実装計画と、見本アプリの自己点検票。没入の型は深海の探査日誌の実装計画と、samples/immersive の自己点検票）。
 
@@ -27,6 +28,7 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 4. 計画どおりか。トークン以外の値、縮小版の無い動き、連結した文言、無害化なしの HTML を書いていないか。寸法と時間はデザイナーのトークンの値だけを使い、トークンはフィボナッチの数列でそろっている（`skills/designer/references/systems.md` の 7 節）。
 5. 数字で証明したか。測った値と検査の出力だけを書き、「速いはず」「ほぼ同じ」を書かない。
 6. 没入の型なら、演出を測ったか。最初のフレーム・フレームの間隔・飛ばす・縮小版・止める・消音を、motion-measure の 12 項目で見る。
+7. React と Next.js なら、Server Action ごとに認可と検証がデータより前にあるか。next と react-server-dom-* が勧告の直った版以上か。
 
 ## 手順
 
@@ -45,6 +47,8 @@ description: デザイン計画書・トークン・画面仕様を受け取り�
 13. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を自己点検票に貼る。
 
 TypeScript か JavaScript を書くときは、手順 9 の前に `skills/typescript/SKILL.md` を開いて従う。手順 10 の終わりに `bash skills/typescript/scripts/ts-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT の行を自己点検票に写す。
+
+React か Next.js を書くときは、手順 9 の前に `references/react-next.md` を開く。手順 10 の終わりに `bash skills/frontend/scripts/react-next-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT の行を自己点検票に写す。
 
 ## 出力と受け渡し
 
@@ -74,3 +78,4 @@ TypeScript か JavaScript を書くときは、手順 9 の前に `skills/typesc
 4. `scripts/self-check.sh <自己点検票>` が PASS。判定は充足か未確認だけで、結果に数字がある。
 5. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
 6. `skills/coding/scripts/code-check.sh --base main` と `skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` が PASS。
+7. React か Next.js なら、`scripts/react-next-check.sh --base main <ディレクトリ>` が PASS。WARN（返り値、server-only、Route Handler の認可、版）は直したか、理由を自己点検票に書いた。

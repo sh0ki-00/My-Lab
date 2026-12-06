@@ -1,0 +1,13 @@
+# 負例: 一覧を返すフィールドに件数の上限の引数が無い（[一覧の上限] の WARN が 2 件）。
+type Query {
+  orders: [Order!]!
+  history(after: String): OrderConnection!
+}
+
+type Order {
+  id: ID!
+}
+
+type OrderConnection {
+  edges: [Order!]!
+}

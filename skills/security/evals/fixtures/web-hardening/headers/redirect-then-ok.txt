@@ -1,0 +1,12 @@
+HTTP/1.1 301 Moved Permanently
+Location: https://localhost:8443/orders
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+Content-Security-Policy: script-src 'nonce-example' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer, strict-origin-when-cross-origin
+Set-Cookie: __Host-sid=example-only; Path=/; Secure; HttpOnly; SameSite=Strict
+Set-Cookie: XSRF-TOKEN=example-only; Path=/; Secure; SameSite=Strict
+
