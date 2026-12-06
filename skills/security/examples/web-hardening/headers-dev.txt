@@ -1,0 +1,16 @@
+HTTP/1.1 204 No Content
+Content-Security-Policy: default-src 'self';script-src 'nonce-ZXhhbXBsZS1vbmx5' 'strict-dynamic';object-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';upgrade-insecure-requests
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Vary: Origin
+Access-Control-Allow-Origin: https://shop.example.invalid
+Access-Control-Allow-Credentials: true
+Set-Cookie: __Host-sid=example-only; Path=/; HttpOnly; Secure; SameSite=Strict
+Date: Sun, 06 Dec 2026 00:00:00 GMT
+Connection: keep-alive
+

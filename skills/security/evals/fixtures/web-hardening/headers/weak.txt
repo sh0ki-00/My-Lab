@@ -1,0 +1,11 @@
+HTTP/2 200
+content-type: text/html; charset=utf-8
+strict-transport-security: max-age=86400
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline'
+x-content-type-options: nosniff
+x-frame-options: ALLOWALL
+referrer-policy: unsafe-url
+access-control-allow-origin: *
+access-control-allow-credentials: true
+set-cookie: sid=example-only; Path=/; Secure; HttpOnly; SameSite=None
+

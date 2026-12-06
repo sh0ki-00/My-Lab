@@ -120,5 +120,23 @@ for rule in 版の固定 秘密の直書き 遠くの宛先 ファイルの許�
   judge "fixtures/mcp-config/bad/mcp.json が「${rule}」で落ちる" PASS "$(has mcp-config-check "\\[$rule\\]" "$FX/mcp-config/bad/mcp.json")"
 done
 
+# 14) Web の守りの設定（R-20261206-01 の段 5）: 自己試験、完成例と推すヘッダーが通り、負例が決まりの名前で落ちる
+judge "web-hardening-check の自己試験" PASS "$(verdict web-hardening-check --selftest)"
+judge "examples/web-hardening が --all で通る" PASS "$(verdict web-hardening-check --all "$EX/web-hardening")"
+judge "examples/web-hardening/headers-dev.txt が --headers で通る" PASS "$(verdict web-hardening-check --headers "$EX/web-hardening/headers-dev.txt")"
+judge "templates/web-hardening/recommended-headers.txt が --headers で通る" PASS "$(verdict web-hardening-check --headers "$TP/web-hardening/recommended-headers.txt")"
+wh_out="$(bash "$S/web-hardening-check.sh" --all "$FX/web-hardening/cases" 2>&1)"
+for rule in Cookie CORS ヘッダー CSP; do
+  if printf '%s\n' "$wh_out" | grep -q "^FAIL .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/web-hardening/cases が「${rule}」で落ちる" PASS "$r"
+done
+for rule in SSRF アップロード; do
+  if printf '%s\n' "$wh_out" | grep -q "^WARN .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/web-hardening/cases が「${rule}」の WARN になる" PASS "$r"
+done
+for rule in HSTS CSP nosniff Referrer-Policy フレーム Cookie; do
+  judge "fixtures/web-hardening/headers/missing.txt が「${rule}」で落ちる" PASS "$(has web-hardening-check "\\[$rule\\]" --headers "$FX/web-hardening/headers/missing.txt")"
+done
+
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals security ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals security ($pass/$total)"; exit 1
