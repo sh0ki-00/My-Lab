@@ -1041,6 +1041,9 @@ ROUTE_SKILL_CASES = [
     ("pyproject を見直して Any を消して", ["python"]),
     ("mypy が通るように型をつけて", ["python"]),
     ("TypeScript と Python の両方に型をつけて", ["typescript", "python"]),
+    # CI と依存の更新は infra（段 4）
+    ("GitHub Actions の uses を SHA で固定して", ["infra"]),
+    ("Dependabot の設定を足して", ["infra"]),
     ("この集計の SQL を直して", ["sql"]),
     ("売上の累計をウィンドウ関数で出すクエリを書いて", ["sql"]),
     ("注文テーブルのスキーマと SQL を書いて", ["backend", "sql"]),

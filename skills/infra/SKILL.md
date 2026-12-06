@@ -1,6 +1,6 @@
 ---
 name: infra
-description: サービスを、攻撃者が入れず、壊れても測った時間で戻せて、月額が幅で分かる基盤に載せる。インフラ構成設計書を 6 本の柱（運用・セキュリティ・信頼性・性能・費用・持続可能性）と、ネットワークの 3 層、最小権限の IAM、秘密情報の置き場、暗号化、消せない監査ログ、バックアップと復元（RPO・RTO と実測の秒）、環境の差、費用の幅、流出経路図と 6 つの出口で書き、arch-check で欠けを落とす。Terraform の構成コードは iac-scan（12 の規則、番号・重さ・直し方つき）で穴を落とし、restore-drill で復元の秒を実測し、plan-gate で計画の置き換えと削除を止めて、許す物の一覧の外を承認 2 人の経路へ回し、db-grants-check でデータベースの権限と突き合わせの形を正本に合わせ、migrate-gate で移行の文を許す文の一覧で確かめ、deps-diff で部品の一覧（SBOM）の差分を出し、egress-check で自前のコードの外へ移る処理を落とす。Dockerfile と Kubernetes の設定は container-check（16 の規則）で落とす。Use when designing cloud infrastructure, writing or reviewing Terraform/IaC, IAM policies, network layout, secrets, encryption, audit logs, backup and restore drills, cost ranges, or CI/CD deploy roles, and Dockerfiles or Kubernetes manifests. Triggers: インフラ, インフラ設計, 構成設計書, 基盤, AWS, クラウド, IAM, 権限, 最小権限, ネットワーク, VPC, セキュリティグループ, 秘密情報, シークレット, 暗号化, KMS, 監査ログ, CloudTrail, バックアップ, 復元, リストア, RPO, RTO, IaC, Terraform, tfvars, 構成コード, 費用, 月額, 見積もり, 流出経路, 攻撃者の目, CI/CD, OIDC, コンテナ, Dockerfile, Kubernetes.
+description: サービスを、攻撃者が入れず、壊れても測った時間で戻せて、月額が幅で分かる基盤に載せる。インフラ構成設計書を 6 本の柱（運用・セキュリティ・信頼性・性能・費用・持続可能性）と、ネットワークの 3 層、最小権限の IAM、秘密情報の置き場、暗号化、消せない監査ログ、バックアップと復元（RPO・RTO と実測の秒）、環境の差、費用の幅、流出経路図と 6 つの出口で書き、arch-check で欠けを落とす。Terraform の構成コードは iac-scan（12 の規則、番号・重さ・直し方つき）で穴を落とし、restore-drill で復元の秒を実測し、plan-gate で計画の置き換えと削除を止めて、許す物の一覧の外を承認 2 人の経路へ回し、db-grants-check でデータベースの権限と突き合わせの形を正本に合わせ、migrate-gate で移行の文を許す文の一覧で確かめ、deps-diff で部品の一覧（SBOM）の差分を出し、egress-check で自前のコードの外へ移る処理を落とす。Dockerfile と Kubernetes の設定は container-check（16 の規則）で落とす。GitHub Actions のワークフローと依存の更新は ci-check（10 の決まり。SHA の固定・permissions・外から来る値の埋め込み・pull_request_target・ロックファイル・Dependabot）で落とす。Use when designing cloud infrastructure, writing or reviewing Terraform/IaC, IAM policies, network layout, secrets, encryption, audit logs, backup and restore drills, cost ranges, or CI/CD deploy roles, and Dockerfiles or Kubernetes manifests, GitHub Actions workflows, Dependabot or Renovate configs and lockfiles. Triggers: インフラ, インフラ設計, 構成設計書, 基盤, AWS, クラウド, IAM, 権限, 最小権限, ネットワーク, VPC, セキュリティグループ, 秘密情報, シークレット, 暗号化, KMS, 監査ログ, CloudTrail, バックアップ, 復元, リストア, RPO, RTO, IaC, Terraform, tfvars, 構成コード, 費用, 月額, 見積もり, 流出経路, 攻撃者の目, CI/CD, OIDC, コンテナ, Dockerfile, Kubernetes, GitHub Actions, ワークフローの権限, SHA の固定, Dependabot, Renovate, ロックファイル, pull_request_target.
 ---
 
 # infra — 攻撃者が入れず、測った時間で戻せて、月額が幅で分かる基盤に載せる
@@ -18,6 +18,7 @@ description: サービスを、攻撃者が入れず、壊れても測った時�
 - `references/backup-restore-and-cost.md`（RPO と RTO、2 段のバックアップ、restore-drill、環境の差、費用の幅）。
 - `references/iac-scan-rules.md`（12 の規則、変数と環境、例外の書き方、計画の差分で止める条件と plan-gate の経路）。
 - `references/container-rules.md`（Dockerfile と Kubernetes の 16 の規則、注記で書く 2 つの秒、例外の書き方）。コンテナで配るときに開く。
+- `references/ci-and-deps.md`（GitHub Actions と依存の更新の 10 の決まり、ci-check の範囲と許す注釈）。CI の設定を書くときと、依存を足すときに開く。
 - `templates/`（設計書、変更記録）と `examples/infra-design-order-list.md`（注文一覧の完成例）。構成コードの見本は `samples/infra/`。
 
 ## 判断の観点
@@ -43,7 +44,7 @@ description: サービスを、攻撃者が入れず、壊れても測った時�
 10. 承認のあとで構成コードを書く。`scripts/iac-scan.sh <ディレクトリ>` と `terraform fmt -check` を回し、FAIL のまま次へ進まない。例外は理由つきで、数を設計書の IAM の節に書く。コンテナで配るなら、Dockerfile と Kubernetes の設定を `scripts/container-check.sh <ディレクトリ>` に通す。吐き出しの秒と起動の秒は測った値を注記に書き、例外の数は設計書の横断事項の節に書く。
 11. 計画の差分を読む。`scripts/plan-gate.sh <計画の JSON> --attested <来歴を確かめたダイジェスト>` を回し、追加・変更・置き換え・削除・守りの数と経路を `templates/infra-changes.md` に写す。置き換えか削除かデータを消す変更か前提の検査の不成立が 1 件以上なら止め、差分を秘書に渡す。承認 1 人で通すのは許す物の一覧の変更だけで、ほかは承認 2 人の経路（ROUTE: guarded）でしか適用しない。
 12. データベースの権限を合わせる。正本はバックエンドの db-access.json で、`scripts/db-grants-check.sh <db-access.json> <roles.sql>` が PASS になるまで roles.sql を直す。DB の中の突き合わせ（実際の権限・関数・トリガー・規則・スキーマ・方針）は、作る作業と移行の最後と毎時に回し、違えば止める。移行の文は `scripts/migrate-gate.sh <移行の SQL>` を PR の必須の検査（保護の一覧と見張りの決めた値の両方）にし、イメージを押し込む前にも回して、一覧の外は承認 2 人の経路へ回す。見本は `samples/infra/ci/migrate-gate.yml`。
-13. 部品と自前のコードが入る所を守る。PR ごとに `scripts/deps-diff.sh <main の lock> <PR の lock> --github` と `scripts/egress-check.sh <自前のコードの置き場>` を必須の検査（名前と出す App の組）で回す。uses と requirements の行は `deps_diff.py --uses` と `--requirements` の許す形の一覧で、固定した部品の中は `--uses-remote` で確かめる。新しい部品と版の変更（Actions の SHA の付け替えを含む）を鳴らし、危ない形と外へ移る処理を止める。見本は `samples/infra/ci/`。
+13. 部品と自前のコードが入る所を守る。PR ごとに `scripts/deps-diff.sh <main の lock> <PR の lock> --github` と `scripts/egress-check.sh <自前のコードの置き場>` を必須の検査（名前と出す App の組）で回す。uses と requirements の行は `deps_diff.py --uses` と `--requirements` の許す形の一覧で、固定した部品の中は `--uses-remote` で確かめる。新しい部品と版の変更（Actions の SHA の付け替えを含む）を鳴らし、危ない形と外へ移る処理を止める。見本は `samples/infra/ci/`。CI の設定と依存の一覧は `scripts/ci-check.sh --base main <置き場>` に通す。雛形は `templates/ci/` のワークフローと dependabot.yml である。資格を借りるワークフローには、deps-diff の --uses も回す。
 14. 適用はしない。本番への適用は承認つきの環境から CI だけが行う。手順と差分を示して止まる。
 
 ## 出力と受け渡し
@@ -75,4 +76,4 @@ description: サービスを、攻撃者が入れず、壊れても測った時�
 2. `scripts/iac-scan.sh <構成コード>` が PASS で、例外はすべて理由つき。`terraform fmt -check` が PASS。コンテナで配るなら `scripts/container-check.sh <置き場>` も PASS。
 3. `scripts/restore-drill.sh` の RESULT: PASS の行と秒が、設計書の実測の列と同じ。
 4. 6 つの出口のどれにも、守り・確認方法・攻撃者役への答えがある。信頼の根の節があり、起点の 3 つの組を 1 周した表がある。
-5. `scripts/plan-gate.sh --selftest`、`scripts/db-grants-check.sh --selftest`、`scripts/migrate-gate.sh --selftest`、`scripts/deps-diff.sh --selftest`、`scripts/egress-check.sh --selftest`、`scripts/container-check.sh --selftest` と `bash skills/infra/evals/run.sh` が PASS。秘書に返す 3 つが `skills/secretary/scripts/reply-check.sh` を通る。
+5. `scripts/plan-gate.sh --selftest`、`scripts/db-grants-check.sh --selftest`、`scripts/migrate-gate.sh --selftest`、`scripts/deps-diff.sh --selftest`、`scripts/egress-check.sh --selftest`、`scripts/container-check.sh --selftest`、`scripts/ci-check.sh --selftest` と `bash skills/infra/evals/run.sh` が PASS。秘書に返す 3 つが `skills/secretary/scripts/reply-check.sh` を通る。

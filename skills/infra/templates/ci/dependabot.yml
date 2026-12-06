@@ -1,0 +1,12 @@
+# 依存の自動更新の雛形。写す先は .github/dependabot.yml。決まりは skills/infra/references/ci-and-deps.md の決まり 7。
+# 使う生態系ごとに項目を 1 つ置く。Actions の uses の SHA を上げる github-actions は、ワークフローがあれば必ず置く。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"

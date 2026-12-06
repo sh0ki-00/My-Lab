@@ -54,3 +54,5 @@ TDD|テスト駆動|テストを先に|試験を先に|テストファースト|
 # python の規則は、Python の型と書き方の依頼（Python、pyproject、型ヒント、mypy、pyright、ruff、Any を消して）を python へ回す。役割は持たず、API やデータの語が並べば、その規則の役割が足される。
 # 「型をつけて」「型付け」は、文に python の規則の語（Python、pyproject、型ヒント、mypy、pyright、ruff）があれば python だけに当て、typescript には当てない（上の行の先読み）。
 (?:[Pp]ython|PYTHON|pyproject|型ヒント|py-check|mypy|pyright|(?<![A-Za-z])ruff(?![A-Za-z])|Any\s*を(?:消|なく|無く|減ら|やめ|使わな))	-	python	Python	no
+# CI と依存の更新の規則は、GitHub Actions・Dependabot・Renovate・ロックファイルの語を infra（ci-check）へ回す。「ワークフロー」だけでは当てない（業務の流れと混ざるため）。2026-12-06 の段 4 で足した。
+GitHub Actions|\.github/workflows|ワークフローの(権限|守り)|Dependabot|dependabot|Renovate|ロックファイル|依存の自動更新|actionlint|zizmor|pull_request_target|SHA で固定	インフラ	infra	基盤	no

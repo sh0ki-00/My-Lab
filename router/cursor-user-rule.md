@@ -55,6 +55,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | デザイン計画書・画面仕様 | `tmp/skills/designer/templates/` |
 | 画面の実装計画・自己点検票 | `tmp/skills/frontend/templates/` |
 | インフラ構成設計書 | `tmp/skills/infra/templates/` |
+| CI のワークフローと依存の自動更新 | `tmp/skills/infra/templates/ci/` |
 | SLO・Runbook・障害の記録・リリースの計画 | `tmp/skills/sre/templates/` |
 | 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
 | 設計書の暗号の表 | `tmp/skills/crypto/templates/crypto-table.md`（書き方は `tmp/skills/crypto/SKILL.md`。コードの差分は `tmp/skills/crypto/scripts/crypto-check.sh` で検査する） |

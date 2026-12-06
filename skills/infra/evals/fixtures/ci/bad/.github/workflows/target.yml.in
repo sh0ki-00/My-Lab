@@ -1,0 +1,18 @@
+# ci-check の負例。決まり 1・2・3・4・5・6 を 1 か所ずつ破る。動かすためのワークフローではない。
+name: bad-target
+
+on:
+  pull_request_target:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: echo "${{ github.event.pull_request.title }}"
+      - run: npm install
+      - run: aws sts get-caller-identity
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
