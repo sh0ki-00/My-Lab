@@ -564,7 +564,7 @@ def base_ref(root: pathlib.Path, base: str) -> str:
 
 
 def added_in_diff(root: pathlib.Path, top: pathlib.Path, point: str, spec: str) -> Targets:
-    shown = git(root, "diff", "--unified=0", "--no-color", "--no-ext-diff", "--diff-filter=d", point, "--", spec)
+    shown = git(root, "diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", "--diff-filter=d", point, "--", spec)
     found: Targets = {}
     current = ""
     for line in shown.stdout.split("\n"):
@@ -641,11 +641,17 @@ def run_tool(command: list[str], cwd: pathlib.Path) -> str:
     return done.stdout
 
 
+def as_path_args(files: list[str]) -> list[str]:
+    """道具に渡すパスの頭を ./ にする。- で始まるファイル名を、道具が引数の指定と読まないため。"""
+    return [name if name.startswith(("/", "./")) else f"./{name}" for name in files]
+
+
 def tool_findings(tool: str, exe: str, files: list[str], top: pathlib.Path) -> list[Finding]:
+    paths = as_path_args(files)
     if tool == "actionlint":
-        output, pattern = run_tool([exe, "-oneline", *files], top), RX_ACTIONLINT
+        output, pattern = run_tool([exe, "-oneline", *paths], top), RX_ACTIONLINT
     else:
-        output, pattern = run_tool([exe, "--offline", "--format", "github", *files], top), RX_ZIZMOR
+        output, pattern = run_tool([exe, "--offline", "--format", "github", *paths], top), RX_ZIZMOR
     found: list[Finding] = []
     for line in output.split("\n"):
         hit = pattern.match(line.strip())

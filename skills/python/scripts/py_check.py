@@ -439,7 +439,7 @@ def base_ref(root: pathlib.Path, base: str) -> str:
 
 
 def added_in_diff(root: pathlib.Path, top: pathlib.Path, point: str, spec: str) -> Targets:
-    shown = git(root, "diff", "--unified=0", "--no-color", "--no-ext-diff", "--diff-filter=d", point, "--", spec)
+    shown = git(root, "diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", "--diff-filter=d", point, "--", spec)
     found: Targets = {}
     current = ""
     for line in shown.stdout.split("\n"):
