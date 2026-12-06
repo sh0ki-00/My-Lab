@@ -16,6 +16,9 @@ from fastapi.middleware.cors import CORSMiddleware
 HSTS_MAX_AGE_S = 63072000
 MAX_UPLOAD_BYTES = 5242880
 CHUNK_BYTES = 65536
+FORM_OVERHEAD_BYTES = 65536  # 欄の名前と区切りの分の余り
+MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + FORM_OVERHEAD_BYTES
+UPLOAD_PATH = "/uploads"
 FETCH_TIMEOUT_S = 3.0
 ALLOWED_ORIGINS = ["https://<画面の origin>"]
 ALLOWED_HOSTS = frozenset({"<取りに行ってよいホスト>"})
@@ -34,6 +37,21 @@ app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credenti
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
+@app.middleware("http")
+async def limit_upload_body(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """本文を読む前に、Content-Length で大きすぎる受け取りを断る。
+
+    UploadFile は、関数に届く前に本文を全部読み終えている。長さの無い要求（chunked）は、前段のプロキシの本文の上限で止める。
+    """
+    if request.url.path != UPLOAD_PATH:
+        return await call_next(request)
+    length = request.headers.get("content-length", "")
+    if not length.isdigit() or int(length) > MAX_REQUEST_BYTES:
+        return Response(status_code=413)
+    return await call_next(request)
+
+
+# 守りのヘッダーの中間処理を後に登録し、外側に置く。413 の応答にもヘッダーが付く。
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     response = await call_next(request)
@@ -57,16 +75,16 @@ async def fetch_from_allowed_host(raw_url: str) -> httpx.Response:
 
 
 async def read_limited(file: UploadFile) -> bytes:
-    """MAX_UPLOAD_BYTES を超えたら、読み終える前に止める。"""
-    body = b""
+    """ファイルの欄だけで MAX_UPLOAD_BYTES を超えたら、そこで止める（要求の全体は limit_upload_body が先に断る）。"""
+    body = bytearray()
     while chunk := await file.read(CHUNK_BYTES):
-        body += chunk
+        body.extend(chunk)
         if len(body) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="大きすぎる")
-    return body
+    return bytes(body)
 
 
-@app.post("/uploads")
+@app.post(UPLOAD_PATH)
 async def receive(file: UploadFile) -> dict[str, str]:
     body = await read_limited(file)
     head = ALLOWED_TYPES.get(file.content_type or "")

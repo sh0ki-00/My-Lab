@@ -3,6 +3,8 @@
 import { cookies } from 'next/headers';
 
 const MAX_UPLOAD_BYTES = 5242880;
+const FORM_OVERHEAD_BYTES = 65536; // 欄の名前と区切りの分の余り
+const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + FORM_OVERHEAD_BYTES;
 const ALLOWED_TYPES = new Map([
   ['image/png', [0x89, 0x50, 0x4e, 0x47]],
   ['image/jpeg', [0xff, 0xd8, 0xff]],
@@ -18,6 +20,12 @@ function hasHead(bytes: Uint8Array, head: number[]): boolean {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // formData() は本文を全部読むので、その前に Content-Length で断る。
+  // 長さの無い要求（chunked）は、配信の層かプロキシの本文の上限で止める。
+  const length = Number(request.headers.get('content-length') ?? Number.NaN);
+  if (!Number.isInteger(length) || length > MAX_REQUEST_BYTES) {
+    return new Response(null, { status: 413 });
+  }
   const form = await request.formData();
   const file = form.get('<欄の名前>');
   if (!(file instanceof File) || file.size > MAX_UPLOAD_BYTES) {

@@ -50,7 +50,7 @@
 | 6 | Cookie には Secure・HttpOnly・SameSite（Strict か Lax）を明示する。ブラウザの既定に頼らない | OWASP の Session Management Cheat Sheet | A02 | 両方の [Cookie] |
 | 7 | 資格情報を許す CORS では、origin を一覧で書く。`*` と、受けた origin のそのままの返しを使わない | MDN の CORS、FastAPI の文書 | A01 | 両方の [CORS] |
 | 8 | 利用者の入力から作った URL を取りに行くときは、許す宛先の一覧と照らし、スキームとポートは自分で決め、転送を追わない | OWASP の SSRF Prevention Cheat Sheet | A01 | コードの [SSRF]（WARN） |
-| 9 | 受け取るファイルは、許す種類の一覧と大きさの上限で確かめる。Content-Type を信じず、名前はアプリで作り直し、公開の置き場の外に置く | OWASP の File Upload Cheat Sheet | A06 | コードの [アップロード]（WARN） |
+| 9 | 受け取るファイルは、許す種類の一覧と大きさの上限で確かめる。大きさは、本文を読む前に Content-Length で断る。Content-Type を信じず、名前はアプリで作り直し、公開の置き場の外に置く | OWASP の File Upload Cheat Sheet | A06 | コードの [アップロード]（WARN） |
 | 10 | 守りのヘッダーを切らない。X-Powered-By を消し、Server に版を出さない | OWASP の HTTP Headers Cheat Sheet、Top 10 の A02 | A02 | コードの [ヘッダー]、ヘッダーの [情報の漏れ]（WARN） |
 
 A01 は Broken Access Control で、A02 は Security Misconfiguration です。A05 は Injection、A06 は Insecure Design を指します。2025 年版では、SSRF（CWE-918）と CORS の設定の誤りが A01 に入りました。A02 には、Cookie の属性の欠け（CWE-614、CWE-1004）が入っています。

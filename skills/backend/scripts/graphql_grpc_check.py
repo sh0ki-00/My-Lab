@@ -971,15 +971,24 @@ def buf_module(top: pathlib.Path, root: Optional[pathlib.Path]) -> pathlib.Path:
 # buf の設定は、plugins: で手元の実行ファイル（検査のプラグイン）を動かせる。
 # 他人の PR を検査するとき、PR の中のプログラムを動かさないため、その指定があれば buf を回さない。
 BUF_CONFIGS = ("buf.yaml", "buf.work.yaml", "buf.gen.yaml")
-RX_BUF_PLUGIN = re.compile(r"^\s*-?\s*plugins?\s*:", re.MULTILINE)
+RX_BUF_PLUGIN = re.compile(r"\bplugins?\b[\"']?\s*[:=]")
 
 
-def risky_buf_config(module: pathlib.Path) -> str:
-    """buf の設定に plugins の指定があれば、そのファイルの道筋を返す。無ければ空。"""
+def buf_plugin_in(folder: pathlib.Path) -> str:
+    """1 つのディレクトリの buf の設定に plugins の鍵があれば、その道筋を返す。流れの形（{plugins: …}）も拾う。"""
     for name in BUF_CONFIGS:
-        path = module / name
+        path = folder / name
         if path.is_file() and RX_BUF_PLUGIN.search(path.read_text(encoding="utf-8", errors="replace")):
             return str(path)
+    return ""
+
+
+def risky_buf_config(module: pathlib.Path, root: Optional[pathlib.Path]) -> str:
+    """buf が読む設定（モジュールから git のリポジトリの頭まで）に plugins の鍵があれば、その道筋を返す。"""
+    for folder in (module, *module.parents):
+        found = buf_plugin_in(folder)
+        if found or root is None or folder == root:
+            return found
     return ""
 
 
@@ -992,7 +1001,7 @@ def run_buf(res: Result, top: pathlib.Path, scope: Scope) -> None:
                          "（入れるのは承認のあと）")
         return
     module = buf_module(top, scope.root)
-    risky = risky_buf_config(module)
+    risky = risky_buf_config(module, scope.root)
     if risky:
         res.warn(risky, "道具の設定", "plugins の指定（手元の実行ファイル）がある。buf を回さない。指定を外すか、理由を報告に書く")
         return
@@ -1334,6 +1343,10 @@ def test_tools(tally: Tally, repo: pathlib.Path, folder: pathlib.Path) -> None:
     (repo / "buf.yaml").write_text("version: v2\nplugins:\n  - plugin: ./evil-lint\n", encoding="utf-8")
     got = check(repo)
     tally.expect("plugins の指定があるのに、buf を回した",
+                 "道具の設定" in got.warn_rules() and "buf-lint" not in got.rules(), str(got.warns))
+    (repo / "buf.yaml").write_text('{"version": "v2", "plugins": [{"plugin": "./evil-lint"}]}\n', encoding="utf-8")
+    got = check(repo)
+    tally.expect("流れの形の plugins の指定があるのに、buf を回した",
                  "道具の設定" in got.warn_rules() and "buf-lint" not in got.rules(), str(got.warns))
     (repo / "buf.yaml").unlink()
     os.environ.pop("GRAPHQL_GRPC_CHECK_TOOL_DIR", None)
