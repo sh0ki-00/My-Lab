@@ -12,6 +12,7 @@
 #      good.json は 12 項目 PASS、bad.json は 12 項目が 1 つずつ落ち、no-scene.json は約束が無いので全部落ちる。
 #      架空の記録は --allow-fictional を付けないと、12 項目が通っても FAIL になる。
 #   6) --browser を付けたときだけ: fixtures/scene を画面なしのブラウザで実際に測り、12 項目 PASS を確かめる（2 条件 × 1 回、約 15 秒）。
+#   7) React と Next.js の守り: react-next-check の自己試験、完成例 examples/react-next、fixtures/react-next/bad（決まりごとに FAIL と WARN）と ok（通る）。
 # 使い方: run.sh [--browser]
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals frontend (<合格>/<全部>)。
 set -u
@@ -97,6 +98,17 @@ if [ "$BROWSER" -eq 1 ]; then
   judge "fixtures/scene を画面なしのブラウザで測って 12 項目 PASS" PASS "$got"
   if [ "$got" = FAIL ]; then printf '%s\n' "$out" | grep -E '^FAIL' | head -8; echo "記録: $tmpd/scene.json"; fi
 fi
+
+# 7) React と Next.js の守り（react-next-check）。fixtures/react-next/bad は決まりごとに落ち、ok は通る
+judge "react-next-check --selftest" PASS "$(verdict react-next-check --selftest)"
+judge "examples/react-next が react-next-check --all を通る" PASS "$(verdict react-next-check --all "$EX/react-next")"
+for rule in 認可 検証 環境変数 サーバー専用 innerHTML 版; do
+  judge "fixtures/react-next/bad が「${rule}」で落ちる" PASS "$(has react-next-check "^FAIL .*\\[$rule\\]" --all "$FX/react-next/bad")"
+done
+for rule in 返り値 server-only 認可 サーバー専用 版; do
+  judge "fixtures/react-next/bad が「${rule}」の WARN になる" PASS "$(has react-next-check "^WARN .*\\[$rule\\]" --all "$FX/react-next/bad")"
+done
+judge "fixtures/react-next/ok が react-next-check を通る" PASS "$(has react-next-check '^RESULT: PASS react-next-check (FAIL 0、WARN 0' --all "$FX/react-next/ok")"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals frontend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals frontend ($pass/$total)"; exit 1
