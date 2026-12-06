@@ -14,7 +14,7 @@ description: 作業の最後に検証を全部回し、結果を読み、FAIL �
 - `.company/rules/evidence-and-safety.md`（証拠の決まり）。他のプロジェクトでは `tmp/.company/rules/evidence-and-safety.md`。
 - `references/checks.md`（11 種類の検証の読み方と、FAIL の直し方）。
 - `references/report-format.md`（完了報告の型。受け入れ条件と確認コマンドと結果の対）。
-- `references/root-cause.md`（FAIL を直す前に、原因を 4 段で絞る手順）。
+- `references/root-cause.md`（FAIL を直す前に、原因を 4 段で絞る手順）。依頼の不具合（動かない、エラーが出る）は検証の FAIL ではないので、`skills/debug/SKILL.md` で切り分ける。
 
 ## 判断の観点
 

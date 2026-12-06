@@ -61,15 +61,17 @@
 | 設計（画面） | 見た目、デザイン、使いにくい、分かりにくい、画面案、AI っぽい | デザイナー | `designer` |
 | 実装（画面） | 画面の実装、コンポーネント、崩れ、スマホ、キーボード、アクセシビリティ | フロントエンド | `frontend` |
 | 性能 | 表示が遅い、読み込みが遅い、n 秒かかる | フロントエンド、バックエンド | `frontend` |
-| 不具合 | 動かない、エラーが出る、保存できない（本番の障害を除く） | フロントエンド、バックエンド | `git-issue`（Issue 文） |
+| 不具合 | 動かない、エラーが出る、保存できない、表示されない、500 エラー（本番の障害を除く） | フロントエンド、バックエンド | `debug`（切り分けの記録）、`git-issue`（Issue 文） |
+| 不具合の切り分け | 時々落ちる、原因が分からない、切り分け、デバッグ、スタックトレース、git bisect | なし（直す役割が開く。ほかの型の役割にスキルとして足す） | `debug` |
 | データの書き出し | CSV、Excel、エクスポート、ダウンロード、書き出し、出力（ログの出力を除く） | バックエンド、セキュリティ。画面・ボタン・メニューの操作が付くならフロントエンドも | `backend` のあと `security` |
 | 実装（API・データ） | API、テーブル、カラム、移行、バッチ、冪等、契約 | バックエンド | `backend` |
 | SQL の書き方 | SQL を書いて、SQL を直して、クエリ、ウィンドウ関数、集計の SQL、再帰 CTE、三値論理（SQL インジェクションは「守り」） | バックエンド | `sql`（決まりの持ち主は `backend` の検査） |
 | 提案（守りの機能） | 2 段階認証、多要素認証 | CEO、セキュリティ、バックエンド、フロントエンド | `security` のあと各役割 |
 | 認証・認可と個人情報 | 認証、パスワード、ログインの実装、認可、権限、個人情報、保持期間 | バックエンド、セキュリティ | `backend` |
-| 暗号の使い方 | 暗号、暗号化、ハッシュ、署名、鍵の管理、TLS の設定、証明書の検証、乱数、HMAC、nonce、JWT の検証（RoE の「署名と日付」を除く） | バックエンド、セキュリティ | `crypto` |
+| 暗号の使い方 | 暗号、暗号化、ハッシュ、署名、鍵の管理、TLS の設定、証明書の検証、乱数、HMAC、nonce、JWT の検証、耐量子（ML-KEM、ML-DSA、X25519MLKEM768）（RoE の「署名と日付」を除く） | バックエンド、セキュリティ | `crypto` |
 | Web の守りの設定 | HSTS、CSP、nosniff、Referrer-Policy、X-Frame-Options、セキュリティヘッダー、SameSite、HttpOnly、Cookie の属性、CORS、SSRF、アップロードの検証と上限 | バックエンド、セキュリティ | `security`（web-hardening-check） |
 | 基盤 | AWS、クラウド、Terraform、CI/CD（自動の検査と配備）、GitHub Actions、Dependabot、ロックファイル、バックアップ、復元、月額 | インフラ | `infra` |
+| 脅威モデル | 脅威モデル、脅威モデリング、STRIDE、信頼の境界 | アーキテクト、セキュリティ | `security`（検査は `skills/security/scripts/threat-model-check.sh`） |
 | 守り | 脆弱性、侵入テスト、不正アクセス、穴がないか | セキュリティ | `security` |
 | 守り（MCP の設定） | MCP、Model Context Protocol、.mcp.json、mcp.json、claude_desktop_config | セキュリティ | `security`（検査は `skills/security/scripts/mcp-config-check.sh`） |
 | 検知 | 検知 | セキュリティ、SRE | `security` |
@@ -77,6 +79,7 @@
 | Issue 文 | Issue、チケット、起票 | なし（秘書が書く） | `git-issue` |
 | PR 文 | PR、プルリク、レビュー依頼（自分の PR） | なし（秘書が書く） | `git-pr` |
 | PR のレビュー | レビューして、コードレビュー、PR を見て、指摘して（他人の PR） | なし（秘書が書く） | `git-review` |
+| commit 文と履歴の操作 | commit 文、コミットメッセージ、commit を分ける、commit の切り方、リベース、コンフリクト、revert、cherry-pick、BREAKING CHANGE、commit-check（PR 文は `git-pr`） | なし（取りまとめ役が書く） | `git-commit` |
 | 返信・回答の文 | 返信、回答文、返事、問い合わせへの返信、失敗の連絡、結果の連絡（誰か宛て） | なし（秘書が書く） | `reply` |
 | コードの書き方 | リファクタ、命名、コード・関数・変数を読みやすく、コードを書いて、コードを直して、入れ子が深い、関数が長い、握りつぶし | なし（コードを書く役割が開く。ほかの型の役割にスキルとして足す） | `coding` |
 | テスト駆動 | TDD、テスト駆動、テストを先に、テストファースト、レッド・グリーン、再現テスト | なし（コードを書く役割が開く。ほかの型の役割にスキルとして足す） | `tdd` |
@@ -84,7 +87,7 @@
 | JavaScript | JavaScript、JSDoc、@ts-check、require を import に、CommonJS、engines、Node の版、strictTypeChecked、Zod | なし（書く役割が開く。画面なら `frontend`、API なら `backend` の手順の中から） | `typescript` |
 | Python | Python、pyproject、型ヒント、mypy、pyright、ruff、Any を消して（Python の語と並ぶ「型をつけて」も、こちらだけに当てる） | なし（書く役割が開く。API なら `backend` の手順の中から） | `python` |
 | シェルスクリプト | シェルスクリプト、bash、.sh、shellcheck（シェルの検査の道具）、sh-check、set -euo pipefail（「コマンド」の語だけでは当てない） | なし（書く役割が開く。CI の中のスクリプトなら `infra` の手順の中から） | `shell` |
-| C | C 言語、C のコード、.c と .h のファイル名、CERT C、c-check（C++・.cpp・CERT C++ には当てない） | なし（書く役割が開く。API なら `backend` の手順の中から） | `c` |
+| C | C 言語、C のコード、.c と .h のファイル名、CERT C、c-check、libFuzzer、LLVMFuzzerTestOneInput、ClusterFuzzLite、ファジングの入口（C++・.cpp・CERT C++ には当てない） | なし（書く役割が開く。API なら `backend` の手順の中から） | `c` |
 | C++ | C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、_GLIBCXX_ASSERTIONS、_LIBCPP_HARDENING_MODE（C と .h は `c`） | なし（書く役割が開く。API なら `backend` の手順の中から） | `cpp` |
 | スキルの作り方 | スキルを足す、スキルを作る、新しいスキル、SKILL.md、検査のスクリプト、skill-author-check、check-skill | なし（取りまとめ役が開く。スキルの中身の決まりは、それぞれのスキルの手順の中から） | `skill-authoring` |
 | React と Next.js の守り | Next.js、App Router、Server Action、use server、use client、server-only、dangerouslySetInnerHTML、NEXT_PUBLIC_、react-server-dom、react-next-check | フロントエンド | `frontend`（`skills/frontend/references/react-next.md`。書く前に `typescript` も開く） |
@@ -100,6 +103,9 @@
 | 仕様書 | 仕様書、仕様にして、仕様を決めて、仕様を書いて | なし（秘書が書く。作る役割に問いを出す） | `documents` |
 | チェックリスト | チェックリスト、確認リスト、チェック項目、チェック表 | なし（秘書が書く。`- [ ]` の 1 行 1 確認で、表にしない） | `documents` |
 | データ分析 | データ・ログ・件数・売上・指標に続く「分析」「調査」「傾向」「推移」「内訳」、分析して、集計して | なし（秘書が書く。障害や性能など他の型にも当たれば、その役割がデータを出す。言い直しに続けて設計 5 行を同じ返答に出す。数の出どころが DB なら `skills/backend/references/existing-data.md` の調査の決まりに従う） | `documents` |
+| README | README、リードミーを書いて | なし（取りまとめ役が書く。動かし方の命令は作る役割に確かめる） | `documents` |
+| 変更の記録 | 変更の記録、CHANGELOG、変更履歴、リリースノート | なし（取りまとめ役が書く。版と変更の中身は作る役割が出す） | `documents` |
+| 議事録 | 議事録、議事メモ、打ち合わせの記録 | なし（取りまとめ役が書く。依頼者が出た外の会議の記録。社内の会議録は `skills/secretary/templates/minutes.md`） | `documents` |
 | キャッチアップ（作業の前にプロジェクトを掴むこと） | キャッチアップして、キャッチアップを更新して、キャッチアップをお願い。頼む形の文だけが当たる。地図を使うだけの依頼、打ち消し（していません、しないで）、済んだこと（してある）、後回し（始める前に）は当たらない | バックエンド（他の型の役割を足さない。専用のセッションで回し、ほかの依頼と混ぜない。依頼の文に承認の言葉（お願い、やって）があれば軽い道で進め、無ければ 1 行で聞き返す。DB の読み取りの許可は、キャッチアップの手順 1 で別に聞く） | `catchup` |
 
 ## 5. 振り分けの確かめ方

@@ -13,6 +13,8 @@
 #       負例 fixtures/bad-auth-design.md は 18 の決まりの名前で落ちる。
 #   13) MCP の設定（R-20261206-01 の段 8）: 完成例 examples/mcp-config/mcp.json と誤って落ちない例 fixtures/mcp-config/ok/ が通り、
 #       負例 fixtures/mcp-config/bad/mcp.json は 5 つの決まりの名前で落ちる。
+#   15) 脅威モデル（承認 A-32 の段 J）: 自己試験と完成例 examples/threat-model-order-api.md と fixtures/threat-model/ok/ が通り、
+#       雛形は「穴埋め」で落ち、負例 fixtures/threat-model/bad/ は 7 つの決まりの名前で 1 つずつ落ちる。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals security (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -136,6 +138,20 @@ for rule in SSRF アップロード; do
 done
 for rule in HSTS CSP nosniff Referrer-Policy フレーム Cookie; do
   judge "fixtures/web-hardening/headers/missing.txt が「${rule}」で落ちる" PASS "$(has web-hardening-check "\\[$rule\\]" --headers "$FX/web-hardening/headers/missing.txt")"
+done
+
+# 15) 脅威モデル（references/threat-modeling.md の 7 つの決まり）
+TM="$FX/threat-model"
+judge "threat-model-check の自己試験" PASS "$(verdict threat-model-check --selftest)"
+judge "examples/threat-model-order-api.md（脅威モデル）" PASS "$(verdict threat-model-check --all "$EX/threat-model-order-api.md")"
+judge "templates/threat-model.md が「穴埋め」で落ちる" PASS "$(has threat-model-check '\[穴埋め\]' --all "$TP/threat-model.md")"
+for good in "$TM"/ok/*.md; do
+  judge "fixtures/threat-model/ok/$(basename "$good") は誤って落ちない" PASS "$(verdict threat-model-check --all "$good")"
+done
+for pair in placeholder:穴埋め sections:節 diagram:図 stride:STRIDE treatment:扱い update:更新 members:参加; do
+  bad="$TM/bad/${pair%%:*}.md"
+  rule="${pair#*:}"
+  judge "fixtures/threat-model/bad/$(basename "$bad") が「${rule}」で落ちる" PASS "$(has threat-model-check "^FAIL .*\\[$rule\\]" --all "$bad")"
 done
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals security ($pass/$total)"; exit 0; fi

@@ -1,0 +1,6 @@
+feat(orders): read only the rows shown on the screen
+
+Offset paging scanned all earlier rows on every page, so page 40
+took 2.1 seconds. Cursor paging reads 50 rows from the last id.
+
+Refs: #128

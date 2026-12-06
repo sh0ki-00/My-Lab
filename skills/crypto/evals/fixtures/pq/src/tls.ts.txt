@@ -1,0 +1,3 @@
+import { createSecureContext } from "node:tls";
+export const ctx = createSecureContext({ ecdhCurve: "X25519MLKEM768:X25519" });
+export const legacy = "X25519Kyber768Draft00";

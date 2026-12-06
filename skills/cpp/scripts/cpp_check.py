@@ -10,6 +10,8 @@
   ビルドの設定（CMakeLists.txt、Makefile、compile_flags.txt）は、差分の C++ のファイルから上の物と、差分に入った物を、
   中身で読む（-std=c++20 以上、警告、守りのコンパイルオプション、標準ライブラリの守りの設定、サニタイザ）。
   .h は c のスキルの検査が見るので、ここでは見ない。clang-tidy は PATH にあれば回し、無ければその旨を 1 行出す。
+  ファジング（決まりは skills/c/references/fuzzing.md）: 外の入力を読む名前の関数に入口が無い、fuzz/ に入口が無い、
+  fuzz/corpus/ に入力が無いときは WARN（[入口]・[置き場]）。ファジングのビルドにサニタイザが無ければ FAIL（[設定]）。
 出力: FAIL|WARN <ファイル>:<行> [<決まり>] <直し方>、INFO の行、最後に RESULT: PASS|FAIL cpp-check (...)。
 終了コード: PASS は 0、FAIL は 1、使い方の誤りは 2。
 """
@@ -50,6 +52,28 @@ FIXED_WIDTH_BITS = (8, 16, 32, 64)  # cstdint の幅の決まった整数の型
 COMMENT_MARK = 2  # // と /* と */ の長さ
 ESCAPE_STEP = 2  # \ と、その次の 1 字
 EXIT_USAGE = 2
+
+# ファジング（skills/c/references/fuzzing.md。C と C++ で同じ決まり）
+ENTRY = "LLVMFuzzerTestOneInput"
+FUZZ_DIR = "fuzz"
+CORPUS_DIR = "corpus"
+ENTRY_EXT = (".c", ".cc", ".cpp", ".cxx")
+INPUT_VERBS = {"parse", "decode", "deserialize", "unmarshal", "unpack"}  # read と load は数が多く、鳴りすぎるので入れない
+NO_ENTRY_DIRS = {"test", "tests", FUZZ_DIR}  # 試験と入口そのものの関数は、名前の規則で見ない
+FUZZ_KINDS = {"fuzzer", "fuzzer-no-link"}
+MEMORY_KINDS = {"address", "memory"}  # MSan は ASan と組めないので、どちらか 1 つでよい
+EXPAND_DEPTH = 8  # 変数の中の変数を、ここまでたどる
+RX_NAME_PART = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])")
+RX_MAKE_ASSIGN = re.compile(r"^\s*(?:override\s+|export\s+)?(?P<name>[A-Za-z_][\w.]*)\s*(?P<op>::=|[:+?!]?=)\s*(?P<value>.*)$")
+RX_TARGET_ASSIGN = re.compile(r"^[^=:#]+:\s*(?P<name>[A-Za-z_]\w*)\s*\+=\s*(?P<value>.*)$")
+RX_CMAKE_SET = re.compile(r"\bset\(\s*(?P<name>[A-Za-z_]\w*)\s+(?P<value>[^)]*)\)")
+RX_VAR_REF = re.compile(r"\$[({](?P<name>[A-Za-z_][\w.]*)[)}]")
+RX_FUNC_HEAD = re.compile(r"(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^()]*(?:\([^()]*\)[^()]*)*)\)\s*"
+                          r"(?:(?:const|noexcept|override|final|&&|&)\s*)*(?:->[^{;]*)?$")
+RX_ENTRY_DEF = re.compile(r"\b%s\s*\([^()]*\)\s*\{" % ENTRY)
+RX_CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+NOT_FUNCTIONS = {"if", "for", "while", "switch", "catch", "return", "sizeof", "decltype", "requires"}
+
 USAGE = "使い方: cpp-check.sh [--base <ブランチ>] [--all] [<ディレクトリ>] | --selftest"
 
 RX_OK = re.compile(r"cpp-check-ok:\s*(\S.*)")
@@ -220,11 +244,12 @@ def digit_separator(text: str, i: int) -> bool:
 class CppChecker:
     """足した行だけを見て、Result に FAIL を足す。"""
 
-    def __init__(self, res: Result, rel: str, lexed: Lexed, wanted: set[int]) -> None:
+    def __init__(self, res: Result, rel: str, lexed: Lexed, wanted: set[int], called: frozenset[str] = frozenset()) -> None:
         self.res = res
         self.rel = rel
         self.lexed = lexed
         self.wanted = wanted
+        self.called = called  # ファジングの入口が呼ぶ関数の名前
 
     def hit(self, offset: int, allow: bool) -> int:
         """見る行なら行番号を、見ない行（範囲の外、前処理の行、許す注釈）なら 0 を返す。"""
@@ -239,6 +264,39 @@ class CppChecker:
         self.enums()
         if self.rel.endswith(HEADER_EXT):
             self.using_namespace()
+        if not NO_ENTRY_DIRS & set(pathlib.PurePosixPath(self.rel).parts[:-1]):
+            self.input_readers()
+
+    def input_readers(self) -> None:
+        """名前空間の範囲で定義した、外の入力を読む名前の関数に、呼ぶ入口が無ければ WARN（決まり F1）。"""
+        code, stack, last = self.lexed.code, [], 0
+        for found in re.finditer(r"[{};]", code):
+            mark = found.group(0)
+            if mark == "{":
+                stack.append(self.scope_kind(code[last:found.start()], last, all(kind == "ns" for kind in stack)))
+            elif mark == "}":
+                stack = stack[:-1]
+            last = found.end()
+
+    def scope_kind(self, head: str, start: int, outer_ns: bool) -> str:
+        """{ の前の文の頭から、開く範囲の種類（ns・anon・func・block）を決める。関数なら名前を見る。"""
+        decl = "\n".join(line for line in head.split("\n") if not line.lstrip().startswith("#"))
+        func = RX_FUNC_HEAD.search(head)
+        if func and func.group("name") not in NOT_FUNCTIONS:
+            if outer_ns and not re.search(r"\bstatic\b", decl):
+                self.reader_warn(func.group("name"), start + func.start("name"))
+            return "func"
+        if RX_NS_HEAD.search(head):
+            return "anon" if re.search(r"\bnamespace\s*$", head) else "ns"
+        return "block"
+
+    def reader_warn(self, name: str, offset: int) -> None:
+        verbs = sorted(name_parts(name) & INPUT_VERBS)
+        line = self.hit(offset, allow=True) if verbs and name not in self.called else 0
+        if line:
+            self.res.warn(f"{self.rel}:{line}", "入口", f"{name} は外の入力を読む名前（{verbs[0]}）なのに、呼ぶ入口が無い。"
+                                                      f"fuzz/fuzz_{name}.cpp に extern \"C\" の {ENTRY} を書いて呼ぶ。"
+                                                      "外の入力を読まないなら cpp-check-ok: <理由> を付ける（決まり F1）")
 
     def new_delete(self) -> None:
         code = self.lexed.code
@@ -348,11 +406,57 @@ def cast_after(after: str, kind: str) -> bool:
     return kind == "strong" and rest[0] in STRONG_OPERAND and not rest.startswith(("->", "&&", "::*"))
 
 
-def check_cpp_file(res: Result, rel: str, text: str, added: Optional[set[int]]) -> None:
+def name_parts(name: str) -> set[str]:
+    """parse_kind と parseKind を、小文字の語 {parse, kind} に分ける。"""
+    return {part.lower() for chunk in name.split("_") for part in RX_NAME_PART.findall(chunk)}
+
+
+def check_cpp_file(res: Result, rel: str, text: str, added: Optional[set[int]],
+                   called: frozenset[str] = frozenset()) -> None:
     total = len(text.splitlines())
     wanted = set(range(1, total + 1)) if added is None else {n for n in added if 1 <= n <= total}
     res.lines += len(wanted)
-    CppChecker(res, rel, Lexed(text), wanted).run()
+    CppChecker(res, rel, Lexed(text), wanted, called).run()
+
+
+# ---- ファジングの入口（[入口] と [置き場]）
+class FuzzIndex:
+    """木の中のファジングの入口。入口のファイルの道筋と、入口が呼ぶ関数の名前を持つ。"""
+
+    def __init__(self, top: pathlib.Path, rels: list[str]) -> None:
+        self.entries: list[str] = []
+        called: set[str] = set()
+        for rel in rels:
+            text = (top / rel).read_text(encoding="utf-8", errors="replace")
+            if ENTRY not in text:
+                continue
+            code = Lexed(text).code
+            if RX_ENTRY_DEF.search(code):
+                self.entries.append(rel)
+                called |= set(RX_CALL.findall(code))
+        self.called = frozenset(called)
+
+
+def fuzz_dirs(rels: list[str]) -> set[str]:
+    """道筋に fuzz を含むファイルの、fuzz までの道筋。"""
+    found: set[str] = set()
+    for rel in rels:
+        parts = pathlib.PurePosixPath(rel).parts[:-1]
+        if FUZZ_DIR in parts:
+            found.add("/".join(parts[:parts.index(FUZZ_DIR) + 1]))
+    return found
+
+
+def check_fuzz_dirs(res: Result, top: pathlib.Path, targets: Targets, index: FuzzIndex) -> None:
+    """差分に入った fuzz/ に、入口と、種と落ちた入力の置き場があるか（決まり F1 と F3）。"""
+    for folder in sorted(fuzz_dirs(list(targets))):
+        if not any(rel.startswith(f"{folder}/") for rel in index.entries):
+            res.warn(folder, "入口", f"{folder}/ に入口（{ENTRY} の定義）が無い。templates/fuzz/fuzz_target.cpp を写す（決まり F1）")
+            continue
+        corpus = top / folder / CORPUS_DIR
+        if not corpus.is_dir() or not any(path.is_file() for path in corpus.rglob("*")):
+            res.warn(f"{folder}/{CORPUS_DIR}", "置き場", "種と落ちた入力の置き場が無いか、空。"
+                                                       f"{folder}/{CORPUS_DIR}/<関数名>/ に入力を置き、make fuzz-regress で回す（決まり F3）")
 
 
 # ---- ビルドの設定
@@ -423,6 +527,7 @@ def check_chain(res: Result, top: pathlib.Path, chain: tuple[pathlib.Path, ...])
     """近い順に並べた設定のファイルを読む。ビルドの設定は合わせて読み、compile_flags.txt は別に読む。"""
     read = [(path.relative_to(top).as_posix(), path.name, config_lines(path)) for path in chain]
     bad_lines(res, [(rel, lines) for rel, _, lines in read])
+    judge_fuzz_build(res, read)
     for is_build in (True, False):
         group = [(rel, lines) for rel, name, lines in read if (name in BUILD_NAMES) == is_build]
         if group:
@@ -430,6 +535,78 @@ def check_chain(res: Result, top: pathlib.Path, chain: tuple[pathlib.Path, ...])
             need_flags(res, group[0][0], joined, is_build)
     if not any(name in BUILD_NAMES for _, name, _ in read):
         res.warn(read[0][0], "オプション", "ビルドの設定（Makefile か CMakeLists.txt）が無い。templates/Makefile を写す")
+
+
+# ---- ファジングのビルド（[設定]）
+def collect_variables(lines: list[str]) -> dict[str, str]:
+    """Makefile の NAME := 値（+= は足す、?= は無いときだけ）と、CMake の set(NAME 値) を集める。"""
+    found: dict[str, str] = {}
+    for line in lines:
+        make, cmake = RX_MAKE_ASSIGN.match(line), RX_CMAKE_SET.search(line)
+        if make:
+            assign(found, make.group("name"), make.group("op"), make.group("value"))
+        elif cmake:
+            found[cmake.group("name")] = cmake.group("value").replace('"', " ")
+    return found
+
+
+def assign(found: dict[str, str], name: str, op: str, value: str) -> None:
+    """Makefile の代入の 1 行を、集めた変数に入れる。"""
+    if op == "+=":
+        found[name] = f"{found.get(name, '')} {value}"
+    elif op != "?=" or name not in found:
+        found[name] = value
+
+
+def expand(text: str, variables: dict[str, str], depth: int = 0) -> str:
+    """$(NAME) と ${NAME} を、集めた値で置き換える。中の変数は EXPAND_DEPTH 段までたどる。"""
+    if depth >= EXPAND_DEPTH:
+        return text
+    return RX_VAR_REF.sub(lambda hit: expand(variables.get(hit.group("name"), ""), variables, depth + 1), text)
+
+
+def sanitizer_kinds(text: str) -> set[str]:
+    return {kind for value in RX_SANITIZE.findall(text) for kind in value.split(",")}
+
+
+def fuzz_gap(opened: str) -> str:
+    """ファジングのビルドの指定に欠けたサニタイザの名前。ファジングの指定でないか、欠けが無ければ空。"""
+    kinds = sanitizer_kinds(opened)
+    if not kinds & FUZZ_KINDS:
+        return ""
+    missing = [] if kinds & MEMORY_KINDS else ["address"]
+    if "undefined" not in kinds:
+        missing.append("undefined")
+    return "・".join(missing)
+
+
+def fuzz_use_lines(lines: list[tuple[int, str]], variables: dict[str, str]) -> list[tuple[int, str]]:
+    """ファジングのビルドを指す行と、変数を開いた中身。ほかの所で使う変数の代入の行は、使う所で見るので除く。"""
+    used = {hit.group("name") for _, line in lines for hit in RX_VAR_REF.finditer(line)}
+    found: list[tuple[int, str]] = []
+    for number, line in lines:
+        assign, per_target = RX_MAKE_ASSIGN.match(line) or RX_CMAKE_SET.search(line), RX_TARGET_ASSIGN.match(line)
+        if assign and assign.group("name") in used:
+            continue
+        text = f"$({per_target.group('name')}) {per_target.group('value')}" if per_target else line
+        opened = expand(text, variables)
+        if sanitizer_kinds(opened) & FUZZ_KINDS:
+            found.append((number, opened))
+    return found
+
+
+def judge_fuzz_build(res: Result, read: list[tuple[str, str, list[tuple[int, str]]]]) -> None:
+    """-fsanitize=fuzzer か fuzzer-no-link を付けたビルドに、address と undefined が一緒にあるか（決まり F2）。
+    compile_flags.txt は 1 行 1 つのオプションなので、ファイルの全部を 1 つの指定と見る。"""
+    variables = collect_variables([line for _, _, lines in read for _, line in lines])
+    uses = [(rel, number, opened) for rel, name, lines in read
+            for number, opened in ([(1, " ".join(line for _, line in lines))] if name == FLAGS_NAME
+                                   else fuzz_use_lines(lines, variables))]
+    for rel, number, opened in uses:
+        gap = fuzz_gap(opened)
+        if gap:
+            res.fail(f"{rel}:{number}", "設定", f"ファジングのビルドにサニタイザの {gap} が無い。"
+                                              "-fsanitize=fuzzer,address,undefined のように一緒に付ける（決まり F2）")
 
 
 def config_chain(top: pathlib.Path, start: pathlib.Path) -> tuple[pathlib.Path, ...]:
@@ -542,14 +719,25 @@ def diff_targets(root: pathlib.Path, top: pathlib.Path, base: str, res: Result) 
     return {rel: lines for rel, lines in found.items() if wanted_path(rel)}
 
 
-def all_targets(root: Optional[pathlib.Path], top: pathlib.Path) -> Targets:
+def listed_files(root: Optional[pathlib.Path], top: pathlib.Path) -> list[str]:
+    """top の下のファイルの、top からの相対パス。git の中なら、git が無視するファイルを除く。"""
     if root is None:
         rels = [p.relative_to(top).as_posix() for p in sorted(top.rglob("*")) if p.is_file()]
     else:
         spec = top.relative_to(root).as_posix() or "."
         listed = git(root, "ls-files", "-co", "--exclude-standard", "--", spec)
         rels = [inside(top, root / x) for x in filter(None, listed.stdout.split("\n"))]
-    return {rel: None for rel in sorted(set(rels)) if rel and wanted_path(rel) and (top / rel).is_file()}
+    return [rel for rel in sorted(set(rels)) if rel and (top / rel).is_file()]
+
+
+def all_targets(root: Optional[pathlib.Path], top: pathlib.Path) -> Targets:
+    return {rel: None for rel in listed_files(root, top) if wanted_path(rel)}
+
+
+def entry_candidates(root: Optional[pathlib.Path], top: pathlib.Path) -> list[str]:
+    """入口を探すファイル。C と C++ のソースで、試験の材料（fixtures）などの下を除く。"""
+    return [rel for rel in listed_files(root, top) if rel.endswith(ENTRY_EXT)
+            and not any(part in SKIP_DIRS for part in pathlib.PurePosixPath(rel).parts)]
 
 
 # ---- clang-tidy（入っていれば回す）
@@ -727,10 +915,13 @@ def check(directory: str | pathlib.Path, base: str = "main", all_lines: bool = F
     if targets is None:
         return res
     check_configs(res, top, targets)
+    index = FuzzIndex(top, entry_candidates(git_root(top), top))
     for rel in sorted(targets):
         if rel.endswith(CPP_EXT):
             res.files += 1
-            check_cpp_file(res, rel, (top / rel).read_text(encoding="utf-8", errors="replace"), targets[rel])
+            check_cpp_file(res, rel, (top / rel).read_text(encoding="utf-8", errors="replace"), targets[rel],
+                           index.called)
+    check_fuzz_dirs(res, top, targets, index)
     run_tidy(res, top, targets, all_lines)
     return res
 
@@ -884,7 +1075,7 @@ def reference_block(lang: str) -> str:
 
 
 def test_template(tally: Tally) -> None:
-    for name in ("Makefile", FLAGS_NAME):
+    for name in ("Makefile", FLAGS_NAME, f"{FUZZ_DIR}/run_inputs.cpp"):
         same = (EXAMPLES / name).read_text(encoding="utf-8") == (TEMPLATES / name).read_text(encoding="utf-8")
         tally.expect(f"完成例の {name} が雛形と違う", same)
     flags = (TEMPLATES / FLAGS_NAME).read_text(encoding="utf-8")
@@ -898,6 +1089,7 @@ def test_template(tally: Tally) -> None:
 def test_scope(tally: Tally, repo: pathlib.Path) -> None:
     for source in sorted((EXAMPLES / "src").glob("*")):
         shutil.copy(source, repo / "src" / source.name)
+    shutil.copytree(EXAMPLES / FUZZ_DIR, repo / FUZZ_DIR)
     got = check(repo)
     tally.expect("完成例の差分が落ちた", not got.fails and not got.warns, str(got.fails + got.warns))
     tally.expect("差分の範囲で見ていない", got.scope == "差分 main", got.scope)
@@ -986,6 +1178,89 @@ def test_config(tally: Tally, repo: pathlib.Path) -> None:
     shutil.copy(TEMPLATES / FLAGS_NAME, flags)
 
 
+FUZZ_ENTRY = ('#include <cstddef>\n#include <cstdint>\n#include <string_view>\n'
+              'namespace msg { int decode_header(std::string_view text); }\n'
+              'extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {\n'
+              '  return size > 0 && data[0] == 0 ? msg::decode_header("") : 0;\n}\n')
+READER = "#include <string_view>\nnamespace msg {\nint decode_header(std::string_view text) {\n  return text.empty() ? 0 : 1;\n}\n}  // namespace msg\n"
+NOT_READERS = '''// parse_note(x) と decode_all() は、コメントの中なので見ない
+#include <string_view>
+namespace app {
+namespace {
+int parse_digit(std::string_view text) { return text.empty() ? 0 : 1; }
+}  // namespace
+static int decode_local(std::string_view text) { return parse_digit(text); }
+int parser_init() { return decode_local("0"); }
+int parse_trusted(std::string_view text);
+class Reader {
+ public:
+  int parse(std::string_view text) const { return text.empty() ? 0 : 1; }
+};
+// cpp-check-ok: 自分で書いた表だけを読み、外の入力を読まない
+int parse_table_row(std::string_view text) {
+  if (text.empty()) {
+    return 0;
+  }
+  auto twice = [](int v) { return v * 2; };
+  return twice(1);
+}
+}  // namespace app
+'''
+FUZZ_MAKE_CASES = [  # (名前, Makefile に足す行, [設定] で落ちるはずか)
+    ("サニタイザの無いファジングのビルド", "fz:\n\t$(CXX) -fsanitize=fuzzer x.cpp -o fz\n", True),
+    ("undefined の無いファジングのビルド", "fz:\n\t$(CXX) -fsanitize=fuzzer,address x.cpp -o fz\n", True),
+    ("使わない変数に、サニタイザの欠けたファジングの指定", "FZ_ONLY := -fsanitize=fuzzer-no-link\n", True),
+    ("変数を開くとサニタイザがある", "FZ := -fsanitize=fuzzer\nfz:\n\t$(CXX) $(FZ) $(SANITIZE) x.cpp -o fz\n", False),
+    ("一緒に付けたファジングのビルド", "fz:\n\t$(CXX) -fsanitize=fuzzer,address,undefined x.cpp -o fz\n", False),
+    ("ターゲットごとの変数", "fz: CXXFLAGS += -fsanitize=fuzzer,memory,undefined\n", False),
+    ("コメントの中だけのファジングの指定", "# -fsanitize=fuzzer だけで回さない\n", False),
+]
+
+
+def fuzz_warns(repo: pathlib.Path, rule: str) -> list[str]:
+    return [where for where, found, _ in check(repo).warns if found == rule]
+
+
+def test_fuzz_entries(tally: Tally, repo: pathlib.Path) -> None:
+    reader = repo / "src" / "msg.cpp"
+    put(reader, READER)
+    tally.expect("入口の無い decode_header が [入口] の WARN にならない", fuzz_warns(repo, "入口") == ["src/msg.cpp:3"],
+                 str(check(repo).warns))
+    put(repo / FUZZ_DIR / "fuzz_decode_header.cpp", FUZZ_ENTRY)
+    tally.expect("入口のある decode_header で WARN が出た", not check(repo).warns, str(check(repo).warns))
+    (repo / FUZZ_DIR / "fuzz_decode_header.cpp").unlink()
+    reader.unlink()
+    put(repo / "src" / "notes.cpp", NOT_READERS)
+    put(repo / "tests" / "test_notes.cpp", READER)
+    got = check(repo)
+    tally.expect("無名の名前空間・static・語の違う名前・宣言・クラスの中・理由の注釈・試験の置き場で、誤って [入口] が出た",
+                 not got.warns and not got.fails, str(got.fails + got.warns))
+    (repo / "src" / "notes.cpp").unlink()
+    shutil.rmtree(repo / "tests")
+    put(repo / "lib" / FUZZ_DIR / "helper.cpp", "int helper() { return 0; }\n")
+    tally.expect("入口の無い fuzz/ が [入口] の WARN にならない", fuzz_warns(repo, "入口") == ["lib/fuzz"],
+                 str(check(repo).warns))
+    put(repo / "lib" / FUZZ_DIR / "fuzz_decode_header.cpp", FUZZ_ENTRY)
+    tally.expect("種の無い fuzz/ が [置き場] の WARN にならない", fuzz_warns(repo, "置き場") == ["lib/fuzz/corpus"],
+                 str(check(repo).warns))
+    put(repo / "lib" / FUZZ_DIR / CORPUS_DIR / "decode_header" / "seed.txt", "a\n")
+    tally.expect("種のある fuzz/ で WARN が出た", not check(repo).warns, str(check(repo).warns))
+    shutil.rmtree(repo / "lib")
+
+
+def test_fuzz_build(tally: Tally, repo: pathlib.Path) -> None:
+    makefile, flags = repo / "Makefile", repo / FLAGS_NAME
+    good, good_flags = makefile.read_text(encoding="utf-8"), flags.read_text(encoding="utf-8")
+    for label, extra, should_fail in FUZZ_MAKE_CASES:
+        makefile.write_text(good + extra, encoding="utf-8")
+        got = check(repo).rules()
+        tally.expect(f"ファジングのビルドの「{label}」の判定が違う", ("設定" in got) == should_fail, f"（検出: {sorted(got)}）")
+    makefile.write_text(good, encoding="utf-8")
+    flags.write_text(good_flags + "-fsanitize=fuzzer-no-link\n", encoding="utf-8")
+    tally.expect("compile_flags.txt のサニタイザの無いファジングの指定が落ちない", "設定" in check(repo).rules())
+    flags.write_text(good_flags, encoding="utf-8")
+
+
 def stub(folder: pathlib.Path, name: str, output: str) -> None:
     script = folder / name
     script.write_text(f"#!/bin/sh\ncat <<'CPP_CHECK_EOT'\n{output}\nCPP_CHECK_EOT\nexit 1\n", encoding="utf-8")
@@ -1058,6 +1333,8 @@ def selftest() -> bool:
         test_scope(tally, repo)
         test_rules(tally, repo)
         test_config(tally, repo)
+        test_fuzz_entries(tally, repo)
+        test_fuzz_build(tally, repo)
         test_tools(tally, repo, folder)
     print(f"RESULT: {'PASS' if tally.passed else 'FAIL'} cpp-check --selftest ({tally.count} 例)")
     return tally.passed

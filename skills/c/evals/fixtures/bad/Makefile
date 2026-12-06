@@ -4,3 +4,7 @@ CFLAGS := -std=c17 -Wall -O0 -D_FORTIFY_SOURCE=2 -fno-stack-protector
 
 app: src/bad.c
 	$(CC) $(CFLAGS) src/bad.c -o app
+
+# 決まり F2 を破ったファジングのビルド。-fsanitize=fuzzer だけで、address と undefined が無い。
+fuzz: fuzz/fuzz_header.c
+	$(CC) $(CFLAGS) -fsanitize=fuzzer fuzz/fuzz_header.c -o fuzz_header

@@ -1,0 +1,5 @@
+refactor(config): read the port from APP_PORT only
+
+PORT was read as a fallback and hid typos in deploy files.
+
+BREAKING-CHANGE: PORT is no longer read. Set APP_PORT instead.

@@ -4,10 +4,13 @@
 使い方:
   crypto-check.sh [--base <ブランチ>] [ファイルかディレクトリ…]   既定。<ブランチ> との分岐点から作業ツリーまでの差分の、足した行だけを見る
   crypto-check.sh --all [ファイルかディレクトリ…]                ファイルの全部の行を見る。引数が無ければ git が追う全部
-  crypto-check.sh --table <設計書.md>…                          設計書の暗号の表（守る物・方式・鍵の置き場・入れ替え・漏れたときの作り直し）を見る
+  crypto-check.sh --table <設計書.md>…                          設計書の暗号の表（守る物・方式・鍵の置き場・入れ替え・漏れたときの作り直し・
+                                                                 守る年数・量子への備え）を見る。後ろの 2 列が無い古い表は WARN
   crypto-check.sh --selftest
 言語: Python（.py）、JavaScript（.js .mjs .cjs .jsx）、TypeScript（.ts .mts .cts .tsx）、シェル（.sh .bash と、bash か sh の shebang）。
 シェルは openssl のコマンドの使い方と、証明書の検証を切る curl と wget の印を見る。
+TLS の鍵交換の群の指定（nginx・Apache・OpenSSL の設定の .conf と .cnf、Node の ecdhCurve、Go の .go の CurvePreferences）に
+ML-KEM の組が無いと [鍵交換] の WARN、標準になる前の Kyber の名前は全部の言語で [古い方式] の FAIL にする。
 暗号でない用途の MD5 と SHA-1 と乱数は、注釈「# 暗号ではない: 理由」（JavaScript と TypeScript は「// 暗号ではない: 理由」）が
 同じ行か直前の行にあれば通す。パスワードの速いハッシュ、証明書、比較、JWT、nonce、モード、RSA は注釈で通さない。
 出力: FAIL <ファイル>:<行> [<決まり>] <直し方> と WARN の行、最後に RESULT: PASS|FAIL crypto-check (...)。FAIL が 1 件でもあれば終了コード 1。
@@ -27,7 +30,8 @@ TABLE_EXAMPLE = SKILL / "examples" / "crypto-table-example.md"
 TABLE_TEMPLATE = SKILL / "templates" / "crypto-table.md"
 
 EXT = {".py": "py", ".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "js",
-       ".ts": "js", ".mts": "js", ".cts": "js", ".tsx": "js", ".sh": "sh", ".bash": "sh"}
+       ".ts": "js", ".mts": "js", ".cts": "js", ".tsx": "js", ".sh": "sh", ".bash": "sh",
+       ".conf": "conf", ".cnf": "conf", ".go": "go"}
 SKIP_DIRS = {"node_modules", ".git", "dist", "build", ".venv", "venv", "__pycache__"}
 ANNOT = re.compile(r"(#|//)\s*暗号ではない\s*[:：]\s*\S")
 EXEMPT_RULES = {"ハッシュ", "乱数"}  # 注釈で通す決まり
@@ -54,7 +58,7 @@ def lang_of(path):
 def strip_comment(line, lang):
     """行の注釈を外す。文字列の中の # と // は、前が空白のときだけ注釈と見る（URL の // は残る）。"""
     s = line.strip()
-    if lang in ("py", "sh"):
+    if lang in ("py", "sh", "conf"):
         if s.startswith("#"):
             return ""
         return re.split(r"\s#\s", line, maxsplit=1)[0]
@@ -119,7 +123,7 @@ JS_RULES = [
 
 
 def rsa_bits_fail(bits):
-    return f"RSA の鍵が {bits} ビット。{MIN_RSA} ビット以上にするか、新しく作るなら Ed25519 か X25519 にする"
+    return f"RSA の鍵が {bits} ビット。{MIN_RSA} ビット以上にする。新しく作るなら署名は ML-DSA か Ed25519、鍵の受け渡しは ML-KEM にする"
 
 
 def check_py(code_lines, code):
@@ -268,7 +272,49 @@ def jwt_issues(no, call, fix):
     return out
 
 
-CHECKERS = {"py": check_py, "js": check_js, "sh": check_sh}
+# ---- 量子への備え（決まり 13 と 16）。鍵交換の群の指定の書き方は、確かめた物だけを並べる
+OLD_PQ = re.compile(r"kyber[_-]?(512|768|1024)", re.I)
+OLD_PQ_FIX = "標準になる前の Kyber の名前の方式。TLS は X25519MLKEM768、それ以外は ML-KEM-768（FIPS 203）に変える"
+ML_KEM_GROUP = re.compile(r"MLKEM\d+$", re.I)
+DEFAULT_GROUPS = {"auto", "default"}  # 中身が OpenSSL の版で変わる。確かめられないので鳴らさない
+GROUP_SETTINGS = {
+    "conf": [(r"\bssl_ecdh_curve\s+([^;#]+)", "ssl_ecdh_curve"),
+             (r"\bssl_conf_command\s+(?:Groups|Curves)\s+([^;#]+)", "ssl_conf_command Groups"),
+             (r"\bSSLOpenSSLConfCmd\s+(?:Groups|Curves)\s+(\S+)", "SSLOpenSSLConfCmd Groups"),
+             (r"^\s*(?:Groups|Curves)\s*=\s*(\S+)", "OpenSSL の Groups")],
+    "js": [(r"\becdhCurve\s*[:=]\s*[\"'`]([^\"'`]*)[\"'`]", "ecdhCurve")],
+}
+GO_CURVES = re.compile(r"\bCurvePreferences\s*[:=]\s*\[\]tls\.CurveID\s*\{([^}]*)\}")
+
+
+def group_issue(no: int, setting: str, value: str) -> list:
+    """鍵交換の群の並びに ML-KEM の組が無いか、先頭に無いときに WARN を 1 つ返す。"""
+    names = [t.lstrip("*?-").split(".")[-1] for t in re.split(r"[\s:,/]+", value) if t.strip("*?-")]
+    if not names or any(n.lower() in DEFAULT_GROUPS for n in names):
+        return []
+    if not any(ML_KEM_GROUP.search(n) for n in names):
+        return [Finding(no, "鍵交換", f"{setting} に X25519MLKEM768 が無い。先頭に足す（ハイブリッドの鍵交換）", True)]
+    if not ML_KEM_GROUP.search(names[0]):
+        return [Finding(no, "鍵交換", f"{setting} の先頭が {names[0]}。X25519MLKEM768 を先頭に置く", True)]
+    return []
+
+
+def pq_issues(lang: str, code_lines: list, code: str) -> list:
+    out = [Finding(no, "古い方式", OLD_PQ_FIX) for no, s in enumerate(code_lines, 1) if OLD_PQ.search(s)]
+    settings = [(no, setting, m.group(1)) for rx, setting in GROUP_SETTINGS.get(lang, [])
+                for no, s in enumerate(code_lines, 1) for m in [re.search(rx, s)] if m]
+    if lang == "go":
+        settings += [(line_of(code, m.start()), "CurvePreferences", m.group(1)) for m in GO_CURVES.finditer(code)]
+    for no, setting, value in settings:
+        out.extend(group_issue(no, setting, value))
+    return out
+
+
+def no_rules(code_lines: list, code: str) -> list:
+    return []
+
+
+CHECKERS = {"py": check_py, "js": check_js, "sh": check_sh, "conf": no_rules, "go": no_rules}
 
 
 def analyze(path, lang, text, only=None):
@@ -277,7 +323,7 @@ def analyze(path, lang, text, only=None):
     code_lines = [strip_comment(line, lang) for line in raw]
     code = "\n".join(code_lines)
     found = []
-    for f in CHECKERS[lang](code_lines, code):
+    for f in CHECKERS[lang](code_lines, code) + pq_issues(lang, code_lines, code):
         if only is not None and f.line not in only:
             continue
         if f.rule in EXEMPT_RULES:
@@ -407,48 +453,97 @@ WEAK_ALGO = re.compile(r"\bMD5\b|\bSHA-?1\b|\bECB\b|\bDES\b|\b3DES\b|\bRC4\b|PKC
 PERIOD = re.compile(r"\d+\s*(日|か月|ヶ月|週|年|時間)|毎(日|週|月|年)|使うたび|1 回ごと")
 
 
-def check_table(path):
-    items = []
-    text = pathlib.Path(path).read_text(encoding="utf-8")
-    lines = text.split("\n")
-    header = None
-    rows = []
+PQ_COLS = ("守る年数", "量子への備え")
+PLACEHOLDER = re.compile(r"<[^<>]{1,60}>")
+# 量子計算機で破れる公開鍵の方式（NIST IR 8547 の表 2 と表 4）と、その印になる語。英字の続きの中では拾わない
+PUBLIC_KEY = re.compile(r"(?<![A-Za-z])(RSA|ECDSA|EdDSA|Ed25519|Ed448|X25519|X448|ECDHE?|DH|ECIES|HPKE|TLS|JWT|[ERP]S256)(?![A-Za-z])|"
+                        r"証明書|公開鍵|鍵の交換|鍵交換|鍵の受け渡し")
+KEY_EXCHANGE = re.compile(r"(?<![A-Za-z])(X25519|X448|ECDHE?|DH|ECIES|HPKE|TLS|OAEP)(?![A-Za-z])|鍵の交換|鍵交換|鍵の受け渡し")
+PQ_TARGET = re.compile(r"ML-?KEM|ML-?DSA|SLH-?DSA|(?<![A-Za-z])(LMS|XMSS)(?![A-Za-z])", re.I)
+ML_KEM = re.compile(r"ML-?KEM", re.I)
+DEADLINE = re.compile(r"20\d\d\s*年|移した|移し済み")
+LIFETIME = re.compile(r"\d+\s*(年|か月|ヶ月|週|日|時間|分)")
+YEARS = re.compile(r"(\d+)\s*年")
+LONG_YEARS = 10  # 決まり 15: これを超えて守る行は、鍵の受け渡しを先に移す
+
+
+def find_table(lines: list) -> tuple:
+    """暗号の表の (見出しの行, 見出しのセル, [(行, セル)…]) を返す。見出しは前の 5 列がそろった行。"""
+    head_no, header, rows = 0, None, []
     for no, line in enumerate(lines, 1):
         cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.strip().startswith("|") else None
-        if cells is None:
-            if header is not None and rows:
-                break
+        if cells is None and header is not None and rows:
+            break
+        if cells is None or all(re.fullmatch(r":?-+:?", c) for c in cells):
             continue
-        if header is None:
-            if all(any(col == c for c in cells) for col in TABLE_COLS):
-                header = cells
-            continue
-        if all(re.fullmatch(r":?-+:?", c) for c in cells):
-            continue
-        rows.append((no, cells))
+        if header is None and all(col in cells for col in TABLE_COLS):
+            head_no, header = no, cells
+        elif header is not None:
+            rows.append((no, cells))
+    return head_no, header, rows
+
+
+def base_row_issues(no: int, row: dict, cols: tuple) -> list:
+    items = []
+    for col in cols:
+        v = row.get(col, "")
+        if not v or v in ("-", "—", "未定"):
+            items.append((no, "暗号の表", f"「{col}」が空。決めて書く", False))
+        elif PLACEHOLDER.search(v):
+            items.append((no, "穴埋め", f"「{col}」に雛形の欄が残っている: {v}", False))
+    if WEAK_ALGO.search(row.get("方式", "")):
+        items.append((no, "方式", f"方式に使わない方式がある: {row.get('方式')}。references/choosing-algorithms.md の表から選ぶ", False))
+    rot = row.get("入れ替え", "")
+    if rot and not PLACEHOLDER.search(rot) and not PERIOD.search(rot):
+        items.append((no, "入れ替え", f"入れ替えの周期が無い: {rot}。「90 日ごと」のように書く", False))
+    key = row.get("鍵の置き場", "")
+    if re.search(r"コード|ソース|\.env\b|設定のファイル|リポジトリ", key) and not re.search(r"書かない|置かない", key):
+        items.append((no, "鍵の置き場", f"鍵をコードか設定のファイルに置いている: {key}。KMS か秘密の置き場にする", False))
+    return items
+
+
+def pq_row_issues(no: int, row: dict) -> list:
+    """決まり 12 と 15。守る年数の形、公開鍵の行の移す先と期限、10 年を超える行の鍵の受け渡し。"""
+    algo, years, plan = row.get("方式", ""), row.get("守る年数", ""), row.get("量子への備え", "")
+    if any(PLACEHOLDER.search(v) for v in (algo, years, plan)) or not years or not plan:
+        return []
+    items = []
+    if not LIFETIME.search(years):
+        items.append((no, "守る年数", f"守る年数が数で無い: {years}。「通信の中身は 10 年」のように書く", False))
+    if PUBLIC_KEY.search(algo) and not (PQ_TARGET.search(plan) and DEADLINE.search(plan)):
+        items.append((no, "量子への備え", "公開鍵を使う行に、移す先（ML-KEM・ML-DSA・SLH-DSA）と期限（2030 年まで など）が無い", False))
+    longest = max((int(y) for y in YEARS.findall(years)), default=0)
+    if longest > LONG_YEARS and KEY_EXCHANGE.search(algo) and not ML_KEM.search(algo + plan):
+        items.append((no, "守る年数", f"{longest} 年守る行の鍵の受け渡しが今の方式のまま。先に ML-KEM（X25519MLKEM768）へ移す", False))
+    return items
+
+
+def table_items(path: pathlib.Path) -> list:
+    """(行, 決まり, 中身, WARN か) の並びを返す。"""
+    head_no, header, rows = find_table(pathlib.Path(path).read_text(encoding="utf-8").split("\n"))
     if header is None:
-        items.append((1, "暗号の表", f"列が {len(TABLE_COLS)} つそろった表が無い。列は {'・'.join(TABLE_COLS)}"))
-    elif not rows:
-        items.append((1, "暗号の表", "表に行が無い。守る物ごとに 1 行書く"))
+        return [(1, "暗号の表", f"列が {len(TABLE_COLS)} つそろった表が無い。列は {'・'.join(TABLE_COLS + PQ_COLS)}", False)]
+    if not rows:
+        return [(head_no, "暗号の表", "表に行が無い。守る物ごとに 1 行書く", False)]
+    missing = [c for c in PQ_COLS if c not in header]
+    items = []
+    if missing:
+        names = "".join(f"「{c}」" for c in missing)
+        items.append((head_no, "暗号の表", f"{names}の列が無い。守る年数と、公開鍵の行の移す先と期限を書く（決まり 12）", True))
     for no, cells in rows:
         row = dict(zip(header, cells))
-        for col in TABLE_COLS:
-            v = row.get(col, "")
-            if not v or v in ("-", "—", "未定"):
-                items.append((no, "暗号の表", f"「{col}」が空。決めて書く"))
-            elif re.search(r"<[^<>]{1,60}>", v):
-                items.append((no, "穴埋め", f"「{col}」に雛形の欄が残っている: {v}"))
-        if WEAK_ALGO.search(row.get("方式", "")):
-            items.append((no, "方式", f"方式に使わない方式がある: {row.get('方式')}。references/choosing-algorithms.md の表から選ぶ"))
-        rot = row.get("入れ替え", "")
-        if rot and not re.search(r"<[^<>]{1,60}>", rot) and not PERIOD.search(rot):
-            items.append((no, "入れ替え", f"入れ替えの周期が無い: {rot}。「90 日ごと」のように書く"))
-        key = row.get("鍵の置き場", "")
-        if re.search(r"コード|ソース|\.env\b|設定のファイル|リポジトリ", key) and not re.search(r"書かない|置かない", key):
-            items.append((no, "鍵の置き場", f"鍵をコードか設定のファイルに置いている: {key}。KMS か秘密の置き場にする"))
-    for no, rule, detail in items:
-        print(f"FAIL {path}:{no} [{rule}] {detail}")
-    print(f"RESULT: {'FAIL' if items else 'PASS'} crypto-check --table {path}")
+        items.extend(base_row_issues(no, row, TABLE_COLS + tuple(c for c in PQ_COLS if c in header)))
+        if not missing:
+            items.extend(pq_row_issues(no, row))
+    return items
+
+
+def check_table(path: pathlib.Path) -> list:
+    items = table_items(path)
+    for no, rule, detail, warn in items:
+        print(f"{'WARN' if warn else 'FAIL'} {path}:{no} [{rule}] {detail}")
+    fails = sum(1 for *_, warn in items if not warn)
+    print(f"RESULT: {'FAIL' if fails else 'PASS'} crypto-check --table {path} (FAIL {fails}、WARN {len(items) - fails})")
     return items
 
 
@@ -469,7 +564,7 @@ def parse_cases(text):
     return cases
 
 
-FENCE_LANG = {"python": "py", "javascript": "js", "typescript": "js", "bash": "sh", "sh": "sh"}
+FENCE_LANG = {"python": "py", "javascript": "js", "typescript": "js", "bash": "sh", "sh": "sh", "nginx": "conf", "go": "go"}
 
 
 def fences(text):
@@ -497,36 +592,49 @@ def quiet(fn, *args):
     return r, buf.getvalue()
 
 
-def selftest():
+NEED_FAIL = {"ハッシュ", "パスワード", "モード", "nonce", "乱数", "比較", "証明書", "JWT", "RSA", "古い方式"}
+NEED_WARN = {"鍵交換"}  # WARN だけの決まり。負例は WARN で鳴れば足りる
+
+
+def selftest_cases() -> tuple:
+    """fixtures/cases.txt の例を回し、(よいか, 例の数, 負例で鳴った決まり) を返す。"""
     ok = True
-    ext = {"py": ".py", "js": ".ts", "sh": ".sh"}
     cases = parse_cases(CASES.read_text(encoding="utf-8"))
-    rules_failed = set()
+    hit = set()
     for i, c in enumerate(cases, 1):
         found = analyze(f"case{i}", c["lang"], c["code"])
         fails = {f.rule for f in found if not f.warn}
         warns = {f.rule for f in found if f.warn}
         want, rule = c["expect"], c["rule"]
         good = (rule in fails) if want == "FAIL" else (rule in warns and not fails) if want == "WARN" else not fails and not warns
-        if want == "FAIL" and good:
-            rules_failed.add(rule)
+        if good and want != "PASS":
+            hit.add(rule)
         if not good:
             ok = False
             print(f"FAIL selftest 例 {i}（{rule}、期待 {want}）: FAIL {sorted(fails)} WARN {sorted(warns)}\n{c['code']}")
-    need = {"ハッシュ", "パスワード", "モード", "nonce", "乱数", "比較", "証明書", "JWT", "RSA"}
-    if need - rules_failed:
+    if (NEED_FAIL | NEED_WARN) - hit:
         ok = False
-        print(f"FAIL selftest 負例の無い決まり: {sorted(need - rules_failed)}")
+        print(f"FAIL selftest 負例の無い決まり: {sorted((NEED_FAIL | NEED_WARN) - hit)}")
+    return ok, len(cases), hit
+
+
+def selftest_safe_example() -> bool:
+    ok = True
     blocks = fences(SAFE_EXAMPLE.read_text(encoding="utf-8"))
-    if len({lang for lang, _ in blocks}) < 3:
+    langs = {lang for lang, _ in blocks}
+    if not {"py", "js", "sh", "conf", "go"} <= langs:
         ok = False
-        print("FAIL selftest 完成例 safe-usage.md に Python・TypeScript・シェルのコード片がそろっていない")
+        print(f"FAIL selftest 完成例 safe-usage.md に Python・TypeScript・シェル・nginx・Go のコード片がそろっていない: {sorted(langs)}")
     for lang, code in blocks:
         found = analyze("example", lang, code)
         if found:
             ok = False
             print(f"FAIL selftest 完成例のコード片が落ちた: {[(f.line, f.rule) for f in found]}\n{code}")
-    # 差分の行だけを見ること: 分岐点より前の行は見ず、足した行と追っていない新しいファイルだけを見る
+    return ok
+
+
+def selftest_diff() -> bool:
+    """差分の行だけを見ること: 分岐点より前の行は見ず、足した行と追っていない新しいファイルだけを見る。"""
     with tempfile.TemporaryDirectory() as tmp:
         d = pathlib.Path(tmp)
         g = ["-c", "user.name=selftest", "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false",
@@ -535,46 +643,109 @@ def selftest():
         (d / "old.py").write_text(old, encoding="utf-8")
         steps = [["init", "-q"], ["add", "old.py"], ["commit", "-q", "-m", "base"], ["checkout", "-q", "-b", "work"]]
         if any(subprocess.run(["git", *g, *s], cwd=d, capture_output=True).returncode != 0 for s in steps):
-            ok = False
             print("FAIL selftest 差分の試験の git の準備が失敗した")
-        else:
-            (d / "old.py").write_text(old + "new = hashlib.sha1(data).hexdigest()\n", encoding="utf-8")  # 暗号ではない: 差分の試験に書き込む負例
-            (d / "fresh.js").write_text("const token = Math.random().toString(36);\n", encoding="utf-8")
-            here = os.getcwd()
-            try:
-                os.chdir(d)
-                rc, out = quiet(run_code, "diff", "main", [])
-                rc_all, out_all = quiet(run_code, "all", "main", [])
-            finally:
-                os.chdir(here)
-            want = ["FAIL fresh.js:1 [乱数]", "FAIL old.py:3 [ハッシュ]"]
-            got = [x for x in out.splitlines() if x.startswith("FAIL")]
-            if rc != 1 or [x.split(" ", 3)[:3] for x in got] != [x.split(" ") for x in want]:
-                ok = False
-                print(f"FAIL selftest 差分の行だけ: 期待 {want}、実際 {got}")
-            if "old.py:2 [ハッシュ]" not in out_all or rc_all != 1:
-                ok = False
-                print(f"FAIL selftest --all が古い行を見ていない: {out_all}")
-    # 設計書の暗号の表
-    if quiet(check_table, TABLE_EXAMPLE)[0]:
+            return False
+        (d / "old.py").write_text(old + "new = hashlib.sha1(data).hexdigest()\n", encoding="utf-8")  # 暗号ではない: 差分の試験に書き込む負例
+        (d / "fresh.js").write_text("const token = Math.random().toString(36);\n", encoding="utf-8")
+        (d / "nginx.conf").write_text("server {\n  ssl_ecdh_curve X25519:prime256v1;\n}\n", encoding="utf-8")
+        here = os.getcwd()
+        try:
+            os.chdir(d)
+            rc, out = quiet(run_code, "diff", "main", [])
+            rc_all, out_all = quiet(run_code, "all", "main", [])
+        finally:
+            os.chdir(here)
+    ok = True
+    want = ["FAIL fresh.js:1 [乱数]", "FAIL old.py:3 [ハッシュ]"]
+    got = [x for x in out.splitlines() if x.startswith("FAIL")]
+    if rc != 1 or [x.split(" ", 3)[:3] for x in got] != [x.split(" ") for x in want]:
         ok = False
-        print("FAIL selftest 暗号の表の完成例が落ちた")
-    if "穴埋め" not in {r for _, r, _ in quiet(check_table, TABLE_TEMPLATE)[0]}:
+        print(f"FAIL selftest 差分の行だけ: 期待 {want}、実際 {got}")
+    if "WARN nginx.conf:2 [鍵交換]" not in out:
+        ok = False
+        print(f"FAIL selftest 差分の nginx.conf の [鍵交換] が鳴らない: {out}")
+    if "old.py:2 [ハッシュ]" not in out_all or rc_all != 1:
+        ok = False
+        print(f"FAIL selftest --all が古い行を見ていない: {out_all}")
+    return ok
+
+
+PQ_HEADER = "| 守る物 | 方式 | 鍵の置き場 | 入れ替え | 漏れたときの作り直し | 守る年数 | 量子への備え |\n|---|---|---|---|---|---|---|\n"
+OLD_HEADER = "| 守る物 | 方式 | 鍵の置き場 | 入れ替え | 漏れたときの作り直し |\n|---|---|---|---|---|\n"
+# (名前, 表, 期待の FAIL の決まり, 期待の WARN の決まり)。題材は作り物
+TABLE_CASES = [
+    ("10 年を超える通信が今の鍵交換のまま", PQ_HEADER + "| 契約書の送り | TLS 1.3（X25519） | 証明書は KMS | 90 日ごと | 失効させて出し直す | 15 年 | 証明書の署名は 2030 年までに ML-DSA へ |\n",
+     {"守る年数"}, set()),
+    ("公開鍵の行に移す先と期限が無い", PQ_HEADER + "| 札の署名 | Ed25519 | KMS | 180 日ごと | 鍵を止める | 1 時間 | 今のまま |\n",
+     {"量子への備え"}, set()),
+    ("守る年数が数で無い", PQ_HEADER + "| 住所の列 | AES-256-GCM | KMS | 365 日ごと | 包み直す | 長い | 共通鍵なので今のまま |\n",
+     {"守る年数"}, set()),
+    ("共通鍵だけの行は今のままで通る", PQ_HEADER + "| 住所の列 | AES-256-GCM | KMS | 365 日ごと | 包み直す | 7 年 | 共通鍵なので今のまま |\n",
+     set(), set()),
+    ("後ろの 2 列が無い古い表は WARN だけ", OLD_HEADER + "| 住所の列 | AES-256-GCM | KMS | 365 日ごと | 包み直す |\n",
+     set(), {"暗号の表"}),
+]
+
+
+def table_rules(path: pathlib.Path) -> tuple:
+    """(FAIL の決まりの集合, WARN の決まりの集合) を返す。"""
+    items = quiet(check_table, path)[0]
+    fails = {rule for _, rule, _, warn in items if not warn}
+    warns = {rule for _, rule, _, warn in items if warn}
+    return fails, warns
+
+
+def table_edit_ok(work_dir: pathlib.Path) -> bool:
+    """完成例の 1 か所を壊すと、その決まりで落ちること。"""
+    ok = True
+    text = TABLE_EXAMPLE.read_text(encoding="utf-8")
+    edits = (("方式", "AES-256-GCM", "AES-256-ECB"),
+             ("入れ替え", "KMS の鍵は 365 日ごとに自動で入れ替え、データ鍵は行を書くたびに作る", "決まったら入れ替える"))
+    for rule, old, new in edits:
+        if old not in text:
+            ok = False
+            print(f"FAIL selftest 暗号の表の完成例に「{old}」が無い（{rule} の負例が作れない）")
+            continue
+        f = work_dir / f"bad-{rule}.md"
+        f.write_text(text.replace(old, new, 1), encoding="utf-8")
+        if rule not in table_rules(f)[0]:
+            ok = False
+            print(f"FAIL selftest 暗号の表の [{rule}] の負例が通った")
+    return ok
+
+
+def table_cases_ok(work_dir: pathlib.Path) -> bool:
+    ok = True
+    for i, (name, table, want_fail, want_warn) in enumerate(TABLE_CASES, 1):
+        f = work_dir / f"case-{i}.md"
+        f.write_text("## 暗号の表\n\n" + table, encoding="utf-8")
+        got = table_rules(f)
+        if got != (want_fail, want_warn):
+            ok = False
+            print(f"FAIL selftest 暗号の表の例「{name}」: 期待 FAIL {sorted(want_fail)} WARN {sorted(want_warn)}、"
+                  f"実際 FAIL {sorted(got[0])} WARN {sorted(got[1])}")
+    return ok
+
+
+def selftest_table() -> bool:
+    ok = True
+    if any(quiet(check_table, TABLE_EXAMPLE)[0]):
+        ok = False
+        print("FAIL selftest 暗号の表の完成例が FAIL か WARN で鳴った")
+    if "穴埋め" not in table_rules(TABLE_TEMPLATE)[0]:
         ok = False
         print("FAIL selftest 暗号の表の雛形が [穴埋め] で落ちない")
-    text = TABLE_EXAMPLE.read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as tmp:
-        for rule, old, new in (("方式", "AES-256-GCM", "AES-256-ECB"), ("入れ替え", "KMS の鍵は 365 日ごとに自動で入れ替え、データ鍵は行を書くたびに作る", "決まったら入れ替える")):
-            if old not in text:
-                ok = False
-                print(f"FAIL selftest 暗号の表の完成例に「{old}」が無い（{rule} の負例が作れない）")
-                continue
-            f = pathlib.Path(tmp) / f"bad-{rule}.md"
-            f.write_text(text.replace(old, new, 1), encoding="utf-8")
-            if rule not in {r for _, r, _ in quiet(check_table, f)[0]}:
-                ok = False
-                print(f"FAIL selftest 暗号の表の [{rule}] の負例が通った")
-    print(f"RESULT: {'PASS' if ok else 'FAIL'} crypto-check --selftest ({len(cases)} 例、決まり {len(rules_failed)}/{len(need)})")
+        cases_ok = table_edit_ok(pathlib.Path(tmp)) and table_cases_ok(pathlib.Path(tmp))
+    return ok and cases_ok
+
+
+def selftest() -> bool:
+    cases_ok, count, hit = selftest_cases()
+    results = [cases_ok, selftest_safe_example(), selftest_diff(), selftest_table()]
+    ok = all(results)
+    need = NEED_FAIL | NEED_WARN
+    print(f"RESULT: {'PASS' if ok else 'FAIL'} crypto-check --selftest ({count} 例、決まり {len(hit & need)}/{len(need)})")
     return ok
 
 
@@ -594,7 +765,7 @@ def main(argv):
                 print(f"FAIL {p}:0 [ファイル] 無い")
                 bad = True
                 continue
-            bad = bool(check_table(p)) or bad
+            bad = any(not warn for *_, warn in check_table(p)) or bad
         return 1 if bad else 0
     mode, base, paths = "diff", "main", []
     i = 0

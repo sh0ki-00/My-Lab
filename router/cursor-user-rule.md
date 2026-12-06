@@ -34,7 +34,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 - 「なぜ」「仕組み」「分からない」と問われたら、`tmp/skills/ja-professor/SKILL.md`（教授の解説の型）を開き、その型で答える。無ければ、答え、全体像、用語、仕組み、例、手順、確認の問いの順で答える。一文の運びは `tmp/skills/ja-fluent/SKILL.md` に従う。
 - 無い数字を作らない。測っていない値や、実行していない検証を「確認した」と書かない。
 - 返信は手紙の型で書く。結論 1 文、根拠 1〜2 文、次にすること 1 文を 1 つの段落にし、1 行 1 文を縦に並べない。受付番号や役割の数を書かない。
-- 文書を書くときは、先にそのプロジェクトにある同じ種類の文書を `ls` と `cat` で探す。型は 8 種類で、手順書・運用設計書・調査報告書・ポストモーテム・要件定義書・仕様書・データ分析・チェックリストを指す。あれば、その節構成と文体に合わせる。無いときだけ `tmp/skills/documents/templates/` の雛形を使う。手順は番号付きの 1 行 1 操作で、コマンドと期待結果を操作の直下に置き、理由は注意事項に分ける。調査報告書は結論に確信度を、ポストモーテムは対策に担当と期限を、要件定義書は要件に優先度と受け入れ基準を付ける。チェックリストは表にせず、`- [ ]` で始まる 1 行 1 確認で書く。
+- 文書を書くときは、先にそのプロジェクトにある同じ種類の文書を `ls` と `cat` で探す。型は 11 種類で、手順書・運用設計書・調査報告書・ポストモーテム・要件定義書・仕様書・データ分析・チェックリスト・README・変更の記録・議事録を指す。あれば、その節構成と文体に合わせる。無いときだけ `tmp/skills/documents/templates/` の雛形を使う。手順は番号付きの 1 行 1 操作で、コマンドと期待結果を操作の直下に置き、理由は注意事項に分ける。調査報告書は結論に確信度を、ポストモーテムは対策に担当と期限を、要件定義書は要件に優先度と受け入れ基準を付ける。チェックリストは表にせず、`- [ ]` で始まる 1 行 1 確認で書く。
 
 ### 型の引き方
 
@@ -43,6 +43,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 作る物 | 型 |
 |---|---|
 | PR 文 | `tmp/skills/git-pr/templates/pr-template.md`（書き方は `tmp/skills/git-pr/SKILL.md`） |
+| commit 文、commit の切り方の表 | `tmp/skills/git-commit/templates/commit-message.txt`（型つきの履歴なら `commit-message-typed.txt`、組が 2 つ以上なら `commit-plan.md`。書き方は `tmp/skills/git-commit/SKILL.md`。書いたら commit-check を回す） |
 | Issue 文 | `tmp/skills/git-issue/templates/issue-template.md`（書き方は `tmp/skills/git-issue/SKILL.md`） |
 | 返信・回答の文、失敗の連絡 | `tmp/skills/reply/templates/qa-reply.md` か `tmp/skills/reply/templates/failure-notice.md`（書き方は `tmp/skills/reply/SKILL.md`。質問に 1 問ずつ結論から答える） |
 | 他人の PR のレビュー文 | `tmp/skills/git-review/templates/review-template.md`（書き方は `tmp/skills/git-review/SKILL.md`。差分より先に紐づく Issue を読む） |
@@ -53,9 +54,10 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | シェルスクリプト（.sh） | `tmp/skills/shell/templates/script.sh`（書き方は `tmp/skills/shell/SKILL.md`。書いたら sh-check を回す） |
 | C のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/c/templates/Makefile` と `tmp/skills/c/templates/compile_flags.txt`（書き方は `tmp/skills/c/SKILL.md`。書いたら c-check を回す） |
 | C++ のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/cpp/templates/Makefile` と `tmp/skills/cpp/templates/compile_flags.txt`（書き方は `tmp/skills/cpp/SKILL.md`。書いたら cpp-check を回す） |
+| C と C++ のファジングの入口 | `tmp/skills/c/templates/fuzz/fuzz_target.c` か `tmp/skills/cpp/templates/fuzz/fuzz_target.cpp`（回し手は同じ置き場の run_inputs。書き方は `tmp/skills/c/references/fuzzing.md`。書いたら c-check か cpp-check を回す） |
 | FastAPI のアプリの型と設定の読み方 | `tmp/skills/backend/templates/python-web/`（書き方は `tmp/skills/backend/references/python-web.md`。書いたら pyweb-check と py-check を回す） |
 | gRPC の .proto と GraphQL のサーバーの設定 | `tmp/skills/backend/templates/graphql-grpc/`（書き方は `tmp/skills/backend/references/graphql-grpc.md`。書いたら graphql-grpc-check を回す） |
-| 手順書などの 8 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
+| 手順書などの 11 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |
 | 設計書・ADR・テストの戦略・AI の機能・AI エージェント | `tmp/skills/architect/templates/` |
 | API の契約・設計と実装計画 | `tmp/skills/backend/templates/` |
 | SQL の問い合わせ（.sql） | `tmp/skills/sql/templates/query-template.sql`（書き方は `tmp/skills/sql/SKILL.md`。検査は `tmp/skills/sql/scripts/sql-files-check.sh`） |
@@ -68,8 +70,10 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 認証の設計・侵入テストの計画と報告 | `tmp/skills/security/templates/` |
 | Web の守りの設定（推すヘッダー、Express・Next.js・FastAPI での付け方） | `tmp/skills/security/templates/web-hardening/`（決まりは `tmp/skills/security/references/web-hardening.md`。検査は `tmp/skills/security/scripts/web-hardening-check.sh`） |
 | MCP の設定（.mcp.json など） | `tmp/skills/security/examples/mcp-config/mcp.json`（決まりは `tmp/skills/architect/references/agents-and-mcp.md` の 6 節。書いたら `tmp/skills/security/scripts/mcp-config-check.sh` を回す） |
+| 脅威モデル（STRIDE・信頼の境界・扱い） | `tmp/skills/security/templates/threat-model.md`（決まりは `tmp/skills/security/references/threat-modeling.md`。書いたら `tmp/skills/security/scripts/threat-model-check.sh` を回す） |
 | 設計書の暗号の表 | `tmp/skills/crypto/templates/crypto-table.md`（書き方は `tmp/skills/crypto/SKILL.md`。コードの差分は `tmp/skills/crypto/scripts/crypto-check.sh` で検査する） |
 | 事業判断メモ | `tmp/skills/ceo/templates/` |
+| 不具合の切り分けの記録 | `tmp/skills/debug/templates/debug-record.md`（書き方は `tmp/skills/debug/SKILL.md`。直す前に再現し、書いたら debug-check を回す） |
 | 完了報告 | `tmp/skills/verify/templates/completion-report.md` |
 | 試すことの TODO リストとレッド・グリーンの証拠 | `tmp/skills/tdd/templates/tdd-log.md`（書き方は `tmp/skills/tdd/SKILL.md`。完了の報告に写す） |
 | コードの自己点検 | `tmp/skills/coding/templates/code-self-check.md`（書き方は `tmp/skills/coding/SKILL.md`。完了の報告か PR 文に写す） |

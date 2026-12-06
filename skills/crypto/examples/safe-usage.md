@@ -1,7 +1,7 @@
 # 完成例: 暗号の安全な使い方のコード片
 
 > **3 行でわかる要約**
-> 1. 暗号を使う所で、そのまま写してよい書き方を、Python と TypeScript とシェルで並べた完成例です。
+> 1. 暗号を使う所で写してよい書き方の完成例です。Python・TypeScript・シェル・nginx・Go で並べました。
 > 2. どのコード片も、標準のライブラリの高い水準の API だけを使い、`scripts/crypto-check.sh` を通ります。
 > 3. 鍵は KMS（鍵を預かる管理の仕組み）か秘密の置き場から読む前提で、コードに鍵の値は書いていません。
 
@@ -22,6 +22,8 @@
 | HMAC | 共通の鍵とハッシュで作る、改ざんの検出の印 |
 | 定数時間の比較 | 一致した字の数で時間が変わらない比べ方。署名の当て推量を防ぐ |
 | JWT | 署名つきの小さな JSON の札。alg の欄に署名の方式が入る |
+| 鍵交換の群 | TLS の鍵交換で使う方式の並び。先頭ほど優先する |
+| X25519MLKEM768 | X25519 と ML-KEM-768（量子計算機でも破れない鍵の受け渡し）を組んだ、ハイブリッドの群 |
 
 ## データを暗号化する（Python）
 
@@ -129,7 +131,7 @@ export function readClaims(token: string, publicKey: string) {
 
 ## 鍵と指紋をシェルで作る
 
-新しい署名の鍵は Ed25519 で作り、RSA が要る相手には 3072 ビットで作ります。配る物の指紋（ハッシュの値）は、SHA-256 で取って一緒に置きます。
+新しい署名の鍵は Ed25519 で作り、RSA が要る相手には 3072 ビットで作ります。どちらも 2030 年のあとに非推奨なので、暗号の表の「量子への備え」に ML-DSA へ移す期限を書きます。配る物の指紋（ハッシュの値）は、SHA-256 で取って一緒に置きます。
 
 ```bash
 openssl genpkey -algorithm ed25519 -out signing.key
@@ -139,3 +141,30 @@ openssl rand -hex 32
 ```
 
 RSA の暗号化がどうしても要るときは、`openssl pkeyutl -encrypt -pkeyopt rsa_padding_mode:oaep` のように OAEP を付けます。
+
+## TLS の鍵交換を量子に備える（nginx・TypeScript・Go）
+
+新しく作る通信は、鍵交換の群の先頭に X25519MLKEM768 を置きます。今集めて後で解く攻撃（通信を今録っておき、量子計算機ができてから解く攻撃）があるので、鍵の受け渡しは署名より先に移します。相手が ML-KEM を持たなくても、次の X25519 でつながります。
+
+```nginx
+ssl_protocols TLSv1.3 TLSv1.2;
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+```
+
+```typescript
+import { createSecureContext } from "node:tls";
+
+export const tlsContext = createSecureContext({
+  minVersion: "TLSv1.2",
+  ecdhCurve: "X25519MLKEM768:X25519:P-256",
+});
+```
+
+```go
+cfg := &tls.Config{
+	MinVersion:       tls.VersionTLS13,
+	CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519},
+}
+```
+
+nginx と Node は、組み込んだ OpenSSL が X25519MLKEM768 を知らないと起動で失敗します。入れる前に、その版で群の名前が通るかを確かめます。Go は CurvePreferences を書かなければ、1.24 から既定で X25519MLKEM768 を使います。方式の並びはコードに散らさず、1 か所の設定から読みます（決まり 14）。

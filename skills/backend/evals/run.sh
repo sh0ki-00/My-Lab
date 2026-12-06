@@ -24,6 +24,8 @@
 #      個人情報の 11 の決まり、fixtures/bad-tenancy.sql はテナントの 5 つの決まりの名前で落ちる。
 #  11) CORS と資源の名前: fixtures/bad-contract-cors-plural.json が [CORS] と [複数形] で落ち、完成例の契約は許す origin を並べる。
 #  12) Python の Web: pyweb-check の自己試験、完成例と雛形が通り、負例 fixtures/python-web/bad が 8 つの決まりで落ちて 3 つの WARN を出し、ok は通る。
+#  13) 認可のモデル: 負例 fixtures/bad-plan-authz.md が [認可の型] [既定] [認可の試験] [ログ] で落ち、計画の完成例は認可の型の WARN を出さない。
+#      backend-plan-check の自己試験（完成例の 1 か所を変えた写しで、落ちる例と誤って落ちない例）が通る。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -239,6 +241,30 @@ done
 judge "fixtures/python-web/ok で誤って落ちない" PASS "$(PYWEB_CHECK_NO_TOOLS=1 verdict pyweb-check --all "$FX/python-web/ok")"
 if bash "$ROOT/tools/check-file.sh" "$EX/python-web/pyweb-example.md" >/dev/null 2>&1; then r=PASS; else r=FAIL; fi
 judge "examples/python-web/pyweb-example.md が check-file を通る" PASS "$r"
+
+# 13) 認可のモデル（skills-next-2 の段 K）: 負例が 4 つの札で落ち、完成例は WARN を出さない
+for rule in 認可の型 既定 認可の試験 ログ; do
+  judge "fixtures/bad-plan-authz.md が「${rule}」で落ちる" PASS "$(has backend-plan-check "\\[$rule\\]" "$FX/bad-plan-authz.md")"
+done
+if bash "$S/backend-plan-check.sh" "$EX/backend-plan-order-list.md" 2>&1 | grep -q '^WARN '; then r=FAIL; else r=PASS; fi
+judge "examples/backend-plan-order-list.md は認可の型の WARN を出さない" PASS "$r"
+judge "backend-plan-check --selftest（認可のモデルの写し 7 つを含む）" PASS "$(verdict backend-plan-check --selftest)"
+
+# 14) 廃止と移行（skills-next-2 の段 F）: 負例が札で落ち、契約の負例は WARN、正例と完成例は通る
+DX="$FX/deprecation"
+judge "deprecation-check --selftest" PASS "$(verdict deprecation-check --selftest)"
+judge "examples/deprecation-plan-order-export.md（完成例）" PASS "$(verdict deprecation-check "$EX/deprecation-plan-order-export.md")"
+judge "templates/deprecation-plan.md（雛形は落ちる）" FAIL "$(verdict deprecation-check "$SKILL/templates/deprecation-plan.md")"
+for pair in "plan-no-count.md:数えた" "plan-stage-order.md:3 段" "plan-sunset-before-deprecation.md:ヘッダー" \
+            "plan-no-breaking-mark.md:記録" "plan-returns-new-result.md:並走" "plan-two-majors-one-pr.md:版上げ"; do
+  f="${pair%%:*}"
+  rule="${pair#*:}"
+  judge "fixtures/deprecation/bad/${f} が「${rule}」で落ちる" PASS "$(has deprecation-check "^FAIL .*\\[${rule}\\]" "$DX/bad/$f")"
+done
+judge "fixtures/deprecation/bad/contract-deprecated-no-sunset.json が「契約」の WARN になる" PASS "$(has deprecation-check '^WARN .*\[契約\]' "$DX/bad/contract-deprecated-no-sunset.json")"
+judge "fixtures/deprecation/ok で誤って落ちない" PASS "$(verdict deprecation-check --all "$DX/ok")"
+if bash "$S/deprecation-check.sh" "$DX/ok/contract-deprecated-with-sunset.json" 2>&1 | grep -q '^WARN '; then r=FAIL; else r=PASS; fi
+judge "fixtures/deprecation/ok/contract-deprecated-with-sunset.json は WARN を出さない" PASS "$r"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1

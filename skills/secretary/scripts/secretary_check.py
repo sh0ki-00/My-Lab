@@ -1073,6 +1073,7 @@ ROUTE_SKILL_CASES = [
     ("この C 言語のコードの警告を直して", ["c"]),
     ("main.c の strcpy を直して", ["c"]),
     ("CERT C で c-check を回して", ["c"]),
+    ("libFuzzer の入口を書いて", ["c"]),
     # C++ は cpp（段 10）。C と .h は c が受け持つ
     ("main.cpp の裸の new を make_unique にして", ["cpp"]),
     ("C++ のヘッダから using namespace を消して", ["cpp"]),
@@ -1083,6 +1084,22 @@ ROUTE_SKILL_CASES = [
     # スキルと検査の作り方は skill-authoring（R-20261206-02 の 1 番目）。役割は持たない
     ("新しいスキルを足して、SKILL.md と評価の例を作って", ["skill-authoring"]),
     ("skill-author-check が通るように検査のスクリプトを直して", ["skill-authoring"]),
+    # 不具合の切り分けは debug（段 C）
+    ("注文の一覧が 500 エラーになる", ["debug"]),
+    ("試験が時々落ちる原因を切り分けて", ["debug"]),
+    ("git bisect で壊した commit を探して", ["debug"]),
+    # 耐量子暗号は crypto（段 I）
+    ("TLS の鍵交換を ML-KEM のハイブリッドに移したい", ["crypto"]),
+    ("署名を ML-DSA へ移す計画を立てたい", ["crypto"]),
+    # 脅威モデルは security（段 J）
+    ("STRIDE で脅威を洗い出して", ["security"]),
+    # commit 文と履歴の操作は git-commit（段 D）。PR 文は git-pr のまま
+    ("commit 文を書いて、変更を 2 つの commit に分けて", ["git-commit"]),
+    ("main にリベースしてコンフリクトを解いて", ["git-commit"]),
+    # README・変更の記録・議事録は documents（段 E）
+    ("このリポジトリの README を書いて", ["documents"]),
+    ("v1.2.0 の変更の記録をまとめて", ["documents"]),
+    ("先方との打ち合わせの議事録を書いて", ["documents"]),
     # 暗号の使い方は crypto（改善提案書 book-skills の段階 4）。認証の語と並べば backend も残る
     ("保存するデータの暗号化の方式を決めたい", ["crypto"]),
     ("Webhook の署名の検証を HMAC にしたい", ["crypto"]),

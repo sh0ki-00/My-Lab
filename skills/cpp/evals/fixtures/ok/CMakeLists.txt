@@ -19,3 +19,8 @@ target_compile_options(app PRIVATE
   $<$<CONFIG:Debug>:-fsanitize=address,undefined>
   $<$<CONFIG:Debug>:-fno-omit-frame-pointer>)
 target_link_options(app PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+# 誤って落ちない例（決まり F2）。ファジングのビルドは、変数を開くと address と undefined が一緒にある。
+set(FUZZ_SANITIZE "-fsanitize=fuzzer,address,undefined")
+add_executable(fuzz_notes_decode fuzz/fuzz_notes_decode.cpp src/reader.cpp)
+target_compile_options(fuzz_notes_decode PRIVATE ${FUZZ_SANITIZE})
+target_link_options(fuzz_notes_decode PRIVATE ${FUZZ_SANITIZE})

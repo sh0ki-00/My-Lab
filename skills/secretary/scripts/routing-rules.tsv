@@ -16,17 +16,19 @@
 見た目|デザイン|使いにくい|分かりにくい|配色|書体|レイアウト|画面案|UI|AI っぽい|AI らしい|体験	デザイナー	designer	設計（画面）	no
 画面の実装|画面を実装|コンポーネント|フォームの実装|崩れ|スマホ|レスポンシブ|アクセシビリティ|キーボード|React|Vue|フロント	フロントエンド	frontend	実装（画面）	no
 表示が遅い|読み込みが遅い|画面が遅い|秒かかる	フロントエンド+バックエンド	frontend	性能	no
-^(?!.*本番).*(動かない|エラーが出|保存できない|表示されない|500 エラー)	フロントエンド+バックエンド	-	不具合	no
+^(?!.*本番).*(動かない|エラーが出|保存できない|表示されない|500 エラー)	フロントエンド+バックエンド	debug	不具合	no
 CSV|TSV|Excel|エクセル|エクスポート|ダウンロード|書き出|(?<!ログ)(?<!ログ[をの])出力	バックエンド+セキュリティ	backend	データの書き出し	no
 ^(?=.*(?:CSV|TSV|Excel|エクセル|エクスポート|ダウンロード|書き出|(?<!ログ)(?<!ログ[をの])出力)).*(?:画面|ボタン|メニュー|クリック|押す|押して|押したら)	フロントエンド	frontend	データの書き出し（画面の操作）	no
 API|エンドポイント|テーブル|カラム|スキーマ|DB|データベース|移行|マイグレーション|バッチ|冪等|契約|サーバー側	バックエンド	backend	実装（API・データ）	no
 SQL(?!\s*インジェクション)|クエリ(?!パラメータ|文字列)|ウィンドウ関数|窓関数|WITH RECURSIVE|再帰 ?CTE|三値論理|関係の割り算	バックエンド	sql	SQL の書き方	no
 2 段階認証|二段階認証|多要素認証|2FA|MFA	CEO+セキュリティ+バックエンド+フロントエンド	security	提案（守りの機能）	no
 認可|権限|個人情報|秘密情報|保持期間|認証|パスワード|ログイン(画面|機能|の実装|の作り)	バックエンド+セキュリティ	backend	認証・認可と個人情報	no
-暗号|ハッシュ|署名(?!と日付)|鍵の(管理|入れ替え|置き場|作り)|TLS ?の設定|TLS 設定|証明書の検証|乱数|HMAC|nonce|JWT の検証|エンベロープ暗号	バックエンド+セキュリティ	crypto	暗号の使い方	no
+暗号|耐量子|量子計算機|ML-KEM|ML-DSA|SLH-DSA|X25519MLKEM768|PQC|ハッシュ|署名(?!と日付)|鍵の(管理|入れ替え|置き場|作り)|TLS ?の設定|TLS 設定|証明書の検証|乱数|HMAC|nonce|JWT の検証|エンベロープ暗号	バックエンド+セキュリティ	crypto	暗号の使い方	no
 # Web の守りの設定の規則は、HSTS・CSP・Cookie の属性・CORS・SSRF・受け取るファイルの語を security の web-hardening へ回す。役割はバックエンドとセキュリティ。2026-12-06 の段 5 で足した。
 HSTS|Content-Security-Policy|CSP|nosniff|X-Frame-Options|Referrer-Policy|(?:セキュリティ|守り)の?ヘッダー|SameSite|HttpOnly|Cookie の属性|CORS|SSRF|クリックジャッキング|アップロード[^。]{0,12}(?:検証|確かめ|制限|上限|種類)	バックエンド+セキュリティ	security	Web の守りの設定	no
 AWS|GCP|クラウド|Terraform|IaC|CI/CD|パイプライン|バックアップ|復元|環境を作|環境構築|ドメイン(?!駆動)|証明書|月額|基盤|インフラ|配備	インフラ	infra	基盤	no
+# 脅威モデルの規則は、設計の段の脅威モデル（STRIDE・信頼の境界）を security の threat-model へ回す。1 人で作らないので、役割はアーキテクトとセキュリティ。2026-12-07 の段 J で足した。
+脅威モデル|脅威モデリング|脅威のモデル|STRIDE|信頼の境界|threat model	アーキテクト+セキュリティ	security	脅威モデル	no
 脆弱性|侵入テスト|ペネトレ|セキュリティ|不正アクセス|攻撃|漏れ|漏洩|穴がないか|XSS|インジェクション|RoE	セキュリティ	security	守り	no
 検知	セキュリティ+SRE	security	検知	no
 監視|アラート|通知が鳴|SLO|SLI|Runbook|観測|オブザーバビリティ|OpenTelemetry|分散トレーシング|障害|落ちて|落ちた|止まって|本番で[^。]*(遅|エラー|落ち)|リリースしていいか|リリース可否|訓練|負荷試験|容量|エラーバジェット	SRE	sre	信頼性	no
@@ -46,6 +48,10 @@ TDD|テスト駆動|テストを先に|試験を先に|テストファースト|
 仕様書|仕様にし|仕様を(決め|書|まとめ|固め)	-	documents	仕様書	no
 チェックリスト|確認リスト|チェック項目|チェック表	-	documents	チェックリスト	no
 (?<!事後)(?<!要件)分析(して|を|する)|(データ|ログ|件数|売上|数字|数値|指標)[^。]{0,12}(分析|調査|調べ|傾向|推移|内訳)|(傾向|推移|内訳)を(出|見|調|まとめ)|集計して	-	documents	データ分析	no
+# README・変更の記録・議事録の規則は、2026-12-07 の段 E で足した。議事録は依頼者が出た外の会議の記録で、「会議録」と「会議の記録」は当てない（社内の会議録は secretary の templates/minutes.md）。
+README|[Rr]eadme	-	documents	README	no
+変更の記録|変更履歴|CHANGELOG|[Cc]hangelog|リリースノート	-	documents	変更の記録	no
+議事録|議事メモ|打ち合わせの(記録|メモ)	-	documents	議事録	no
 # キャッチアップは、依頼者が「キャッチアップして」「キャッチアップを更新して」と頼んだ専用のセッションだけで回す（改善提案書の 5.2 節、C-1）。
 # 当たるのは、頼む形で文が切れるか、ください・もらえますか・お願いします・ね などの頼む語が続くときだけ。地図を読むだけの依頼（「キャッチアップの地図を読んで」）、
 # 打ち消し（していません、してなくて、しておらず、していなくても、やってない、回していない、しないで、は不要）、済んだこと（してある、してもらった、してくれた）、
@@ -62,7 +68,8 @@ TDD|テスト駆動|テストを先に|試験を先に|テストファースト|
 (?:シェルの?スクリプト|(?<![A-Za-z])bash(?![A-Za-z])|\.sh(?![A-Za-z0-9])|[Ss]hell[Cc]heck|sh-check|set -euo pipefail)	-	shell	シェルスクリプト	no
 # c の規則は、C の書き方とビルドの設定の依頼（C 言語、C のコード、.c と .h のファイル名、CERT C、c-check）を c へ回す。役割は持たない。2026-12-06 の段 9 で足した。
 # C++・C#・.cpp・.cc・CERT C++ には当てない（C の後ろの + と #、.c の後ろの英数字を先読みで外す）。C++ は cpp の規則が受け持つ。
-(?:(?<![A-Za-z+#-])C\s*(?:言語|のコード|のプログラム|の関数)|CERT\s*C(?![+#A-Za-z])|(?<![A-Za-z])c-check|(?<![A-Za-z0-9_+.])[A-Za-z0-9_-]*\.[ch](?![A-Za-z0-9_+]))	-	c	C	no
+# c の規則は、ファジングの依頼（libFuzzer、LLVMFuzzerTestOneInput、ClusterFuzzLite、ファジングの入口）も c へ回す。決まりは c の references/fuzzing.md の 1 本で、cpp も読む。2026-12-07 の段 H で足した。
+(?:(?<![A-Za-z+#-])C\s*(?:言語|のコード|のプログラム|の関数)|CERT\s*C(?![+#A-Za-z])|(?<![A-Za-z])c-check|(?<![A-Za-z0-9_+.])[A-Za-z0-9_-]*\.[ch](?![A-Za-z0-9_+])|libFuzzer|LLVMFuzzerTestOneInput|ClusterFuzzLite|ファジングの入口)	-	c	C	no
 # cpp の規則は、C++ の書き方とビルドの設定の依頼（C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、標準ライブラリの守りの設定）を cpp へ回す。役割は持たない。C と .h は c の規則が受け持つ。2026-12-06 の段 10 で足した。
 C\+\+|c\+\+|(?<![A-Za-z])cpp(?![A-Za-z])|\.(?:cc|cxx|hpp|hh|hxx)(?![A-Za-z])|Core Guidelines|make_unique|_GLIBCXX_ASSERTIONS|_LIBCPP_HARDENING_MODE	-	cpp	C++	no
 # CI と依存の更新の規則は、GitHub Actions・Dependabot・Renovate・ロックファイルの語を infra（ci-check）へ回す。「ワークフロー」だけでは当てない（業務の流れと混ざるため）。2026-12-06 の段 4 で足した。
@@ -78,3 +85,7 @@ AI ?エージェント|エージェント[^。]{0,8}(?:設計|道具|権限|承�
 (?<![A-Za-z])MCP(?![A-Za-z])|Model Context Protocol|mcp(?:_config)?\.json|claude_desktop_config	セキュリティ	security	守り（MCP の設定）	no
 # skill-authoring の規則は、スキルを足す依頼と検査のスクリプトの書き方の依頼（スキルを足す・作る、新しいスキル、SKILL.md、検査のスクリプト、skill-author-check、check-skill）を skill-authoring へ回す。役割は持たない。2026-12-06 の R-20261206-02 で足した。
 (?:スキルを(?:足|作|追加|新しく)|新しいスキル|SKILL\.md|検査のスクリプト|skill-author-check|check-skill)	-	skill-authoring	スキルの作り方	no
+# 切り分けの規則は、原因の分からない不具合の語（時々落ちる、原因が分からない、切り分け、デバッグ、スタックトレース、git bisect、flaky）を debug へ回す。役割は持たない。不具合の規則にも debug を足した。2026-12-07 の段 C で足した。
+(?:時々落ちる|たまに落ちる|原因が分からない|原因がわからない|切り分け|デバッグ|スタックトレース|git bisect|[Ff]laky)	-	debug	不具合の切り分け	no
+# git-commit の規則は、commit 文・commit の切り方・リベース・コンフリクト・revert・cherry-pick・commit-check の語を git-commit へ回す。役割は持たない。PR 文の規則とぶつからないよう、PR・プルリク・レビューの語は入れない。「commit して」だけの依頼は承認 2 の操作なので当てない。2026-12-07 の段 D で足した。
+(?:commit|コミット) ?(?:文|メッセージ)|(?:commit|コミット) ?を(?:分け|切|まとめ|取り消)|(?:commit|コミット) ?の(?:切り方|単位|粒度|分け方)|リベース|rebase|コンフリクト|競合を解|revert|cherry-pick|チェリーピック|commit-check|BREAKING CHANGE|Conventional Commits|履歴を書き換え	-	git-commit	commit 文と履歴の操作	no
