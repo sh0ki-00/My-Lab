@@ -495,16 +495,18 @@ def all_targets(root: Optional[pathlib.Path], top: pathlib.Path) -> Targets:
 
 
 # ---- mypy・pyright・ruff（入っていれば回す）
-def find_tool(folder: pathlib.Path, name: str) -> str:
-    """道具の場所を返す。無ければ空の文字列。PY_CHECK_TOOL_DIR は自己試験が代わりの道具を置く場所。"""
+def find_tool(name: str) -> str:
+    """道具の場所を PATH から返す。無ければ空の文字列。PY_CHECK_TOOL_DIR は自己試験が代わりの道具を置く場所。
+
+    対象のツリーの .venv/bin は見ない。他人の PR を検査するとき、PR の中の実行ファイルを動かさないため。
+    """
     if os.environ.get("PY_CHECK_NO_TOOLS") == "1":
         return ""
     forced = os.environ.get("PY_CHECK_TOOL_DIR")
     if forced:
         candidate = pathlib.Path(forced) / name
         return str(candidate) if candidate.is_file() else ""
-    local = folder / ".venv" / "bin" / name
-    return str(local) if local.is_file() else (shutil.which(name) or "")
+    return shutil.which(name) or ""
 
 
 def run_tool(command: list[str], cwd: pathlib.Path) -> str:
@@ -560,7 +562,7 @@ def run_checkers(res: Result, top: pathlib.Path, targets: Optional[Targets],
                     for tool in (checker, "ruff" if ruff_on else "") if tool}
     missing: set[str] = set()
     for project, tool in sorted(wanted_tools):
-        exe = find_tool(project, tool) or find_tool(top, tool)
+        exe = find_tool(tool)
         if not exe:
             missing.add(tool)
             continue
