@@ -1,0 +1,15 @@
+-std=c17
+-Isrc
+-Wall
+-Wextra
+-Werror
+-Wformat
+-Wformat=2
+-Wconversion
+-Wimplicit-fallthrough
+-Werror=format-security
+-O2
+-U_FORTIFY_SOURCE
+-D_FORTIFY_SOURCE=3
+-fstack-protector-strong
+-fstrict-flex-arrays=3
