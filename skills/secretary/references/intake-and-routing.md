@@ -86,6 +86,7 @@
 | シェルスクリプト | シェルスクリプト、bash、.sh、shellcheck（シェルの検査の道具）、sh-check、set -euo pipefail（「コマンド」の語だけでは当てない） | なし（書く役割が開く。CI の中のスクリプトなら `infra` の手順の中から） | `shell` |
 | C | C 言語、C のコード、.c と .h のファイル名、CERT C、c-check（C++・.cpp・CERT C++ には当てない） | なし（書く役割が開く。API なら `backend` の手順の中から） | `c` |
 | C++ | C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、_GLIBCXX_ASSERTIONS、_LIBCPP_HARDENING_MODE（C と .h は `c`） | なし（書く役割が開く。API なら `backend` の手順の中から） | `cpp` |
+| スキルの作り方 | スキルを足す、スキルを作る、新しいスキル、SKILL.md、検査のスクリプト、skill-author-check、check-skill | なし（取りまとめ役が開く。スキルの中身の決まりは、それぞれのスキルの手順の中から） | `skill-authoring` |
 | React と Next.js の守り | Next.js、App Router、Server Action、use server、use client、server-only、dangerouslySetInnerHTML、NEXT_PUBLIC_、react-server-dom、react-next-check | フロントエンド | `frontend`（`skills/frontend/references/react-next.md`。書く前に `typescript` も開く） |
 | Python の Web | FastAPI、Django、Pydantic、pydantic-settings、pyweb-check、ALLOWED_HOSTS、csrf_exempt | バックエンド | `backend`（`skills/backend/references/python-web.md`。書く前に `python` も開く） |
 | GraphQL と gRPC | GraphQL、gRPC、.proto、Protocol Buffers、introspection、graphql-grpc-check、buf lint、buf breaking | バックエンド | `backend`（`skills/backend/references/graphql-grpc.md`） |

@@ -1080,6 +1080,9 @@ ROUTE_SKILL_CASES = [
     # GraphQL と gRPC は backend（段 11）
     ("GraphQL のサーバーに深さの上限を入れて", ["backend"]),
     ("gRPC の proto でフィールドを消して", ["backend"]),
+    # スキルと検査の作り方は skill-authoring（R-20261206-02 の 1 番目）。役割は持たない
+    ("新しいスキルを足して、SKILL.md と評価の例を作って", ["skill-authoring"]),
+    ("skill-author-check が通るように検査のスクリプトを直して", ["skill-authoring"]),
     # 暗号の使い方は crypto（改善提案書 book-skills の段階 4）。認証の語と並べば backend も残る
     ("保存するデータの暗号化の方式を決めたい", ["crypto"]),
     ("Webhook の署名の検証を HMAC にしたい", ["crypto"]),
