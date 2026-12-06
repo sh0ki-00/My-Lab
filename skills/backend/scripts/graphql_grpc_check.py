@@ -968,24 +968,49 @@ def buf_module(top: pathlib.Path, root: Optional[pathlib.Path]) -> pathlib.Path:
     return top
 
 
-# buf の設定は、plugins: で手元の実行ファイル（検査のプラグイン）を動かせる。
-# 他人の PR を検査するとき、PR の中のプログラムを動かさないため、その指定があれば buf を回さない。
-BUF_CONFIGS = ("buf.yaml", "buf.work.yaml", "buf.gen.yaml")
-# plugin の語が 1 つでもあるか、YAML の書き換え（\ の書き換え、! の型の札、& と * の参照）で鍵を隠せる形なら回さない
-RX_BUF_PLUGIN = re.compile(r"(?i)plugin|\\|(?:^|[\s:\[{,-])[!&*]", re.MULTILINE)
+# buf の設定は、plugins と policies で手元の実行ファイルを動かせる。他人の PR を検査するとき、PR の中の
+# プログラムを動かさないため、鍵が全部「安全と分かっている鍵」で、値が素の語のときだけ buf を回す。
+# 危ない鍵を並べて断る作りは、並べ漏れと YAML の書き換えですり抜けるので使わない。
+BUF_CONFIGS = ("buf.yaml", "buf.work.yaml")
+BUF_SAFE_KEYS = frozenset({
+    "version", "name", "modules", "path", "excludes", "includes", "deps", "directories", "roots", "build",
+    "lint", "breaking", "use", "except", "ignore", "ignore_only", "enum_zero_value_suffix", "service_suffix",
+    "rpc_allow_same_request_response", "rpc_allow_google_protobuf_empty_requests",
+    "rpc_allow_google_protobuf_empty_responses", "allow_comment_ignores", "disallow_comment_ignores",
+    "ignore_unstable_packages",
+})
+RX_BUF_COMMENT = re.compile(r"(?:^|\s)#.*$")
+RX_BUF_KEY = re.compile(r"^\s*(?:-\s+)?([A-Za-z_][\w-]*)\s*:(?:\s+(.*))?$")
+RX_BUF_ITEM = re.compile(r"^\s*-\s+(.*)$")
+RX_BUF_VALUE = re.compile(r"""^(?:[\w./*-]*|"[\w./*-]*"|'[\w./*-]*')$""")
+RX_RULE_ID = re.compile(r"^[A-Z][A-Z0-9_]+$")  # ignore_only の下の規則の名前
+
+
+def buf_line_ok(line: str) -> bool:
+    """buf の設定の 1 行が、安全と分かっている鍵と素の値だけか。流れの形・書き換え・参照・型の札は断る。"""
+    body = RX_BUF_COMMENT.sub("", line).rstrip()
+    if not body.strip():
+        return True
+    key = RX_BUF_KEY.match(body)
+    if key:
+        known = key.group(1) in BUF_SAFE_KEYS or bool(RX_RULE_ID.match(key.group(1)))
+        return known and bool(RX_BUF_VALUE.match(key.group(2) or ""))
+    item = RX_BUF_ITEM.match(body)
+    return bool(item and RX_BUF_VALUE.match(item.group(1)))
 
 
 def buf_plugin_in(folder: pathlib.Path) -> str:
-    """1 つのディレクトリの buf の設定に plugins の鍵があれば、その道筋を返す。流れの形（{plugins: …}）も拾う。"""
+    """1 つのディレクトリの buf の設定に、安全と分かっている形の外の行があれば、その道筋を返す。"""
     for name in BUF_CONFIGS:
         path = folder / name
-        if path.is_file() and RX_BUF_PLUGIN.search(path.read_text(encoding="utf-8", errors="replace")):
+        if path.is_file() and not all(buf_line_ok(line) for line in
+                                      path.read_text(encoding="utf-8", errors="replace").splitlines()):
             return str(path)
     return ""
 
 
 def risky_buf_config(module: pathlib.Path, root: Optional[pathlib.Path]) -> str:
-    """buf が読む設定（モジュールから git のリポジトリの頭まで）に plugins の鍵があれば、その道筋を返す。"""
+    """buf が読む設定（モジュールから git のリポジトリの頭まで）に、許す形の外の行があれば、その道筋を返す。"""
     for folder in (module, *module.parents):
         found = buf_plugin_in(folder)
         if found or root is None or folder == root:
@@ -1004,7 +1029,7 @@ def run_buf(res: Result, top: pathlib.Path, scope: Scope) -> None:
     module = buf_module(top, scope.root)
     risky = risky_buf_config(module, scope.root)
     if risky:
-        res.warn(risky, "道具の設定", "plugins の指定（手元の実行ファイル）がある。buf を回さない。指定を外すか、理由を報告に書く")
+        res.warn(risky, "道具の設定", "安全と分かっている鍵の外の指定がある。buf を回さない。設定を確かめ、理由を報告に書く")
         return
     lint = from_buf(run_tool([exe, "lint"], module), module, top)
     count_findings(res, "buf-lint", lint, None if scope.all_lines else scope.targets)
@@ -1353,6 +1378,16 @@ def test_tools(tally: Tally, repo: pathlib.Path, folder: pathlib.Path) -> None:
     got = check(repo)
     tally.expect("書き換えで隠した plugins があるのに、buf を回した",
                  "道具の設定" in got.warn_rules() and "buf-lint" not in got.rules(), str(got.warns))
+    (repo / "buf.yaml").write_text("version: v2\npolicies:\n  - policy: ./evil.yaml\n", encoding="utf-8")
+    got = check(repo)
+    tally.expect("許す鍵の外の policies があるのに、buf を回した",
+                 "道具の設定" in got.warn_rules() and "buf-lint" not in got.rules(), str(got.warns))
+    (repo / "buf.yaml").write_text("version: v2  # 版\nmodules:\n  - path: proto\nlint:\n  use:\n    - STANDARD\n"
+                                   "  ignore_only:\n    FIELD_LOWER_SNAKE_CASE:\n      - proto/old.proto\n"
+                                   "breaking:\n  use:\n    - FILE\n", encoding="utf-8")
+    got = check(repo)
+    tally.expect("安全な buf.yaml なのに、buf を回さなかった",
+                 "道具の設定" not in got.warn_rules() and "buf-lint" in got.rules(), str(got.warns))
     (repo / "buf.yaml").unlink()
     os.environ.pop("GRAPHQL_GRPC_CHECK_TOOL_DIR", None)
     os.environ["GRAPHQL_GRPC_CHECK_NO_TOOLS"] = "1"

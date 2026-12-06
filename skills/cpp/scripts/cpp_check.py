@@ -567,47 +567,64 @@ def find_tool(name: str) -> str:
     return shutil.which(name) or ""
 
 
-# clang-tidy が読む設定。compile_commands.json・compile_flags.txt・.clang-tidy の ExtraArgs は、
-# プラグインを読む指定（-fplugin・-Xclang -load ほか）や @ファイル を持てる。
-# 他人の PR を検査するとき、PR の中のプラグインを動かさないため、その指定があれば道具を回さない。
-RISKY_TOOL_CONFIGS = ("compile_commands.json", "compile_flags.txt", ".clang-tidy")
-RISKY_TOOL_FLAGS = re.compile(r"-fplugin|-fpass-plugin|-Xclang|(?<![\w-])--?load\b|(?:^|[\s\"'\[,])@[\w./~-]")
-
-
-# YAML の書き換え（\ の書き換え、! の型の札、& と * の参照）は、鍵や値を照合から隠せる。あれば危ないとみなす
-RX_YAML_HIDING = re.compile(r"\\|(?:^|[\s:\[{,-])[!&*]", re.MULTILINE)
-
-
+# clang-tidy が読む設定の守り。他人の PR を検査するとき、PR の中のプラグインを動かさないため、
+# compile_commands.json と compile_flags.txt は、引数が全部「安全と分かっている形」のときだけ道具を回す。
+# 危ない形を並べて断る作りは、並べ漏れと書き換えですり抜けるので使わない。
+# .clang-tidy は、検査が --config で決まりを渡すので読まれない。
+RISKY_TOOL_CONFIGS = ("compile_commands.json", "compile_flags.txt")
+RX_SAFE_ARG = re.compile(
+    r"^(?:-(?:std=[\w+]+|W(?!p,)[\w=+,-]*|D\w+(?:=[\w.+-]*)?|U\w+|(?:I|isystem|iquote)[\w./~+-]*"
+    r"|O[0-3sz]?|g[0-3]?|c|o|x|pedantic(?:-errors)?|pthread|pie|no-pie|fsanitize=[\w,]+"
+    r"|f(?!plugin|pass-plugin)[\w=+,.-]+|m(?!llvm)[\w=.,-]+)|(?!-)[\w./~+-]+)$")
+RX_SAFE_COMPILER = re.compile(r"^(?:/(?:usr|opt/homebrew|Library/Developer)/(?![\w./+-]*\.\.)[\w./+-]*/)?"
+                              r"(?:cc|c\+\+|gcc|g\+\+|clang|clang\+\+)(?:-\d+)?$")
 RX_SHELL_QUOTING = re.compile(r"[\"'\\]")
 
 
-def json_strings(value: object) -> list[str]:
-    """JSON を読んだ値から、文字列を全部取り出す（鍵も含む）。"""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [s for k, v in value.items() for s in (str(k), *json_strings(v))]
-    if isinstance(value, list):
-        return [s for item in value for s in json_strings(item)]
-    return []
+def safe_args(args: list[str], with_compiler: bool) -> bool:
+    """引数が全部、安全と分かっている形か。with_compiler なら、頭の 1 つはコンパイラの名前と見る。"""
+    if with_compiler:
+        if not args or not RX_SAFE_COMPILER.match(args[0]):
+            return False
+        args = args[1:]
+    return all(RX_SAFE_ARG.match(arg) for arg in args)
+
+
+def no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """同じ鍵が 2 つあると、読み手によって残る値が違う。読めない物として断る。"""
+    keys = [key for key, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("同じ鍵が 2 つある")
+    return dict(pairs)
+
+
+def entry_args(entry: object) -> Optional[list[str]]:
+    """compile_commands.json の 1 件の引数。command と arguments のどちらか 1 つだけを持たなければ None。"""
+    if not isinstance(entry, dict) or ("command" in entry) == ("arguments" in entry):
+        return None
+    if "arguments" in entry:
+        args = entry["arguments"]
+        return args if isinstance(args, list) and all(isinstance(a, str) for a in args) else None
+    command = entry["command"]
+    # command はシェルの規則で分けられ、引用符と \ で語を組み替えられる。あれば断る
+    if not isinstance(command, str) or RX_SHELL_QUOTING.search(command):
+        return None
+    return command.split()
 
 
 def config_is_risky(path: pathlib.Path) -> bool:
-    """道具の設定 1 つが、プラグインを読む指定を持つか。JSON は書き換えを戻してから照らし、読めなければ危ないとみなす。"""
+    """道具の設定 1 つに、安全と分かっている形の外の引数があるか。読めなければ危ないとみなす。"""
     text = path.read_text(encoding="utf-8", errors="replace")
-    if path.name.endswith(".json"):
-        try:
-            # 同じ鍵が 2 つあると、読み手によって残る値が違う。組を全部残し、どの値も照らす
-            strings = json_strings(json.loads(text, object_pairs_hook=lambda pairs: [list(p) for p in pairs]))
-        except ValueError:
-            return True
-        # command はシェルの規則で分けられ、引用符と \ で語を組み替えられる。あれば危ないとみなす
-        if any(RX_SHELL_QUOTING.search(value) for value in strings):
-            return True
-        text = "\n".join(strings)
-    elif path.name == ".clang-tidy" and ("ExtraArgs" in text or RX_YAML_HIDING.search(text)):
+    if path.name != "compile_commands.json":
+        return not safe_args([line.strip() for line in text.splitlines() if line.strip()], with_compiler=False)
+    try:
+        entries = json.loads(text, object_pairs_hook=no_duplicate_keys)
+    except ValueError:
         return True
-    return bool(RISKY_TOOL_FLAGS.search(text))
+    if not isinstance(entries, list):
+        return True
+    all_args = [entry_args(entry) for entry in entries]
+    return any(args is None or not safe_args(args, with_compiler=True) for args in all_args)
 
 
 def risky_in_folder(folder: pathlib.Path) -> str:
@@ -640,7 +657,8 @@ def risky_tool_config(top: pathlib.Path, root: Optional[pathlib.Path], rels: lis
 def tidy_command(exe: str, top: pathlib.Path, rel: str) -> list[str]:
     # 頭を ./ にする。- で始まるファイル名を、clang-tidy が引数の指定と読まないため
     path = rel if rel.startswith(("/", "./")) else f"./{rel}"
-    command = [exe, "--quiet", f"--checks=-*,{','.join(TIDY_CHECKS)}", path]
+    # --config で決まりを渡し、対象のツリーの .clang-tidy を読ませない
+    command = [exe, "--quiet", f"--config={{Checks: '-*,{','.join(TIDY_CHECKS)}'}}", path]
     folder = (top / rel).parent
     has_db = any((parent / name).is_file() for parent in (folder, *folder.parents)
                  for name in ("compile_commands.json", FLAGS_NAME))
@@ -669,7 +687,7 @@ def run_tidy(res: Result, top: pathlib.Path, targets: Targets, all_lines: bool) 
     exe = find_tool("clang-tidy")
     risky = risky_tool_config(top, git_root(top), sources) if exe else ""
     if risky:
-        res.warn(risky, "道具の設定", "プラグインを読む指定（-fplugin・-Xclang・-load・@ファイル）がある。clang-tidy を回さない。指定を外すか、理由を報告に書く")
+        res.warn(risky, "道具の設定", "安全と分かっている形の外の引数がある。clang-tidy を回さない。引数を確かめ、理由を報告に書く")
         return
     if not exe:
         res.infos.append("[道具] clang-tidy が入っていない。回さずに、字句の照合だけで判定する（入れるのは承認のあと）")
@@ -1008,6 +1026,23 @@ def test_tools(tally: Tally, repo: pathlib.Path, folder: pathlib.Path) -> None:
     got = check(repo)
     tally.expect("同じ鍵の前の値に危ない指定があるのに、道具を回した",
                  any(rule == "道具の設定" for _, rule, _ in got.warns), str(got.warns))
+    for label, body in (("-B の指定", '[{"arguments": ["clang++", "-B./evil", "a.cpp"]}]'),
+                        ("-Wp, の指定", '[{"arguments": ["clang++", "-Wp,-load,./evil.so", "a.cpp"]}]'),
+                        ("木の中のコンパイラ", '[{"arguments": ["./tools/clang++", "a.cpp"]}]')):
+        nested.write_text(body + "\n", encoding="utf-8")
+        got = check(repo)
+        tally.expect(f"許す形の外の{label}があるのに、道具を回した",
+                     any(rule == "道具の設定" for _, rule, _ in got.warns), str(got.warns))
+    nested.write_text('[{"directory": ".", "file": "a.cpp", "arguments": ["clang++", "-std=c++20", "-Wall", "-Iinclude",'
+                      ' "-D_GLIBCXX_ASSERTIONS", "-c", "a.cpp", "-o", "a.o"]}]\n', encoding="utf-8")
+    (repo / ".clang-tidy").write_text("Checks: '-*'\nExtraArgs: ['-Xclang', '-load']\n", encoding="utf-8")
+    got = check(repo)
+    tally.expect("安全な設定なのに、道具を回さなかった",
+                 not any(rule == "道具の設定" for _, rule, _ in got.warns)
+                 and [r for _, r, _ in got.fails if r == "clang-tidy"], str(got.warns))
+    tally.expect("決まりを --config で渡していない（.clang-tidy を読ませてしまう）",
+                 any(arg.startswith("--config={Checks:") for arg in tidy_command("clang-tidy", repo, "src/new.cpp")), "")
+    (repo / ".clang-tidy").unlink()
     nested.unlink()
     os.environ.pop("CPP_CHECK_TOOL_DIR", None)
     os.environ["CPP_CHECK_NO_TOOLS"] = "1"

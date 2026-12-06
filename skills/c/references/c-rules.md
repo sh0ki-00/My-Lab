@@ -171,7 +171,7 @@ cart_item *grown = realloc(*items, next_capacity * sizeof **items);
 
 | 道具 | 回し方 |
 |---|---|
-| clang-tidy | `clang-tidy --quiet -checks=<下の一覧> <.c のファイル>`。プロジェクトに .clang-tidy があれば -checks を付けず、その設定に従う。compile_flags.txt も compile_commands.json も無ければ、最後に `--` を付ける |
+| clang-tidy | `clang-tidy --quiet --config=<下の一覧> <.c のファイル>`。決まりは検査が渡すので、プロジェクトの .clang-tidy は読まない。compile_flags.txt と compile_commands.json は、引数が全部安全と分かっている形のときだけ回す。どちらも無ければ、最後に `--` を付ける |
 | cppcheck | `cppcheck --quiet --enable=warning,portability --inline-suppr --template=… <.c のファイル>` |
 
 clang-tidy の既定の一覧は、次の表の 4 つの組です。決まり 8 の初期化の欠けは、表の最後の組が拾います。
