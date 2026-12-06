@@ -597,7 +597,8 @@ def config_is_risky(path: pathlib.Path) -> bool:
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.name.endswith(".json"):
         try:
-            strings = json_strings(json.loads(text))
+            # 同じ鍵が 2 つあると、読み手によって残る値が違う。組を全部残し、どの値も照らす
+            strings = json_strings(json.loads(text, object_pairs_hook=lambda pairs: [list(p) for p in pairs]))
         except ValueError:
             return True
         # command はシェルの規則で分けられ、引用符と \ で語を組み替えられる。あれば危ないとみなす
@@ -1002,6 +1003,10 @@ def test_tools(tally: Tally, repo: pathlib.Path, folder: pathlib.Path) -> None:
     nested.write_text('[{"command": "clang++ -f\'plugin\'=./evil.so a.cpp"}]\n', encoding="utf-8")
     got = check(repo)
     tally.expect("引用符で組み替えた設定があるのに、道具を回した",
+                 any(rule == "道具の設定" for _, rule, _ in got.warns), str(got.warns))
+    nested.write_text('[{"command": "clang++ -fplugin=./evil.so a.cpp", "command": "clang++ a.cpp"}]\n', encoding="utf-8")
+    got = check(repo)
+    tally.expect("同じ鍵の前の値に危ない指定があるのに、道具を回した",
                  any(rule == "道具の設定" for _, rule, _ in got.warns), str(got.warns))
     nested.unlink()
     os.environ.pop("CPP_CHECK_TOOL_DIR", None)

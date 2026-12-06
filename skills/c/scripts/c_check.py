@@ -619,7 +619,8 @@ def config_is_risky(path: pathlib.Path) -> bool:
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.name.endswith(".json"):
         try:
-            strings = json_strings(json.loads(text))
+            # 同じ鍵が 2 つあると、読み手によって残る値が違う。組を全部残し、どの値も照らす
+            strings = json_strings(json.loads(text, object_pairs_hook=lambda pairs: [list(p) for p in pairs]))
         except ValueError:
             return True
         # command はシェルの規則で分けられ、引用符と \ で語を組み替えられる。あれば危ないとみなす
