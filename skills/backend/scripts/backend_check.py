@@ -3,7 +3,7 @@
 
 使い方: backend_check.py contract <契約.json>                 1 版の契約の決まり（エラーの 4 点、冪等キー、認可、一覧の起点の送り、CORS、複数形ほか）
         backend_check.py contract <旧版.json> <新版.json>      2 版の比較で、契約を壊す変更を落とす
-        backend_check.py plan <設計と実装計画.md>              計画の節と表（契約、認可、冪等、エラー、移行と版と段の表、問い合わせ、p99、観測、流出経路、テスト、段階、未確定）
+        backend_check.py plan <設計と実装計画.md>              計画の節と表（契約、認可と認可のモデル、冪等、エラー、移行と版と段の表、問い合わせ、p99、観測、流出経路、テスト、段階、未確定）
         backend_check.py queries [--app <module.py>] [--plan <計画.md> | --budget-ms <ms>] [--sizes 24,400] [--requests 200]
                                                               件数の違うデータで API を動かし、1 要求の SQL の数が件数に比例しないことと p99 を確かめる
         backend_check.py <種類> --selftest
@@ -489,6 +489,62 @@ def need_cells(t, cols, r, rule, pattern=None, what=""):
                 r.fail(no, rule, f"「{cells[0] if cells else ''}」の{c}に{what}が無い")
 
 
+# 認可のモデル（references/authz-and-exfil.md の「認可のモデル」）。出典は OWASP の Authorization Cheat Sheet と Top 10 2025 の A01
+AUTHZ_TESTS = ("役割ごと", "他人の資源", "役割なし")
+AUTHZ_LOG_PARTS = (("誰が", r"誰|利用者|user|role|役割"), ("何に", r"何に|資源|route|経路|shop|店"), ("何を", r"何を|操作|method|メソッド"))
+AUTHZ_REF = "references/authz-and-exfil.md の認可のモデル"
+
+
+def is_blank(value: str) -> bool:
+    return not value.strip() or value.strip() in ("-", "—", "なし（未記入）")
+
+
+def check_authz_log(no: int, log: str, r: "Report") -> None:
+    """認可の失敗のログの行に、誰が・何に・何をの 3 つがあるか。"""
+    if is_blank(log):
+        r.fail(no, "ログ", "認可の失敗のログの行が無い。誰が・何に・何をしようとしたかを、ログのどの項目に書くかを書く")
+        return
+    for part, pattern in AUTHZ_LOG_PARTS:
+        if not re.search(pattern, log):
+            r.fail(no, "ログ", f"認可の失敗のログに「{part}」が無い（OWASP の Logging Cheat Sheet）")
+
+
+def check_authz_model(name: str, r: "Report") -> None:
+    """認可の節の 2 つの表: 「認可の決め」（型・理由・既定・失敗のログ）と、認可の試験（種類・試験・期待）。"""
+    lines, _ = load_md(name)
+    if section_text(lines, "認可") is None:
+        return  # 節の欠けは check_plan の [必須の節] が落とす
+    ts = tables(lines)
+    head = next((no for no, l in lines if re.match(r"^##\s", l) and "認可" in l), 0)
+    t = next((x for x in ts if "認可" in x["section"] and col(x, "認可の決め") is not None and col(x, "中身") is not None), None)
+    where = t["no"] if t else head
+
+    def row(key):
+        for no, cells in (t["rows"] if t else []):
+            if cells and key in cells[0]:
+                return no, cell(cells, col(t, "中身"))
+        return where, ""
+
+    no, kind = row("認可の型")
+    if not re.search(r"(役割|属性|関係)の型", kind) or is_blank(row("理由")[1]):
+        r.fail(no, "認可の型", f"「認可の決め」の表に、役割・属性・関係のどれかと、選んだ理由が無い（{AUTHZ_REF}）")
+    elif "役割の型" in kind and not re.search(r"(属性|関係)の型", kind):
+        r.warn(no, "認可の型", "役割の型だけ。持ち主や所属で決まる判定（他人の資源の 404）は、属性か関係の型で書く")
+    no, default = row("既定")
+    if "拒否" not in default or re.search(r"既定は(許可|許す|通す)", default):
+        r.fail(no, "既定", "「既定は拒否」の行が無い。表に無い役割と操作を断ると書く（OWASP の Authorization Cheat Sheet）")
+    check_authz_log(*row("失敗のログ"), r)
+    tt = next((x for x in ts if "認可" in x["section"] and all(col(x, c) is not None for c in ("種類", "試験", "期待"))), None)
+    if tt is None:
+        r.fail(head, "認可の試験", f"認可の節に、列（種類・試験・期待）を持つ試験の表が無い。{'・'.join(AUTHZ_TESTS)}の 3 種類を書く")
+        return
+    kinds = " ".join(cell(c, col(tt, "種類")) for _, c in tt["rows"])
+    for k in AUTHZ_TESTS:
+        if k not in kinds:
+            r.fail(tt["no"], "認可の試験", f"「{k}」の試験の行が無い（{AUTHZ_REF}）")
+    need_cells(tt, ["試験", "期待"], r, "認可の試験")
+
+
 def check_plan(name, r):
     lines, blocks = load_md(name)
     ts = tables(lines)
@@ -618,6 +674,7 @@ def run_plan(args):
         return 2
     r = Report("backend-plan-check", args[0])
     check_plan(args[0], r)
+    check_authz_model(args[0], r)
     return 0 if r.show() else 1
 
 
@@ -725,6 +782,81 @@ def quiet(fn, args):
     return rc, buf.getvalue()
 
 
+def table_row(text: str, head: str) -> str:
+    """Markdown の表で、最初の升が head の行を返す。無ければ空の文字列。"""
+    return next((x for x in text.split("\n") if x.startswith(f"| {head} |")), "")
+
+
+def selftest_authz(text: str, checks: list) -> None:
+    """認可のモデルの自己試験。負例の fixture と、完成例 text の 1 か所を変えた写し（落ちる例と、誤って落ちない例）。"""
+    checks.append(("WARN" not in quiet(run_plan, [str(PLAN)])[1], "完成例が WARN を出した"))
+    bad_md = FIX / "bad-plan-authz.md"
+    rc, out = quiet(run_plan, [str(bad_md)])
+    for rule in ("認可の型", "既定", "認可の試験", "ログ"):
+        checks.append((rc == 1 and f"FAIL {bad_md}" in out and f"[{rule}]" in out, f"認可のモデルの負例で「{rule}」が出ない"))
+    checks.append(("「役割なし」の試験の行が無い" in out, "認可のモデルの負例で、役割なしの試験の欠けが出ない"))
+    variants = (
+        ("型の名前が無い", table_row(text, "認可の型"), "| 認可の型 | 2 つの役割と店の id で決める |", "FAIL", "認可の型"),
+        ("既定が許可", "| 既定 | 既定は拒否。", "| 既定 | 既定は許可。", "FAIL", "既定"),
+        ("既定の行が無い", "| 既定 | 既定は拒否。", "| 初期値 | ", "FAIL", "既定"),
+        ("ログに誰がが無い", table_row(text, "失敗のログ"), "| 失敗のログ | 1 要求 1 行のログに、何に（route）と何を（method）を書く |", "FAIL", "ログ"),
+        ("役割なしの試験が無い", "| 役割なし | `test_auth_and_roles`", "| 鍵の期限 | `test_auth_and_roles`", "FAIL", "認可の試験"),
+        ("役割の型だけ", "と、属性の型（注文の店の id を、鍵の店の id と比べる）", "", "WARN", "認可の型"),
+        ("関係の型", "属性の型（注文の店の id を", "関係の型（注文の店の id を", "", ""))
+    for label, old, new, level, tag in variants:
+        bad = text.replace(old, new, 1) if old else text
+        with tempfile.TemporaryDirectory() as work_dir:
+            pb = pathlib.Path(work_dir) / "authz.md"
+            pb.write_text(bad, encoding="utf-8")
+            rc, out = quiet(run_plan, [str(pb)])
+        hit = f"{level} {pb}" in out and f"[{tag}]" in out if level else "[認可の型]" not in out
+        checks.append((bad != text and rc == (1 if level == "FAIL" else 0) and hit, f"認可のモデルの写し「{label}」の結果が違う: {out[-300:]}"))
+
+
+def selftest_plan(checks: list) -> None:
+    """計画の検査の自己試験。完成例・負例・雛形と、完成例の 1 か所を変えた写し。"""
+    rc, out = quiet(run_plan, [str(PLAN)])
+    checks.append((rc == 0, f"完成例が落ちた: {out[-400:]}"))
+    rc, out = quiet(run_plan, [str(FIX / "bad-plan.md")])
+    for rule in ("契約", "認可", "冪等", "エラー", "移行", "問い合わせ", "性能予算", "信頼性", "観測", "流出経路", "テスト", "段階", "必須の節"):
+        checks.append((f"[{rule}]" in out, f"負例で「{rule}」が出ない"))
+    rc, out = quiet(run_plan, [str(SKILL / "templates" / "backend-plan.md")])
+    checks.append(("[雛形の穴]" in out, "雛形（穴埋めのまま）が通った"))
+    text = PLAN.read_text(encoding="utf-8")  # 移行の表の段 4 の戻し方を「写しから戻す」に変えた写しは落ちる
+    cut = text.find("## データと移行")
+    lines = text[cut:].split("\n") if cut >= 0 else []
+    hdr = next((k for k, x in enumerate(lines) if x.startswith("|") and "戻し方" in x), None)
+    row = next((k for k in range(hdr + 2, len(lines)) if lines[k].startswith("| 4 |")), None) if hdr is not None else None
+    bad = text
+    if row is not None:
+        at = [c.strip() for c in lines[hdr].strip().strip("|").split("|")].index("戻し方")
+        cells = lines[row].strip().strip("|").split("|")
+        cells[at] = " 消す前の写しから戻す "
+        lines[row] = "|" + "|".join(cells) + "|"
+        bad = text[:cut] + "\n".join(lines)
+    with tempfile.TemporaryDirectory() as work_dir:
+        pb = pathlib.Path(work_dir) / "snapshot-plan.md"
+        pb.write_text(bad, encoding="utf-8")
+        rc, out = quiet(run_plan, [str(pb)])
+    checks.append((bad != text and "[移行]" in out, "消す段の戻し方が写しから戻す形なのに通った"))
+    nov = re.sub(r"\n### 版と段の表\n.*?(?=\n### |\n## )", "\n", text, count=1, flags=re.S)  # 版と段の表を抜いた写しは落ちる
+    with tempfile.TemporaryDirectory() as work_dir:
+        pb = pathlib.Path(work_dir) / "no-version-table.md"
+        pb.write_text(nov, encoding="utf-8")
+        rc, out = quiet(run_plan, [str(pb)])
+    checks.append((nov != text and "版と段の表が無い" in out, "版と段の表の無い移行が通った"))
+    for label, a, b in (("再試行が 5 回", "| 2 回まで。揺らぎ", "| 5 回まで。揺らぎ"),  # 信頼性の節を 1 か所ずつ変えた写しは落ちる
+                        ("生きているかの確かめが無い", "生きているかの確かめ", "確かめ"),
+                        ("期限に数が無い", "| 要求の残り時間。上限は API 自身の打ち切りの 8 秒 |", "| 要求の残り時間 |")):
+        bad = text.replace(a, b)
+        with tempfile.TemporaryDirectory() as work_dir:
+            pb = pathlib.Path(work_dir) / "reliability.md"
+            pb.write_text(bad, encoding="utf-8")
+            rc, out = quiet(run_plan, [str(pb)])
+        checks.append((bad != text and "[信頼性]" in out, f"信頼性の節の「{label}」が通った"))
+    selftest_authz(text, checks)
+
+
 def selftest(kind):
     checks = []
     if kind == "contract":
@@ -784,45 +916,7 @@ def selftest(kind):
             variant("x-plural-exceptions の語", lambda d: (rename(d, "/v1/orders/{orderId}", "/v1/inventory/{orderId}"),
                                                          d.__setitem__("x-plural-exceptions", ["inventory"])), None)
     elif kind == "plan":
-        rc, out = quiet(run_plan, [str(PLAN)])
-        checks.append((rc == 0, f"完成例が落ちた: {out[-400:]}"))
-        rc, out = quiet(run_plan, [str(FIX / "bad-plan.md")])
-        for rule in ("契約", "認可", "冪等", "エラー", "移行", "問い合わせ", "性能予算", "信頼性", "観測", "流出経路", "テスト", "段階", "必須の節"):
-            checks.append((f"[{rule}]" in out, f"負例で「{rule}」が出ない"))
-        rc, out = quiet(run_plan, [str(SKILL / "templates" / "backend-plan.md")])
-        checks.append(("[雛形の穴]" in out, "雛形（穴埋めのまま）が通った"))
-        text = PLAN.read_text(encoding="utf-8")  # 移行の表の段 4 の戻し方を「写しから戻す」に変えた写しは落ちる
-        cut = text.find("## データと移行")
-        lines = text[cut:].split("\n") if cut >= 0 else []
-        hdr = next((k for k, x in enumerate(lines) if x.startswith("|") and "戻し方" in x), None)
-        row = next((k for k in range(hdr + 2, len(lines)) if lines[k].startswith("| 4 |")), None) if hdr is not None else None
-        bad = text
-        if row is not None:
-            at = [c.strip() for c in lines[hdr].strip().strip("|").split("|")].index("戻し方")
-            cells = lines[row].strip().strip("|").split("|")
-            cells[at] = " 消す前の写しから戻す "
-            lines[row] = "|" + "|".join(cells) + "|"
-            bad = text[:cut] + "\n".join(lines)
-        with tempfile.TemporaryDirectory() as tmp:
-            pb = pathlib.Path(tmp) / "snapshot-plan.md"
-            pb.write_text(bad, encoding="utf-8")
-            rc, out = quiet(run_plan, [str(pb)])
-        checks.append((bad != text and "[移行]" in out, "消す段の戻し方が写しから戻す形なのに通った"))
-        nov = re.sub(r"\n### 版と段の表\n.*?(?=\n### |\n## )", "\n", text, count=1, flags=re.S)  # 版と段の表を抜いた写しは落ちる
-        with tempfile.TemporaryDirectory() as tmp:
-            pb = pathlib.Path(tmp) / "no-version-table.md"
-            pb.write_text(nov, encoding="utf-8")
-            rc, out = quiet(run_plan, [str(pb)])
-        checks.append((nov != text and "版と段の表が無い" in out, "版と段の表の無い移行が通った"))
-        for label, a, b in (("再試行が 5 回", "| 2 回まで。揺らぎ", "| 5 回まで。揺らぎ"),  # 信頼性の節を 1 か所ずつ変えた写しは落ちる
-                            ("生きているかの確かめが無い", "生きているかの確かめ", "確かめ"),
-                            ("期限に数が無い", "| 要求の残り時間。上限は API 自身の打ち切りの 8 秒 |", "| 要求の残り時間 |")):
-            bad = text.replace(a, b)
-            with tempfile.TemporaryDirectory() as tmp:
-                pb = pathlib.Path(tmp) / "reliability.md"
-                pb.write_text(bad, encoding="utf-8")
-                rc, out = quiet(run_plan, [str(pb)])
-            checks.append((bad != text and "[信頼性]" in out, f"信頼性の節の「{label}」が通った"))
+        selftest_plan(checks)
     elif kind == "queries":
         rc, out = quiet(run_queries, ["--app", str(APP), "--plan", str(PLAN), "--requests", "40"])
         checks.append((rc == 0, f"見本の API が落ちた: {out[-400:]}"))

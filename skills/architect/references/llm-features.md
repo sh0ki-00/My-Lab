@@ -80,6 +80,8 @@
 | LLM09 | 誤った情報 | Misinformation |
 | LLM10 | 際限の無い消費 | Unbounded Consumption |
 
+系全体の STRIDE と信頼の境界は、security の脅威モデル（`skills/security/references/threat-modeling.md`）が数えます。この節は LLM01〜LLM10 だけを数え、脅威モデルからは番号で指されます。
+
 ## llm-design-check が落とす物
 
 この節は検査の決まりの名前と落とす物の対応で、FAIL の行の角括弧にこの名前が出ます。

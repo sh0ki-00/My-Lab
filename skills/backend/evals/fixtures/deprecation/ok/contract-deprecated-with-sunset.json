@@ -1,0 +1,35 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "注文 API（正例）",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/orders/export": {
+      "get": {
+        "operationId": "exportOrders",
+        "summary": "注文の書き出し（旧い同期の版）",
+        "deprecated": true,
+        "responses": {
+          "200": {
+            "description": "CSV",
+            "headers": {
+              "Deprecation": {
+                "description": "廃止した日（RFC 9745）",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Sunset": {
+                "description": "消す日（RFC 8594）",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

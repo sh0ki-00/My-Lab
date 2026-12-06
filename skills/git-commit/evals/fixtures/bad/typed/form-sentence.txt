@@ -1,0 +1,3 @@
+注文の一覧の 2 ページ目で落ちる所を直す
+
+Orders with an empty shipped_at raised KeyError. Return null instead.

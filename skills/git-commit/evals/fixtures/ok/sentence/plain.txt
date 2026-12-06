@@ -1,0 +1,8 @@
+道具の設定の守りを、危ない形を並べる作りから、安全な形だけを許す作りに変える
+
+- c-check と cpp-check は、compile_commands.json と compile_flags.txt の引数が全部許す形（-std・-W・-D・-I・-O・-f ほか）のときだけ clang-tidy を回す
+- コンパイラは名前か決まった置き場の道筋だけを許し、-B・-Wp,・-Xclang・-mllvm・@ファイル は許さない
+- 決まりは --config で渡し、対象のツリーの .clang-tidy を読ませない
+- graphql-grpc-check は、buf.yaml と buf.work.yaml の鍵が全部許す鍵で、値が素の語のときだけ buf を回す
+
+Co-Authored-By: Example Author <author@example.invalid>

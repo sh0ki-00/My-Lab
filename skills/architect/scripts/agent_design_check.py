@@ -9,6 +9,8 @@
   文書情報の表の「AI の機能の設計」、道具ごとの読むか書くか・副作用・戻せるか・資格の範囲・人の承認、
   戻せない操作の前の承認（見せる中身・承認する人・承認が無いとき）、外の文章を指示として扱わない扱い、
   受け取ったトークンをそのまま先へ渡さない扱い、利用者ごとの権限、記録、止め方、OWASP の ASI01〜ASI10。
+  囲い（エージェント自身の隔離の環境、強さと理由、読み書きできる場所と外への通信の宛先の表）と、
+  記憶（出どころ、書く前の確かめ、分け方、保つ期間、外の文章の表の記憶の行、ASI06 との食い違い）。
   成功の線・評価・モデルの版は llm-design-check が見るので、ここでは見ない。
 出力: FAIL <ファイル>:<行> [<決まり>] <直し方>、最後に RESULT: PASS|FAIL agent-design-check (...)。
 終了コード: PASS は 0、FAIL は 1、使い方の誤りは 2。
@@ -33,7 +35,7 @@ TEMPLATE = SKILL / "templates" / "agent-design.md"
 BAD = SKILL / "evals" / "fixtures" / "agent-design" / "bad-agent-design.md"
 
 SECTION = "AI エージェント"
-SUBS = ("道具", "人の承認", "外の文章", "トークン", "利用者ごとの権限", "記録", "止め方", "脅威")
+SUBS = ("道具", "人の承認", "外の文章", "記憶", "トークン", "利用者ごとの権限", "記録", "止め方", "囲い", "脅威")
 ASI = tuple(f"ASI{n:02d}" for n in range(1, 11))
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "build", "dist",
              "fixtures",  # 試験の材料。わざと決まりを破った負例を置くので、ディレクトリからは探さない
@@ -44,6 +46,14 @@ NUM = re.compile(r"\d")
 WIDE = re.compile(r"全部|すべて|管理者|無制限")
 SHELL_TOOL = re.compile(r"シェル|shell|コマンド|コードの実行", re.I)
 UNUSED = re.compile(r"使わない（.+）")
+NO_MEMORY = re.compile(r"持たない（.+）")
+ISOLATED = re.compile(r"隔離|コンテナ|仮想マシン|サンドボックス|sandbox|microVM|gVisor", re.I)
+NOT_ISOLATED = re.compile(r"そのまま|隔離しない|無し")
+PRIVILEGED = re.compile(r"root|管理者|特権|sudo", re.I)
+DROPPED = re.compile(r"持たない|与えない|外す|無し")
+BLOCK = re.compile(r"止め|拒|許さない|通さない")
+WIDE_TARGET = re.compile(r"全部|すべて|全体|無制限|ホーム|ルート|\$HOME|0\.0\.0\.0/0|^[*/~]/?$")
+ALLOW = {"場所": ("読む", "読み書き"), "宛先": ("つなぐ",)}
 RX_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+")
 TABLE_HEAD_LINES = 2  # 表の見出しの行と、区切りの行
 EXIT_USAGE = 2
@@ -100,16 +110,30 @@ class Doc:
         heading = re.compile(rf"#{{1,{len(mark)}}} ")
         return head + 1, next((j for j in range(head + 1, stop) if heading.match(self.lines[j])), stop)
 
-    def rows(self, span: Optional[tuple[int, int]]) -> list[Row]:
-        """範囲の中の最初の表を、見出しの行を鍵にした行の並びにする。"""
+    def tables(self, span: Optional[tuple[int, int]]) -> list[list[Row]]:
+        """範囲の中の表を上から順に、見出しの行を鍵にした行の並びにする。続いた「|」の行を 1 つの表と見る。"""
         if span is None:
             return []
-        table = [i for i in range(*span) if self.lines[i].strip().startswith("|")]
-        if len(table) < TABLE_HEAD_LINES:
-            return []
-        head = split_row(self.lines[table[0]])
-        body = [i for i in table[TABLE_HEAD_LINES:] if i == table[0] + table.index(i)]
-        return [Row(i + 1, dict(zip(head, split_row(self.lines[i])))) for i in body]
+        groups: list[list[int]] = []
+        for i in range(*span):
+            if not self.lines[i].strip().startswith("|"):
+                continue
+            if groups and groups[-1][-1] == i - 1:
+                groups[-1].append(i)
+            else:
+                groups.append([i])
+        found = []
+        for group in groups:
+            if len(group) < TABLE_HEAD_LINES:
+                continue
+            head = split_row(self.lines[group[0]])
+            found.append([Row(i + 1, dict(zip(head, split_row(self.lines[i])))) for i in group[TABLE_HEAD_LINES:]])
+        return found
+
+    def rows(self, span: Optional[tuple[int, int]]) -> list[Row]:
+        """範囲の中の最初の表。"""
+        found = self.tables(span)
+        return found[0] if found else []
 
     def kv(self, span: Optional[tuple[int, int]]) -> dict[str, Row]:
         return {row.get("項目"): row for row in self.rows(span)}
@@ -154,10 +178,12 @@ class Checks:
         self.tools()
         self.approval()
         self.outside()
+        self.memory()
         self.token()
         self.per_user()
         self.record()
         self.stop()
+        self.sandbox()
         self.threats()
 
     def tools(self) -> None:
@@ -228,6 +254,72 @@ class Checks:
                 self.fail(row.line, rule, f"「{name}」の渡し方を、データとして渡す形にする")
             if not re.search(r"従わない|従わず|行わない|しない", row.get("中に操作の求めがあったとき")):
                 self.fail(row.line, rule, f"「{name}」の中の操作の求めに従わない、と書く")
+
+    def memory(self) -> None:
+        rule = "記憶"
+        span = self.spans[rule]
+        if span is None or NO_MEMORY.search(self.doc.text(span)):
+            return
+        table = self.doc.kv(span)
+        what, line = self.value(table, "覚える物", rule)
+        if empty(what):
+            self.fail(line, rule, "覚える物を書く。記憶を持たないなら「持たない（理由）」と書く")
+        source, line = self.value(table, "出どころ", rule)
+        if empty(source) or re.search(r"残さない|無し", source):
+            self.fail(line, rule, "記憶に書く文ごとに、出どころ（書いた人・元の文書・日時）を残す（決まり 13）")
+        gate, line = self.value(table, "書く前の確かめ", rule)
+        if empty(gate):
+            self.fail(line, rule, "誰が何を確かめてから記憶に書くかを書く。エージェントの出力をそのまま書かない")
+        split, line = self.value(table, "分け方", rule)
+        if "ごと" not in split:
+            self.fail(line, rule, "記憶を利用者ごとか店ごとに分ける")
+        days, line = self.value(table, "保つ期間", rule)
+        if not NUM.search(days):
+            self.fail(line, rule, "記憶を保つ期間を数で書く")
+        if not any("記憶" in row.get("中身") for row in self.doc.rows(self.spans["外の文章"])):
+            self.fail(self.head_line("外の文章"), rule, "外の文章の表に「記憶から読んだ文」の行を足す（決まり 13）")
+        for row in self.doc.rows(self.spans["脅威"]):
+            if row.get("番号") == "ASI06" and row.get("当てはまるか") == "当てはまらない":
+                self.fail(row.line, rule, "記憶を持つので、ASI06 を「当てはまる」にして守りを書く")
+
+    def sandbox(self) -> None:
+        rule = "囲い"
+        span = self.spans[rule]
+        if span is None:
+            return
+        table = self.doc.kv(span)
+        place, line = self.value(table, "動く場所", rule)
+        if not ISOLATED.search(place) or NOT_ISOLATED.search(place):
+            self.fail(line, rule, "エージェント自身を、コンテナや仮想マシンなどの隔離の環境で動かす（決まり 11）")
+        user, line = self.value(table, "動く利用者", rule)
+        if empty(user) or (PRIVILEGED.search(user) and not DROPPED.search(user)):
+            self.fail(line, rule, "専用の利用者で動かし、管理者の権限を持たせない（決まり 11）")
+        strength, line = self.value(table, "囲いの強さ", rule)
+        if empty(strength):
+            self.fail(line, rule, "囲いの強さを、段と仕組みで書く（決まり 12）")
+        why, line = self.value(table, "強さを決めた理由", rule)
+        if empty(why) or "脅威" not in why:
+            self.fail(line, rule, "強さを決めた理由に、脅威のモデルのどの脅威から決めたかを書く（決まり 12）")
+        other, line = self.value(table, "表に無い宛先", rule)
+        if not BLOCK.search(other) or re.search(r"許す|通す", other):
+            self.fail(line, rule, "表に無い宛先への通信は止める、と書く（決まり 11）")
+        access = next((rows for rows in self.doc.tables(span) if rows and "種類" in rows[0].cells), None)
+        if not access or not any(row.get("種類") == "場所" for row in access):
+            self.fail(self.head_line(rule), rule, "読み書きできる場所と外への通信の宛先の表を書く（決まり 11）")
+        for row in access or []:
+            self.access_row(row, rule)
+
+    def access_row(self, row: Row, rule: str) -> None:
+        kind, target = row.get("種類"), row.get("対象")
+        if kind not in ALLOW:
+            self.fail(row.line, rule, f"「{target}」の種類を「場所」か「宛先」にする")
+            return
+        if empty(target) or WIDE_TARGET.search(target.strip("` ")):
+            self.fail(row.line, rule, f"{kind}「{target}」が空か広すぎる。仕事に要るディレクトリかホストだけにする")
+        if row.get("許し") not in ALLOW[kind]:
+            self.fail(row.line, rule, f"{kind}「{target}」の許しを「{'」か「'.join(ALLOW[kind])}」にする")
+        if empty(row.get("理由")):
+            self.fail(row.line, rule, f"{kind}「{target}」を使う道具か処理を、理由の欄に書く")
 
     def token(self) -> None:
         rule = "トークン"
@@ -351,7 +443,8 @@ def changed(res: Result, top: pathlib.Path, base: str) -> Optional[list[str]]:
         return None
     merged = git(top, "merge-base", ref, "HEAD").stdout.strip() or ref
     res.scope = f"差分 {ref}"
-    names = git(top, "diff", "--name-only", "--diff-filter=d", "--relative", merged, "--", ".").stdout.split("\n")
+    names = git(top, "diff", "--no-renames", "--name-only", "--diff-filter=d", "--relative", merged,
+                "--", ".").stdout.split("\n")
     names += git(top, "ls-files", "--others", "--exclude-standard", "--", ".").stdout.split("\n")
     return sorted({n for n in names if n})
 
@@ -415,9 +508,26 @@ VARIANTS = [
     ("回数の上限が無い", "| 1 件の問い合わせで 12 回 |", "| 決めない |", "止め方"),
     ("止める手段が無い", "担当者は画面の「止める」を押す。管理者は設定で機能ごと切る", "－", "止め方"),
     ("ASI10 の行が無い", "| ASI10 |", "| ASI1 |", "脅威"),
+    ("囲いの小節が無い", "### 囲い\n", "### 囲いの話\n", "必須の節"),
+    ("隔離でない場所で動く", "依頼ごとに作って捨てるコンテナ。ホストのファイルと鍵は見せない", "開発者の端末でそのまま動かす", "囲い"),
+    ("管理者で動く", "専用の利用者で動かし、管理者の権限を持たない", "管理者", "囲い"),
+    ("強さの理由に脅威が無い", "脅威のモデルで高とした脅威は、誤った送り先への送信と、他の店の注文の読み出しの 2 つ。",
+     "速さと費用のため。", "囲い"),
+    ("表に無い宛先を許す", "囲いの出口で止め、記録に残す", "許す", "囲い"),
+    ("場所がホームの全体", "依頼ごとの作業場所（/work/inquiry）", "ホームの全体", "囲い"),
+    ("宛先が *", "| 宛先 | 注文の API（orders-api の 443 番） |", "| 宛先 | * |", "囲い"),
+    ("宛先の許しが外れる", "| 認可のサーバー（auth の 443 番） | つなぐ |", "| 認可のサーバー（auth の 443 番） | 全部 |", "囲い"),
+    ("場所の表が無い", "| 場所 | エージェントのコードの置き場（/app） |", "| 置き場 | エージェントのコードの置き場（/app） |", "囲い"),
+    ("記憶の出どころを残さない", "1 件ごとに、書いた担当者・元の画面・日時を残す。出どころの無い文は読まない", "残さない", "記憶"),
+    ("記憶の出どころの行が無い", "| 出どころ | 1 件ごと", "| 書いた人 | 1 件ごと", "記憶"),
+    ("記憶を分けない", "店ごとに分け、ほかの店の記憶は読まない", "全員で 1 つ", "記憶"),
+    ("外の文章に記憶の行が無い", "| 記憶から読んだ文 |", "| 設定の文 |", "記憶"),
+    ("記憶があるのに ASI06 が当てはまらない", "| 記憶と文脈の汚染 | 当てはまる |", "| 記憶と文脈の汚染 | 当てはまらない |", "記憶"),
 ]
-BAD_RULES = ("穴埋め", "結ぶ文書", "道具", "人の承認", "外の文章", "トークン", "利用者ごとの権限", "記録", "止め方", "脅威")
+BAD_RULES = ("穴埋め", "結ぶ文書", "道具", "人の承認", "外の文章", "記憶", "トークン", "利用者ごとの権限", "記録", "止め方",
+             "囲い", "脅威")
 NO_TOKEN = "### トークン\n\n下流の API を呼ばないので、使わない（道具は手元の表だけを読む）。\n"
+NO_MEMORY_TEXT = "### 記憶\n\n依頼をまたぐ記憶を、持たない（1 件ごとに捨てる）。\n"
 
 
 class Tally:
@@ -466,6 +576,12 @@ def test_files(tally: Tally, folder: pathlib.Path) -> None:
     put(target, good.replace(token.group(0), NO_TOKEN.rstrip("\n"), 1) if token else "")
     got = check([str(target)])
     tally.expect("トークンを「使わない（理由）」にして落ちた", bool(token) and not got.fails, str(got.fails))
+    memory = re.search(r"### 記憶\n.*?(?=\n### )", good, re.S)
+    plain = good.replace(memory.group(0), NO_MEMORY_TEXT.rstrip("\n"), 1) if memory else ""
+    plain = re.sub(r"\| 記憶から読んだ文 \|[^\n]*\n", "", plain)
+    put(target, plain)
+    got = check([str(target)])
+    tally.expect("記憶を「持たない（理由）」にして落ちた", bool(memory) and not got.fails, str(got.fails))
 
 
 def test_scope(tally: Tally, folder: pathlib.Path) -> None:

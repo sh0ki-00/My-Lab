@@ -107,3 +107,40 @@ openssl genrsa -out server.key 2048
 openssl rsautl -encrypt -pubin -inkey pub.pem -in k.bin -out k.enc
 === rule=RSA lang=sh expect=PASS
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out server.key
+=== rule=鍵交換 lang=conf expect=WARN
+ssl_ecdh_curve X25519:prime256v1;
+=== rule=鍵交換 lang=conf expect=WARN
+ssl_ecdh_curve X25519:X25519MLKEM768;
+=== rule=鍵交換 lang=conf expect=WARN
+Groups = X25519:P-256
+=== rule=鍵交換 lang=conf expect=WARN
+SSLOpenSSLConfCmd Groups X25519:secp256r1
+=== rule=鍵交換 lang=js expect=WARN
+const ctx = createSecureContext({ ecdhCurve: "X25519:P-256" });
+=== rule=鍵交換 lang=go expect=WARN
+cfg := &tls.Config{
+	CurvePreferences: []tls.CurveID{tls.X25519, tls.CurveP256},
+}
+=== rule=鍵交換 lang=conf expect=PASS
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+=== rule=鍵交換 lang=conf expect=PASS
+ssl_ecdh_curve auto;
+=== rule=鍵交換 lang=conf expect=PASS
+Groups = *X25519MLKEM768 / *X25519:secp256r1
+=== rule=鍵交換 lang=js expect=PASS
+const ctx = createSecureContext({ ecdhCurve: "X25519MLKEM768:X25519" });
+=== rule=鍵交換 lang=go expect=PASS
+cfg := &tls.Config{CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519}}
+=== rule=鍵交換 lang=conf expect=PASS
+# ssl_ecdh_curve X25519;
+=== rule=古い方式 lang=js expect=FAIL
+const ctx = createSecureContext({ ecdhCurve: "X25519Kyber768Draft00:X25519" });
+=== rule=古い方式 lang=conf expect=FAIL
+Groups = p256_kyber768:X25519
+=== rule=古い方式 lang=py expect=FAIL
+from pqcrypto.kem.kyber768 import generate_keypair
+=== rule=古い方式 lang=go expect=FAIL
+const legacyGroup = "X25519Kyber768Draft00"
+=== rule=古い方式 lang=py expect=PASS
+# ML-KEM は CRYSTALS-Kyber768 をもとに標準になった
+kem = "ML-KEM-768"

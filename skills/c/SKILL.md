@@ -1,6 +1,6 @@
 ---
 name: c
-description: C を、書きあふれと未定義の動作を止める書き方で書く。警告を -Wall -Wextra -Werror で最も高い段にし、守りのコンパイルオプション（_FORTIFY_SOURCE=3 と -O2、-fstack-protector-strong ほか OpenSSF の手引きの推す物）を付けてビルドし、試験は -fsanitize=address,undefined で回す。gets・strcpy・strcat・sprintf・vsprintf を使わず、malloc・calloc・realloc・fopen・read・write の返り値を捨てず、確保の大きさの掛け算はあふれを確かめて calloc にし、書式の文字列に外の値を渡さない。整数は stdint.h の幅の決まった型と size_t で書き、変数は宣言の行で初期化し、ファイルの中だけの関数は static にする。番号は CERT C の規則を指す。c-check が git diff の足した行を C の字句で読み、Makefile・CMakeLists.txt・compile_flags.txt の中身を読み、clang-tidy と cppcheck は入っていれば回す。C++ は cpp のスキルが受け持つ。Use when writing or reviewing C code (.c and .h files), setting up a Makefile, CMakeLists.txt or compile_flags.txt for C, choosing warning, hardening or sanitizer flags, or checking a diff against CERT C. Triggers: C 言語, C のコード, .c, .h, CERT C, c-check, Makefile の警告, 守りのコンパイルオプション, _FORTIFY_SOURCE, サニタイザ, AddressSanitizer, strcpy, sprintf, gets, malloc の返り値.
+description: C を、書きあふれと未定義の動作を止める書き方で書く。警告を -Wall -Wextra -Werror で最も高い段にし、守りのコンパイルオプション（_FORTIFY_SOURCE=3 と -O2、-fstack-protector-strong ほか OpenSSF の手引きの推す物）を付けてビルドし、試験は -fsanitize=address,undefined で回す。gets・strcpy・strcat・sprintf・vsprintf を使わず、malloc・calloc・realloc・fopen・read・write の返り値を捨てず、確保の大きさの掛け算はあふれを確かめて calloc にし、書式の文字列に外の値を渡さない。整数は stdint.h の幅の決まった型と size_t で書き、変数は宣言の行で初期化し、ファイルの中だけの関数は static にする。外の入力を読む関数にはファジングの入口を置き、そのビルドにサニタイザを付ける。番号は CERT C の規則を指す。c-check が git diff の足した行を C の字句で読み、Makefile・CMakeLists.txt・compile_flags.txt の中身を読み、clang-tidy と cppcheck は入っていれば回す。C++ は cpp のスキルが受け持つ。Use when writing or reviewing C code (.c and .h files), setting up a Makefile, CMakeLists.txt or compile_flags.txt for C, choosing warning, hardening or sanitizer flags, checking a diff against CERT C, or adding fuzz targets. Triggers: C 言語, C のコード, .c, .h, CERT C, c-check, Makefile の警告, 守りのコンパイルオプション, _FORTIFY_SOURCE, サニタイザ, AddressSanitizer, strcpy, sprintf, gets, malloc の返り値, ファジング, libFuzzer.
 ---
 
 # c — C の書きあふれと未定義の動作を止め、差分の行を c-check で確かめる
@@ -13,7 +13,9 @@ C のコード（.c と .h）を書くとき、直すとき、レビューする
 
 - `references/c-rules.md`（10 の決まりと CERT C の番号、推すオプションの全文と理由、ビルドの設定の読み方）。
   後ろの節には、字句の照合と許す注釈の形がある。範囲と道具、確かめていない物も、同じ文書の終わりにある。
+- `references/fuzzing.md`（ファジングの 5 つの決まり F1〜F5、入口の書き方、ビルドの 3 つの形、手元で回せない物）。cpp のスキルもこの 1 本を読む。
 - `templates/Makefile` と `templates/compile_flags.txt`（写す設定）と `examples/c-example.md`（完成例の説明。本体は `examples/src/` と `examples/tests/`）。
+- `templates/fuzz/fuzz_target.c`（入口の雛形）と `templates/fuzz/run_inputs.c`（種を順に流す回し手）。完成例は `examples/fuzz/`。
 - `.company/rules/writing.md`。他のプロジェクトでは `tmp/.company/rules/`。
 
 ## 判断の観点
@@ -24,6 +26,7 @@ C のコード（.c と .h）を書くとき、直すとき、レビューする
 4. 守りのオプションとサニタイザを、ビルドの設定に書いたか。手元で付けただけで済ませていないか。
 5. 古いコードを直していないか。検査の既定は差分の行だけで、依頼の外のファイルは変えない。
 6. 回していない道具の結果を書いていないか。clang-tidy が無いなら「clang-tidy は回していない」と書く。
+7. 外の入力を読む関数に、ファジングの入口と種があるか。libFuzzer で回せないなら「ファジングは回していない」と書く。
 
 ## 手順
 
@@ -33,7 +36,8 @@ C のコード（.c と .h）を書くとき、直すとき、レビューする
 4. 検査を通す。`bash skills/c/scripts/c-check.sh --base <比べるブランチ> <ディレクトリ>`（既定は main と今のディレクトリ）。終わりの印: `RESULT: PASS c-check`。WARN は、直すか、直さない理由を報告に書く。
 5. ビルドと試験を回す。`make` と `make test` で、-Werror の本番の形とサニタイザの試験の形を両方通す。clang か make が無ければ、回していないと報告に書く。
 6. 道具の結果を写す。INFO の行で clang-tidy・cppcheck が無いと出たら、そのまま報告に写す。道具は入れず、入れる提案は承認の判断として返す。
-7. ファイルのパスと RESULT の行を報告して止まる。commit と push は承認のあとである。
+7. 外の入力を読む関数（parse・decode などの名前）が増えたら、入口を書く。`templates/fuzz/` の 2 つを写し、種を fuzz/corpus/<関数名>/ に置く。`make fuzz-check` と `make fuzz-regress` を回し、libFuzzer のある環境なら `make fuzz` も回す。終わりの印: [入口] と [置き場] の WARN が 0。
+8. ファイルのパスと RESULT の行を報告して止まる。commit と push は承認のあとである。
 
 ## 出力と受け渡し
 
@@ -52,11 +56,12 @@ C のコード（.c と .h）を書くとき、直すとき、レビューする
 - -Werror・_FORTIFY_SOURCE・スタックの守りを外して、検査やビルドを通すこと。-fno-stack-protector と -Wno-error を足すことも同じである。
 - 検査を通すために、依頼の外の古いコードを直すこと。`--all` の結果を、差分の結果として報告すること。
 - サニタイザ付きの試験を回していないのに「記憶の誤りは無い」と書くこと。承認なしに clang-tidy・cppcheck を入れること。
+- `make fuzz` を回していないのに「ファジングで落ちなかった」と書くこと。ファジングのビルドからサニタイザを外すこと。
 
 ## 提出前の確認
 
-1. `bash skills/c/scripts/c-check.sh --base <ブランチ> <ディレクトリ>` が PASS（オプション、禁止の関数、返り値、書式）。
-2. WARN（大きさの掛け算、realloc を元の変数に入れる文、推す警告と守りの欠け）を直したか、直さない理由を書いた。
-3. `make` と `make test` が通った。通していないなら、その理由を書いた。
+1. `bash skills/c/scripts/c-check.sh --base <ブランチ> <ディレクトリ>` が PASS（オプション、禁止の関数、返り値、書式、設定）。
+2. WARN（大きさの掛け算、realloc を元の変数に入れる文、推す警告と守りの欠け、入口、置き場）を直したか、直さない理由を書いた。
+3. `make` と `make test` が通った。入口があれば `make fuzz-check` と `make fuzz-regress` も通った。通していないなら、その理由を書いた。
 4. INFO の行（道具が無い、差分の外にある指摘の件数）を、報告にそのまま写した。
 5. 書いた文書があれば、`bash tools/check-file.sh <ファイル>` が PASS。

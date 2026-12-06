@@ -1,0 +1,8 @@
+feat(api)!: read orders by cursor instead of page number
+
+Offset paging scanned every earlier row, so page 40 took 2.1 seconds.
+The cursor reads 50 rows after the last id and takes 0.2 seconds.
+
+BREAKING CHANGE: the page query parameter is removed. Pass the cursor
+returned in the previous response instead.
+Refs: #128

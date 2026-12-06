@@ -6,6 +6,8 @@
 #   4) 誤って落ちない例 fixtures/ok/（コメント・文字列・メンバーの中の語と、理由の注釈、CMake の設定）が通るか。
 #   5) 道具が無いときに、その旨の 1 行が出るか。
 #   6) clang と make があれば、完成例を守りのオプション付きとサニタイザ付きでビルドし、動かして期待の値を確かめる。
+#      ファジングの入口は、計装付きのコンパイル（make fuzz-check）と、回し手で種を流す試験（make fuzz-regress）を通す。
+#      libFuzzer で回す make fuzz は、ライブラリが無い環境があるので回さない（references/fuzzing.md の 6 節）。
 #      ビルドの出力は一時のディレクトリに置き、完成例の置き場には何も書かない。無ければ、その旨を出して飛ばす。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals c (<合格>/<全部>)。
 set -u
@@ -30,11 +32,11 @@ if [ -f "$ROOT/tools/check-file.sh" ]; then
   judge "完成例の説明が check-file を通る" PASS "$got"
 fi
 out="$(C_CHECK_NO_TOOLS=1 bash "$CHECK" --all "$HERE/fixtures/bad" 2>&1)"
-for rule in 'オプション' '禁止の関数' '返り値' '書式'; do
+for rule in 'オプション' '禁止の関数' '返り値' '書式' '設定'; do
   if printf '%s\n' "$out" | grep -q "^FAIL .*\[$rule\]"; then got=FAIL; else got=PASS; fi
   judge "負例が [$rule] で落ちる" FAIL "$got"
 done
-for rule in '大きさ' '返り値' 'オプション'; do
+for rule in '大きさ' '返り値' 'オプション' '入口' '置き場'; do
   if printf '%s\n' "$out" | grep -q "^WARN .*\[$rule\]"; then got=WARN; else got=なし; fi
   judge "負例が [$rule] の WARN になる" WARN "$got"
 done
@@ -44,6 +46,9 @@ if command -v clang-tidy >/dev/null 2>&1 && command -v cppcheck >/dev/null 2>&1;
 judge "道具が無い旨の 1 行" 出る "$got"
 if C_CHECK_NO_TOOLS=1 bash "$CHECK" --all "$HERE/fixtures/ok" >/dev/null 2>&1; then got=PASS; else got=FAIL; fi
 judge "コメントと文字列とメンバーの中の語で誤って落ちない" PASS "$got"
+out="$(C_CHECK_NO_TOOLS=1 bash "$CHECK" --all "$HERE/fixtures/ok" 2>&1)"
+if printf '%s\n' "$out" | grep -q '^WARN .*\[\(入口\|置き場\)\]'; then got=鳴る; else got=鳴らない; fi
+judge "static・宣言・理由の注釈・入口のある関数で、[入口] と [置き場] が鳴らない" 鳴らない "$got"
 if command -v clang >/dev/null 2>&1 && command -v make >/dev/null 2>&1; then
   build="$(mktemp -d)"
   trap 'rm -rf "$build"' EXIT
@@ -53,6 +58,10 @@ if command -v clang >/dev/null 2>&1 && command -v make >/dev/null 2>&1; then
   judge "完成例が動き、3 品で 880 円になる" "$EXPECTED_OUTPUT" "$got"
   got="$(make -s -C "$SKILL/examples" CC=clang BUILD="$build" test 2>&1 | tail -1 | cut -d' ' -f1)"
   judge "完成例の試験がサニタイザ付きで通る" PASS "$got"
+  if make -s -C "$SKILL/examples" CC=clang BUILD="$build" fuzz-check >/dev/null 2>&1; then got=PASS; else got=FAIL; fi
+  judge "完成例の入口が、ファジングの計装付きでコンパイルできる（fuzzer-no-link）" PASS "$got"
+  got="$(make -s -C "$SKILL/examples" CC=clang BUILD="$build" fuzz-regress 2>&1 | tail -1)"
+  judge "完成例の種 4 つを、回し手がサニタイザ付きで流す" "PASS run_inputs (4 inputs, 0 unreadable)" "$got"
 else
   echo "SKIP evals c clang か make が無いので、完成例のビルドと実行を飛ばした"
 fi

@@ -1,0 +1,8 @@
+注文の一覧の 2 ページ目で落ちる所を直す
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+
+- 出荷日が空の古い注文で KeyError になっていた。空のときは null を返す
+# ------------------------ >8 ------------------------
+# Do not modify or remove the line above.
+fix: この行から下は git が消すので、見ない

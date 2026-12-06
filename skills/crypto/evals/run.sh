@@ -4,6 +4,7 @@
 #   2) 完成例 2 つが tools/check-file.sh を通り、暗号の表の完成例が --table を通る。雛形は [穴埋め] で落ちる。
 #   3) 改善提案書の 12.4 節の形: fixtures/src-12-4/ の 4 種類の誤り（乱数・比較・nonce・証明書）が落ち、注釈つきの MD5 は通る。
 #   4) 差分の行だけ: 分岐点より前に入った 4 つの誤りは鳴らず、足した行の 1 つだけが鳴る。--all では全部が鳴る。
+#   5) 量子への備え: 鍵交換の群の欠けは WARN、Kyber の名前は FAIL。暗号の表の古い 5 列は WARN、10 年を超える行の鍵交換は FAIL。
 # 負例は使い方の誤りを示す 1〜3 行のコード片だけで、動くアプリや攻撃の道具は置かない。fixtures の .txt は、試験のときだけ拡張子を戻す。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals crypto (<合格>/<全部>)。
 set -u
@@ -68,6 +69,28 @@ if "${G[@]}" init -q && "${G[@]}" add -A && "${G[@]}" commit -q -m base && "${G[
 else
   judge "差分の試験の git の準備" PASS FAIL
 fi
+
+# 5) 量子への備え（決まり 12〜16）。題材は作り物で、設定とコードは fixtures/pq/ の .txt を拡張子を戻して写す
+mkdir -p "${TMP:?}/pq/deploy" "${TMP:?}/pq/src"
+cp "$HERE/fixtures/pq/deploy/nginx.conf.txt" "${TMP:?}/pq/deploy/nginx.conf"
+cp "$HERE/fixtures/pq/src/tls.ts.txt" "${TMP:?}/pq/src/tls.ts"
+out="$(cd "${TMP:?}/pq" && bash "$CHECK" --all deploy src 2>&1)"
+if printf '%s\n' "$out" | grep -qF 'WARN deploy/nginx.conf:2 [鍵交換]'; then got=WARN; else got=none; fi
+judge "量子: nginx の群に X25519MLKEM768 が無いと WARN" WARN "$got"
+if printf '%s\n' "$out" | grep -qF 'FAIL src/tls.ts:3 [古い方式]'; then got=FAIL; else got=PASS; fi
+judge "量子: Kyber の名前が FAIL" FAIL "$got"
+n="$(printf '%s\n' "$out" | grep -c '^\(FAIL\|WARN\)')"
+judge "量子: 先頭が X25519MLKEM768 の Node の行は鳴らない（鳴るのは 2 行）" 2 "$n"
+H5='| 守る物 | 方式 | 鍵の置き場 | 入れ替え | 漏れたときの作り直し |'
+S5='|---|---|---|---|---|'
+printf '%s\n' '## 暗号の表' '' "$H5" "$S5" '| 住所の列 | AES-256-GCM | KMS | 365 日ごと | 包み直す |' > "${TMP:?}/pq/old-table.md"
+out="$(bash "$CHECK" --table "${TMP:?}/pq/old-table.md" 2>&1)"; rc=$?
+if [[ "$rc" == 0 ]] && printf '%s\n' "$out" | grep -q '^WARN .*\[暗号の表\].*守る年数'; then got=WARN; else got="rc=$rc"; fi
+judge "量子: 古い 5 列の表は WARN だけで終了コード 0" WARN "$got"
+printf '%s\n' '## 暗号の表' '' "${H5} 守る年数 | 量子への備え |" "${S5}---|---|" \
+  '| 契約書の送り | TLS 1.3（X25519） | 証明書は KMS | 90 日ごと | 失効させて出し直す | 15 年 | 証明書の署名は 2030 年までに ML-DSA へ |' > "${TMP:?}/pq/long-table.md"
+if bash "$CHECK" --table "${TMP:?}/pq/long-table.md" 2>&1 | grep -q '^FAIL .*\[守る年数\]'; then got=FAIL; else got=PASS; fi
+judge "量子: 15 年守る通信の鍵交換が X25519 のままだと FAIL" FAIL "$got"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals crypto ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals crypto ($pass/$total)"; exit 1

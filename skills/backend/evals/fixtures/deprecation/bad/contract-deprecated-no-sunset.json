@@ -1,0 +1,21 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "注文 API（負例）",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/orders/export": {
+      "get": {
+        "operationId": "exportOrders",
+        "summary": "注文の書き出し（旧い同期の版）",
+        "deprecated": true,
+        "responses": {
+          "200": {
+            "description": "CSV"
+          }
+        }
+      }
+    }
+  }
+}

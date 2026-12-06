@@ -56,6 +56,8 @@
 
 決まり 5 の出どころは 2 つに分けました。ERR33-C の表は C の標準の関数だけで、malloc・calloc・realloc・fopen が載っています。read と write は POSIX（UNIX の関数の決まり）の関数で、ERR33-C の表にはありません。POSIX の関数の誤りは、POS54-C が扱います。ただ、POS54-C の本文も read と write を名指ししていません。この 2 つを検査に入れたのは、社内の決めです。
 
+ファジングの 5 つの決まり（F1〜F5）は、別の文書 `fuzzing.md` にまとめました。C と C++ で同じ決まりなので、cpp のスキルもその 1 本を読みます。
+
 ## 3. 推すオプション
 
 推すオプションは、OpenSSF の手引き（2026-08-20 版）から選びました。手引きの名前は、出典の節にあります。compile_flags.txt の全文を次に置きます。同じ中身が、雛形 `../templates/compile_flags.txt` と完成例 `../examples/compile_flags.txt` にもあります。3 か所の一致は、c-check の自己試験が確かめます。

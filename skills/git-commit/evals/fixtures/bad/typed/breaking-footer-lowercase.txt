@@ -1,0 +1,5 @@
+feat(api): rename the orders endpoint to /v2/orders
+
+The old path mixed two resources.
+
+Breaking change: clients must switch to /v2/orders

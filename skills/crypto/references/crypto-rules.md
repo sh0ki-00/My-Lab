@@ -1,9 +1,9 @@
 # 暗号の使い方の決まり
 
 > **3 行でわかる要約**
-> 1. 暗号を使うコードと設計書が守る 11 の決まりを、出どころつきで並べた資料です。守りの側の決まりだけを持ちます。
-> 2. 前の 9 つは `scripts/crypto-check.sh` がコードの足した行から落とし、残りの 2 つは設計書の暗号の表で確かめます。
-> 3. パスワードの保存の決まりは security のスキルが持ち、この資料はそこを指すだけです。
+> 1. 暗号を使うコードと設計書が守る 16 の決まりを、出どころつきで並べた資料です。守りの側の決まりだけを持ちます。
+> 2. 12〜16 は量子への備えです。今の公開鍵の方式は 2030 年のあとに非推奨、2035 年のあとに禁止になります。
+> 3. コードは `scripts/crypto-check.sh` が足した行から落とし、設計書は `--table` で暗号の表を見ます。
 
 ## 用語
 
@@ -21,10 +21,18 @@
 | OAEP、PSS | RSA の暗号化と署名に乱数を混ぜる、安全な詰め方 |
 | PKCS#1 v1.5 | RSA の古い詰め方。暗号化に使うと、復号の失敗の違いから中身を推し量られる |
 | KMS | 鍵を預かる管理の仕組み。鍵の本体は外に出さない |
+| 耐量子暗号 | 量子計算機でも破れないとされる公開鍵の方式。PQC とも書く |
+| ML-KEM | 耐量子の鍵の受け渡しの方式（FIPS 203）。既定は ML-KEM-768 |
+| ML-DSA、SLH-DSA | 耐量子の署名の方式（FIPS 204 と FIPS 205） |
+| ハイブリッド | 今の方式と耐量子の方式を組み、どちらかが破られなければ守れる作り |
+| X25519MLKEM768 | TLS 1.3 のハイブリッドの鍵交換の群。X25519 と ML-KEM-768 を組む |
+| 鍵交換の群 | TLS の鍵交換で使う方式の並び。nginx の ssl_ecdh_curve や OpenSSL の Groups で書く |
+| 今集めて後で解く攻撃 | 暗号文を今録っておき、量子計算機ができてから解く攻撃 |
+| 守る年数 | 守る物が、何年のあいだ読まれてはいけないか |
 
-## 11 の決まり
+## 16 の決まり
 
-決まりは 11 個で、1 行に決まりと出どころを書きます。本に数値の無い決まりは「社内の決め」と書きます。
+決まりは 16 個で、1 行に決まりと出どころを書きます。本に数値の無い決まりは「社内の決め」と書きます。
 
 | # | 決まり | 出どころ | 確かめる所 |
 |---|---|---|---|
@@ -36,9 +44,28 @@
 | 6 | MAC と署名の比較は定数時間の関数（compare_digest、timingSafeEqual）で行う | 同（MAC の章） | crypto-check の [比較] |
 | 7 | 証明書の検証を切らない（verify=False、rejectUnauthorized: false など） | 同（TLS の章） | crypto-check の [証明書] |
 | 8 | JWT は受け付ける alg を固定し、none を受けない | RFC 8725（JWT の良い使い方） | crypto-check の [JWT] |
-| 9 | 公開鍵は RSA なら 3072 ビット以上と OAEP か PSS、新しく作るなら Ed25519 か X25519 | 暗号技術のすべて（公開鍵暗号の章）、NIST SP 800-57 | crypto-check の [RSA] |
+| 9 | 公開鍵は RSA なら 3072 ビット以上と OAEP か PSS、今の方式で新しく作るなら Ed25519 か X25519。期限は下の注 | 暗号技術のすべて（公開鍵暗号の章）、NIST SP 800-57、NIST IR 8547 | crypto-check の [RSA] |
 | 10 | 鍵はコードと設定のファイルに書かない。エンベロープ暗号で包み、入れ替えの周期を書く | 同（鍵の管理の章）、AWS KMS の文書 | 暗号の表。秘密の文字列は gitleaks |
 | 11 | 設計書に暗号の表（守る物・方式・鍵の置き場・入れ替え・漏れたときの作り直し）を置く | 社内の決め（infra の秘密の置き場の表に合わせる） | `crypto-check.sh --table` |
+| 12 | 暗号の表に「守る年数」と「量子への備え」の列を足す。公開鍵を使う行には、移す先と期限を書く | NIST IR 8547 の表 2〜5 | `crypto-check.sh --table`（列が無いと WARN、欄の欠けは FAIL） |
+| 13 | 新しく作る通信の鍵交換は、ハイブリッドの X25519MLKEM768 を先頭に置く | RFC 10024、NIST IR 8547 の 4.1.2 節と 4.2 節 | crypto-check の [鍵交換]（WARN） |
+| 14 | 方式と鍵の長さをコードに散らさず、1 か所の設定で差し替えられるようにする | NIST IR 8547 の 1.1 節 | レビュー（人の確認） |
+| 15 | 守る年数が 10 年を超える行は、鍵の受け渡しを先に ML-KEM へ移す | NIST IR 8547 の 4.1.2 節（今集めて後で解く攻撃） | `crypto-check.sh --table` の [守る年数] |
+| 16 | 耐量子の方式も自分で組まない。標準になる前の Kyber の名前の方式を使わない | 決まり 1、RFC 10024 | crypto-check の [古い方式] |
+
+### 決まり 9 の期限の注
+
+NIST IR 8547 の確定版（2026-10）は、今の公開鍵の方式に期限を決めました。期限は、作る物ではなく使う物に掛かります。今 Ed25519 で作った鍵も、2030 年までに移す計画を暗号の表に書きます。
+
+| 種類 | 今の方式 | 2030 年のあと | 2035 年のあと | 移す先 | 出どころ |
+|---|---|---|---|---|---|
+| 署名 | ECDSA、EdDSA（Ed25519 を含む）、RSA | 非推奨 | 禁止 | ML-DSA（FIPS 204）、SLH-DSA（FIPS 205） | 表 2 と表 3 |
+| 鍵の受け渡し | DH、楕円曲線の DH（X25519 を含む）、RSA | 非推奨 | 禁止 | ML-KEM（FIPS 203）。既定は ML-KEM-768 | 表 4 と表 5 |
+| 共通鍵とハッシュ | AES、SHA-2、HMAC など | 128 ビット以上の強さなら今のまま | 同じ | 変えない | 4.1.3 節 |
+
+非推奨は「理由を受け入れれば使える」で、禁止は「使えない」です。X25519 と Ed25519 の名前は NIST IR 8547 に出ません。それぞれ楕円曲線の DH と EdDSA の行に当たると読みました。
+
+TLS のハイブリッドは RFC 10024（2026-08）が決めました。番号は IANA（番号の登録の機関）の TLS の群の表にあります。X25519MLKEM768 は番号 4588 で、推奨の印は Y です。標準になる前の Kyber の名前は 2 つあり、どちらも廃止の印 D です。X25519Kyber768Draft00 が 25497、SecP256r1Kyber768Draft00 が 25498 です。ハイブリッドは移る途中の手当てで、いずれ耐量子の方式だけに移ります（NIST IR 8547 の 3.2 節）。
 
 パスワードの保存の決まり（Argon2id など）は `skills/security/references/auth-and-session.md` にあり、ここには書きません。
 
@@ -68,8 +95,37 @@ FAIL の行の角括弧には、次の表の決まりの名前が出ます。WAR
 | 証明書 | verify=False、CERT_NONE、rejectUnauthorized: false、NODE_TLS_REJECT_UNAUTHORIZED=0、curl -k | Python、JS、TS、シェル |
 | JWT | algorithms を渡さない検証、none を含む algorithms、署名の検証の停止 | Python、JS、TS |
 | RSA | 3072 ビット未満の鍵、PKCS#1 v1.5 の暗号化、OAEP の無い openssl rsautl と pkeyutl | Python、JS、TS、シェル |
+| 鍵交換（WARN） | 鍵交換の群の並びに ML-KEM の組が無いか、先頭に無い。auto と DEFAULT は版で中身が変わるので鳴らさない | nginx・Apache・OpenSSL の設定、Node の ecdhCurve、Go の CurvePreferences |
+| 古い方式 | Kyber512・Kyber768・Kyber1024 の名前（X25519Kyber768Draft00、p256_kyber768 など） | 全部の言語と設定 |
 
 見る範囲の既定は、main との分岐点から作業ツリーまでの差分の、足した行だけです。追っていない新しいファイルは、全部の行を足した行と見ます。古いコードを直させないためで、全体は `--all` のときだけ見ます。
+
+鍵交換の群は、書き方を確かめた次の 6 つだけを読みます。Python の ssl と、ほかの道具の設定は読みません。
+
+| 置き場 | 読む書き方 |
+|---|---|
+| nginx（.conf） | `ssl_ecdh_curve` と `ssl_conf_command Groups` |
+| Apache（.conf） | `SSLOpenSSLConfCmd Groups` |
+| OpenSSL の設定（.cnf と .conf） | 行の頭の `Groups =` と `Curves =` |
+| Node（JS と TS） | `ecdhCurve` に文字列で渡した並び |
+| Go（.go） | `CurvePreferences` に `[]tls.CurveID{…}` で渡した並び |
+
+## --table が落とす物
+
+`--table` は、前の 5 列がそろった表を暗号の表と見ます。後ろの 2 列が無い古い表は WARN にとどめ、2 列があるときは欄の中身まで見ます。
+
+| 決まり | 落とす物 | 重さ |
+|---|---|---|
+| 暗号の表 | 表が無い、行が無い、欄が空 | FAIL |
+| 暗号の表 | 「守る年数」か「量子への備え」の列が無い | WARN |
+| 穴埋め | 雛形の `<…>` の欄が残っている | FAIL |
+| 方式 | MD5・SHA-1・ECB・DES・RC4・PKCS#1 v1.5 | FAIL |
+| 入れ替え | 周期の数が無い | FAIL |
+| 鍵の置き場 | 鍵をコードか設定のファイルに置く | FAIL |
+| 守る年数 | 年数が数で無い。10 年を超える行の鍵の受け渡しに ML-KEM が無い | FAIL |
+| 量子への備え | 公開鍵を使う行（RSA・ECDSA・Ed25519・X25519・TLS・JWT・証明書など）に、移す先か期限が無い | FAIL |
+
+移す先は、ML-KEM・ML-DSA・SLH-DSA・LMS・XMSS の名前で見ます。期限は「2030 年」のような年か、「移した」の語が印です。共通鍵だけの行は、空でなければ通します。
 
 ## 暗号でない用途の注釈
 
@@ -80,7 +136,7 @@ FAIL の行の角括弧には、次の表の決まりの名前が出ます。WAR
 | Python、シェル | `# 暗号ではない: キャッシュのキーに使うだけ` |
 | JavaScript、TypeScript | `// 暗号ではない: 画像のファイル名を揃えるだけ` |
 
-注釈で通るのは [ハッシュ] と [乱数] の 2 つだけです。理由の無い注釈（コロンのあとが空）は通しません。Python の `usedforsecurity=False` も、暗号でない用途の印として通します。注釈があっても、パスワード・証明書・比較・JWT・nonce・モード・RSA の 7 つは落とします。
+注釈で通るのは [ハッシュ] と [乱数] の 2 つだけです。理由の無い注釈（コロンのあとが空）は通しません。Python の `usedforsecurity=False` も、暗号でない用途の印として通します。ほかの決まりは、注釈があっても落とします。パスワード・証明書・比較・JWT・nonce・モード・RSA・古い方式が当たります。
 
 ## 出典
 
@@ -95,3 +151,16 @@ FAIL の行の角括弧には、次の表の決まりの名前が出ます。WAR
 | RFC 8017（<https://www.rfc-editor.org/rfc/rfc8017>） | OAEP と PSS |
 | OWASP Cryptographic Storage Cheat Sheet（<https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html>） | 自分で組まない、鍵の置き場 |
 | AWS KMS の文書（<https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html>） | エンベロープ暗号と鍵の入れ替え |
+| NIST IR 8547 Transition to Post-Quantum Cryptography Standards（2026-10、<https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf>） | 決まり 9 の注と 12〜15。表 2〜5、1.1 節、3.2 節、4.1.2 節、4.1.3 節、4.2 節 |
+| RFC 10024（<https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/>） | 決まり 13 と 16。TLS 1.3 のハイブリッドの鍵交換 |
+| IANA の TLS Supported Groups の表（<https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml>） | X25519MLKEM768 の番号 4588 と推奨の印 Y、Kyber の名前の番号 25497 と 25498 の廃止 |
+
+NIST IR 8547 と IANA の表の参照日は 2026-12-07 です。RFC 10024 は本文を開かず、IANA の表の参照の欄で番号を確かめました。
+
+### 確かめていない物
+
+一次情報の本文で確かめていない事実は、次の 3 つです。決まりには方式の名前だけを書き、関数と版の値は書きません。
+
+- 確かめていないのは、ライブラリごとの ML-KEM と ML-DSA の関数の名前です。
+- 確かめていないのは、nginx と Node が X25519MLKEM768 を受ける OpenSSL の版です。入れる前に、その版で名前が通るかを試します。
+- Go は 1.24 から、既定で X25519MLKEM768 を使います。これは公開の記録からの知識で、今回は開いていません。

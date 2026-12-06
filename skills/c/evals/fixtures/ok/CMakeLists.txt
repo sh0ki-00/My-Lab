@@ -14,3 +14,8 @@ add_executable(notes src/notes.c)
 add_executable(notes_asan src/notes.c)
 target_compile_options(notes_asan PRIVATE "-O1;-fsanitize=address,undefined;-fno-sanitize-recover=all")
 target_link_options(notes_asan PRIVATE "-fsanitize=address,undefined")
+# 誤って落ちない例（決まり F2）。ファジングのビルドは、変数を開くと address と undefined が一緒にある。
+set(FUZZ_SANITIZE "-fsanitize=fuzzer,address,undefined")
+add_executable(fuzz_notes_decode fuzz/fuzz_notes_decode.c src/reader.c)
+target_compile_options(fuzz_notes_decode PRIVATE ${FUZZ_SANITIZE})
+target_link_options(fuzz_notes_decode PRIVATE ${FUZZ_SANITIZE})
