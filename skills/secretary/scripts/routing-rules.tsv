@@ -24,6 +24,8 @@ SQL(?!\s*インジェクション)|クエリ(?!パラメータ|文字列)|ウィ
 2 段階認証|二段階認証|多要素認証|2FA|MFA	CEO+セキュリティ+バックエンド+フロントエンド	security	提案（守りの機能）	no
 認可|権限|個人情報|秘密情報|保持期間|認証|パスワード|ログイン(画面|機能|の実装|の作り)	バックエンド+セキュリティ	backend	認証・認可と個人情報	no
 暗号|ハッシュ|署名(?!と日付)|鍵の(管理|入れ替え|置き場|作り)|TLS ?の設定|TLS 設定|証明書の検証|乱数|HMAC|nonce|JWT の検証|エンベロープ暗号	バックエンド+セキュリティ	crypto	暗号の使い方	no
+# Web の守りの設定の規則は、HSTS・CSP・Cookie の属性・CORS・SSRF・受け取るファイルの語を security の web-hardening へ回す。役割はバックエンドとセキュリティ。2026-12-06 の段 5 で足した。
+HSTS|Content-Security-Policy|CSP|nosniff|X-Frame-Options|Referrer-Policy|(?:セキュリティ|守り)の?ヘッダー|SameSite|HttpOnly|Cookie の属性|CORS|SSRF|クリックジャッキング|アップロード[^。]{0,12}(?:検証|確かめ|制限|上限|種類)	バックエンド+セキュリティ	security	Web の守りの設定	no
 AWS|GCP|クラウド|Terraform|IaC|CI/CD|パイプライン|バックアップ|復元|環境を作|環境構築|ドメイン(?!駆動)|証明書|月額|基盤|インフラ|配備	インフラ	infra	基盤	no
 脆弱性|侵入テスト|ペネトレ|セキュリティ|不正アクセス|攻撃|漏れ|漏洩|穴がないか|XSS|インジェクション|RoE	セキュリティ	security	守り	no
 検知	セキュリティ+SRE	security	検知	no
@@ -51,8 +53,26 @@ TDD|テスト駆動|テストを先に|試験を先に|テストファースト|
 キャッチアップ(?:を|の|から)?\s*(?:し(?:て|ておいて|といて)(?=\s*(?:$|[、。,.!！?？]|ください|下さい|(?:くれ|もらえ|いただけ)(?:る|ます|ません)?(?:か|[?？])|ほしい|欲しい|ちょうだい|お願い|から|[ねよ](?=$|[、。!！?？\s])))|し(?:よう|たい)(?=\s*(?:$|[、。,.!！?？]|か(?=$|[、。!！?？\s])|です(?!が)|と思|[ねよな](?=$|[、。!！?？\s])))|(?:やって|やり直して|回して|始めて|更新して|作って|作り直して)(?=\s*(?:$|[、。,.!！?？]|ください|下さい|(?:くれ|もらえ|いただけ)(?:る|ます|ません)?(?:か|[?？])|ほしい|欲しい|ちょうだい|お願い|から|[ねよ](?=$|[、。!！?？\s])))|(?:回そう|始めよう)(?=\s*(?:$|[、。,.!！?？]|か(?=$|[、。!！?？\s])|です(?!が)|と思|[ねよな](?=$|[、。!！?？\s])))|お願い(?=\s*(?:$|[、。,.!！?？]|します|いたします|でき(?:る|ます|ません)?(?:か|[?？])|したい|[ねよ](?=$|[、。!！?？\s])))|頼(?:む|みます|みたい)(?=\s*(?:$|[、。,.!！?？]|か(?=$|[、。!！?？\s])|です(?!が)|と思|[ねよな](?=$|[、。!！?？\s]))))|キャッチアップの(?:更新|やり直し)を(?:お願い(?=\s*(?:$|[、。,.!！?？]|します|いたします|でき(?:る|ます|ません)?(?:か|[?？])|したい|[ねよ](?=$|[、。!！?？\s])))|頼(?:む|みます|みたい)(?=\s*(?:$|[、。,.!！?？]|か(?=$|[、。!！?？\s])|です(?!が)|と思|[ねよな](?=$|[、。!！?？\s]))))|キャッチアップの地図を(?:作って|作り直して|更新して|やり直して)(?=\s*(?:$|[、。,.!！?？]|ください|下さい|(?:くれ|もらえ|いただけ)(?:る|ます|ません)?(?:か|[?？])|ほしい|欲しい|ちょうだい|お願い|から|[ねよ](?=$|[、。!！?？\s])))	バックエンド	catchup	キャッチアップ	yes
 # typescript の規則は、TypeScript と JavaScript の型と書き方の依頼（TypeScript、tsconfig、型をつけて、any を消して）を typescript へ回す。画面や API の語が並べば、その規則の役割が足される。
 (?:[Tt]ype[Ss]cript|TYPESCRIPT|tsconfig|\A(?![\s\S]*(?:[Pp]ython|PYTHON|pyproject|型ヒント|mypy|pyright|(?<![A-Za-z])ruff(?![A-Za-z])))[\s\S]*?(?:型を(?:つけ|付け)|型付け)|any\s*を(?:消|なく|無く|減ら|やめ|使わな))	-	typescript	TypeScript	no
+# JavaScript の規則は、型の無い .js・Node の版・eslint の型つきの設定・入力の検証の依頼（JavaScript、JSDoc、@ts-check、require、CommonJS、engines、Node の版、strictTypeChecked、Zod）を typescript へ回す。役割は持たない。JS だけの語は、画面の JS の大きさと混ざるので当てない。2026-12-06 の段 2 で足した。
+(?:[Jj]ava[Ss]cript|JAVASCRIPT|JSDoc|@ts-check|CommonJS|commonjs|ES\s*モジュール|require\s*を|module\.exports|engines|Node(?:\.js)?\s*の版|strictTypeChecked|typescript-eslint|(?<![A-Za-z])[Zz]od(?![A-Za-z]))	-	typescript	JavaScript	no
 # python の規則は、Python の型と書き方の依頼（Python、pyproject、型ヒント、mypy、pyright、ruff、Any を消して）を python へ回す。役割は持たず、API やデータの語が並べば、その規則の役割が足される。
 # 「型をつけて」「型付け」は、文に python の規則の語（Python、pyproject、型ヒント、mypy、pyright、ruff）があれば python だけに当て、typescript には当てない（上の行の先読み）。
 (?:[Pp]ython|PYTHON|pyproject|型ヒント|py-check|mypy|pyright|(?<![A-Za-z])ruff(?![A-Za-z])|Any\s*を(?:消|なく|無く|減ら|やめ|使わな))	-	python	Python	no
+# shell の規則は、シェルスクリプトの書き方の依頼（シェルスクリプト、bash、.sh、shellcheck、sh-check、set -euo pipefail）を shell へ回す。役割は持たない。「コマンド」の語だけでは当てない（手順書や git の依頼を拾わないため）。2026-12-06 の段 3 で足した。
+(?:シェルの?スクリプト|(?<![A-Za-z])bash(?![A-Za-z])|\.sh(?![A-Za-z0-9])|[Ss]hell[Cc]heck|sh-check|set -euo pipefail)	-	shell	シェルスクリプト	no
+# c の規則は、C の書き方とビルドの設定の依頼（C 言語、C のコード、.c と .h のファイル名、CERT C、c-check）を c へ回す。役割は持たない。2026-12-06 の段 9 で足した。
+# C++・C#・.cpp・.cc・CERT C++ には当てない（C の後ろの + と #、.c の後ろの英数字を先読みで外す）。C++ は cpp の規則が受け持つ。
+(?:(?<![A-Za-z+#-])C\s*(?:言語|のコード|のプログラム|の関数)|CERT\s*C(?![+#A-Za-z])|(?<![A-Za-z])c-check|(?<![A-Za-z0-9_+.])[A-Za-z0-9_-]*\.[ch](?![A-Za-z0-9_+]))	-	c	C	no
+# cpp の規則は、C++ の書き方とビルドの設定の依頼（C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、標準ライブラリの守りの設定）を cpp へ回す。役割は持たない。C と .h は c の規則が受け持つ。2026-12-06 の段 10 で足した。
+C\+\+|c\+\+|(?<![A-Za-z])cpp(?![A-Za-z])|\.(?:cc|cxx|hpp|hh|hxx)(?![A-Za-z])|Core Guidelines|make_unique|_GLIBCXX_ASSERTIONS|_LIBCPP_HARDENING_MODE	-	cpp	C++	no
 # CI と依存の更新の規則は、GitHub Actions・Dependabot・Renovate・ロックファイルの語を infra（ci-check）へ回す。「ワークフロー」だけでは当てない（業務の流れと混ざるため）。2026-12-06 の段 4 で足した。
 GitHub Actions|\.github/workflows|ワークフローの(権限|守り)|Dependabot|dependabot|Renovate|ロックファイル|依存の自動更新|actionlint|zizmor|pull_request_target|SHA で固定	インフラ	infra	基盤	no
+# React と Next.js の守りの規則は、Next.js・App Router・Server Action・use server・use client・server-only・dangerouslySetInnerHTML・NEXT_PUBLIC_・react-server-dom・勧告の番号・react-next-check の語を frontend へ回す。React だけの依頼は今の画面の実装の規則が受け持つ。2026-12-06 の段 6 で足した。
+Next\.?js|App Router|Server Actions?|サーバーアクション|use server|use client|server-only|dangerouslySetInnerHTML|NEXT_PUBLIC_|react-server-dom|React2Shell|CVE-2025-55182|CVE-2025-66478|react-next-check	フロントエンド	frontend	実装（React と Next.js の守り）	no
+# Python の Web の規則は、FastAPI・Django・Pydantic・pyweb-check の語を backend へ回す（役割はバックエンド）。型ヒントだけの依頼は python の規則が受け持つ。2026-12-06 の段 7 で足した。
+FastAPI|Django|[Pp]ydantic|Starlette|uvicorn|pyweb-check|ALLOWED_HOSTS|csrf_exempt	バックエンド	backend	Python の Web	no
+# GraphQL と gRPC の規則は、GraphQL・gRPC・.proto・introspection・graphql-grpc-check・buf の語を backend へ回す（役割はバックエンド）。2026-12-06 の段 11 で足した。
+GraphQL|gRPC|[Pp]rotobuf|Protocol Buffers|\.proto\b|introspection|graphql-grpc-check|buf (?:lint|breaking)	バックエンド	backend	GraphQL と gRPC	no
+# AI エージェントと MCP の規則（2026-12-06 の段 8）。エージェントの設計は architect（アーキテクトとセキュリティ）、MCP の設定は security の mcp-config-check へ回す。
+AI ?エージェント|エージェント[^。]{0,8}(?:設計|道具|権限|承認|守り|止め方)|混乱した代理人|confused deputy	アーキテクト+セキュリティ	architect	設計（AI エージェント）	no
+(?<![A-Za-z])MCP(?![A-Za-z])|Model Context Protocol|mcp(?:_config)?\.json|claude_desktop_config	セキュリティ	security	守り（MCP の設定）	no

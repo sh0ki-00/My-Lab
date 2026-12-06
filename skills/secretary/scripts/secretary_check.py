@@ -1044,9 +1044,42 @@ ROUTE_SKILL_CASES = [
     # CI と依存の更新は infra（段 4）
     ("GitHub Actions の uses を SHA で固定して", ["infra"]),
     ("Dependabot の設定を足して", ["infra"]),
+    # FastAPI と Django は backend（段 7）
+    ("Django の settings を見直して", ["backend"]),
+    ("pydantic-settings で設定を読んで", ["backend"]),
+    # AI エージェントの設計は architect、MCP の設定は security（段 8）
+    ("AI エージェントの設計をしたい", ["architect"]),
+    ("MCP の設定を見て", ["security"]),
+    ("MCP サーバーを使う AI エージェントを作りたい", ["architect", "security"]),
     ("この集計の SQL を直して", ["sql"]),
     ("売上の累計をウィンドウ関数で出すクエリを書いて", ["sql"]),
     ("注文テーブルのスキーマと SQL を書いて", ["backend", "sql"]),
+    # JavaScript は typescript（段 2）
+    ("この JavaScript に JSDoc で型を付けて", ["typescript"]),
+    ("require を import に書き換えて", ["typescript"]),
+    ("package.json の engines に Node の版を書いて", ["typescript"]),
+    ("eslint を strictTypeChecked にして", ["typescript"]),
+    # シェルスクリプトは shell（段 3）。「コマンド」の語だけでは当てない
+    ("このシェルスクリプトを shellcheck が通るように直して", ["shell"]),
+    ("backup.sh を bash で書き直して", ["shell"]),
+    # Web の守りの設定は security の web-hardening（段 5）
+    ("セキュリティヘッダーを足して", ["security"]),
+    ("外の URL を取りに行く処理の SSRF を確かめて", ["security"]),
+    # React と Next.js の守りは frontend（段 6）。認可の語と並べば backend も残る
+    ("react-next-check を回して", ["frontend"]),
+    ("dangerouslySetInnerHTML を消毒して", ["frontend"]),
+    ("Next.js の Server Action に認可と入力の検証を入れて", ["backend", "frontend"]),
+    # C は c（段 9）。C++ と .cpp は cpp
+    ("この C 言語のコードの警告を直して", ["c"]),
+    ("main.c の strcpy を直して", ["c"]),
+    ("CERT C で c-check を回して", ["c"]),
+    # C++ は cpp（段 10）。C と .h は c が受け持つ
+    ("main.cpp の裸の new を make_unique にして", ["cpp"]),
+    ("C++ のヘッダから using namespace を消して", ["cpp"]),
+    ("CMakeLists.txt に _LIBCPP_HARDENING_MODE を足して", ["cpp"]),
+    # GraphQL と gRPC は backend（段 11）
+    ("GraphQL のサーバーに深さの上限を入れて", ["backend"]),
+    ("gRPC の proto でフィールドを消して", ["backend"]),
     # 暗号の使い方は crypto（改善提案書 book-skills の段階 4）。認証の語と並べば backend も残る
     ("保存するデータの暗号化の方式を決めたい", ["crypto"]),
     ("Webhook の署名の検証を HMAC にしたい", ["crypto"]),
