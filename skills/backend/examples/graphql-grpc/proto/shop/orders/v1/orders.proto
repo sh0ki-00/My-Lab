@@ -1,0 +1,64 @@
+// 完成例の今の版（2 版目）。割引の券の欄と、保留の状態を消した。
+// 消した番号と名前は reserved に入れ、代わりの欄は新しい番号 7 で足した。前の版は ../../../../orders.proto.before にある。
+syntax = "proto3";
+
+package shop.orders.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// 注文 1 件。
+message Order {
+  // 注文の番号。
+  string order_id = 1;
+  // 注文の状態。
+  OrderStatus status = 2;
+  // 支払う額（円の整数）。
+  int64 total_yen = 3;
+  // 注文の行。
+  repeated OrderLine lines = 4;
+  // 受け付けた時刻（UTC）。
+  google.protobuf.Timestamp created_at = 5;
+  // 割引の券は、注文 1 件に複数を付けられるようにした。前の coupon_code（6）は消した。
+  reserved 6;
+  reserved "coupon_code";
+  repeated string coupon_codes = 7;
+}
+
+// 注文の行 1 つ。
+message OrderLine {
+  string sku = 1;
+  int32 quantity = 2;
+  int64 unit_price_yen = 3;
+}
+
+// 注文の状態。0 は「決めていない」に取っておく。
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_PLACED = 1;
+  ORDER_STATUS_SHIPPED = 2;
+  ORDER_STATUS_CANCELED = 3;
+  // 保留（4）は使う画面が無くなったので消した。
+  reserved 4;
+  reserved "ORDER_STATUS_ON_HOLD";
+}
+
+// 一覧の要求。page_size が 0 なら 20 件、最大は 100 件で、サーバーが絞る。
+message ListOrdersRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+// 一覧の応答。最後の頁なら next_page_token は空。
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  string next_page_token = 2;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+service OrderService {
+  rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}

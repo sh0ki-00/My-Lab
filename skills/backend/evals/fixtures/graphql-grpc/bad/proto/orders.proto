@@ -1,0 +1,6 @@
+// 負例: syntax の行が無く（proto2 と読まれる）、package が版で終わらない。
+package shop.orders;
+
+message Order {
+  optional string order_id = 1;
+}

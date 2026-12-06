@@ -1,0 +1,28 @@
+"""誤って落ちない例: 説明とコメントの中の [Order] と、scalar と enum の一覧と、決まりと理由のある注釈。"""
+type Query {
+  "注文の一覧。[Order!]! を返す"
+  orders(first: Int = 20, after: String): OrderConnection!
+  # history: [Order!]! は前の書き方
+  tags: [String!]!
+  statuses: [OrderStatus!]!
+  # graphql-grpc-check-ok: [一覧の上限] 店は契約で最大 3 つまでで、増えない
+  shops: [Shop!]!
+}
+
+enum OrderStatus {
+  PLACED
+  SHIPPED
+}
+
+type Shop {
+  id: ID!
+}
+
+type Order {
+  id: ID!
+}
+
+type OrderConnection {
+  edges: [Order!]!
+  nodes: [Order!]!
+}

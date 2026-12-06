@@ -1,0 +1,58 @@
+// 注文の API（gRPC）の雛形。package の末尾に版（v1）を付け、置き場のディレクトリも package にそろえる。
+// フィールドを消すときは、番号と名前の両方を reserved に入れる。番号と型は変えない。
+// 決まりは skills/backend/references/graphql-grpc.md にある。
+syntax = "proto3";
+
+package shop.orders.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// 注文 1 件。
+message Order {
+  // 注文の番号。
+  string order_id = 1;
+  // 注文の状態。
+  OrderStatus status = 2;
+  // 支払う額（円の整数）。
+  int64 total_yen = 3;
+  // 注文の行。
+  repeated OrderLine lines = 4;
+  // 受け付けた時刻（UTC）。
+  google.protobuf.Timestamp created_at = 5;
+}
+
+// 注文の行 1 つ。
+message OrderLine {
+  string sku = 1;
+  int32 quantity = 2;
+  int64 unit_price_yen = 3;
+}
+
+// 注文の状態。0 は「決めていない」に取っておく。
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_PLACED = 1;
+  ORDER_STATUS_SHIPPED = 2;
+  ORDER_STATUS_CANCELED = 3;
+}
+
+// 一覧の要求。page_size が 0 なら 20 件、最大は 100 件で、サーバーが絞る。
+message ListOrdersRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+// 一覧の応答。最後の頁なら next_page_token は空。
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  string next_page_token = 2;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+service OrderService {
+  rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}
