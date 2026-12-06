@@ -1,0 +1,18 @@
+#!/bin/sh
+# 負例: 決まりを 1 か所ずつ破った。検査に読ませるだけで、動かさない。
+set -u
+log=/tmp/cleanup.log
+if [ -d "$1" ]; then echo "$1" > "$log"; fi
+rm -rf "$1/cache"
+sed -i 's/a/b/' "${1:?}/x.txt"
+date -d yesterday +%F
+readlink -f "${0:?}"
+grep -P 'a+' "${1:?}/x.txt"
+awk -F '\t' '$2 == "完了"' "${1:?}/x.tsv"
+stat -c %s "${1:?}/x.txt"
+count_rows() {
+  rows=3
+  echo "$rows"
+}
+work_dir="$(mktemp -d)"
+echo "$work_dir"
