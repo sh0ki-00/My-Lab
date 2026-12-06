@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "orders": {
+      "command": "npx",
+      "args": ["-y", "@example/orders-mcp@2.3.1"],
+      "env": {
+        "ORDERS_API_TOKEN": "${ORDERS_API_TOKEN}",
+        "LOG_LEVEL": "info"
+      }
+    },
+    "docs": {
+      "command": "uvx",
+      "args": ["--from", "example-docs-mcp==0.9.1", "example-docs-mcp", "./docs"]
+    },
+    "mail": {
+      "type": "http",
+      "url": "https://mail-mcp.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAIL_MCP_TOKEN}"
+      }
+    },
+    "local-dev": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
+    }
+  }
+}

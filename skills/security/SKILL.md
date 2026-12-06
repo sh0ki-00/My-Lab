@@ -1,6 +1,6 @@
 ---
 name: security
-description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE の欠けと手元の外の宛先を roe-check で、報告の 5 点の欠けと手元の外の宛先と攻撃のコード、RoE の範囲と違う宛先・写し・試験を report-check で、CVSS 4.0 の点数と重さの食い違いを cvss4 で機械で落とす。アプリのログインとセッションの設計（OAuth の流れと PKCE、トークンの宛先と入れ替え、パスワードの長さと保存、Cookie と期限、管理者のパスキー）を書き、auth-check で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Also use when designing app login, OAuth or OpenID Connect flows, tokens, password rules and storage, session cookies and timeouts, or passkeys. Triggers: 認証, ログイン, セッション, OAuth, PKCE, パスワード, Cookie, パスキー, 多要素, セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威の見立て, 脅威モデル, 攻撃者の目, RoE, 交戦規則, 範囲, 許可, CVSS, CVSS 4.0, 重さ, 点数, 脆弱性, 穴, 再現の手順, 再検証, 検知の行列, 検知, 通知, 盲点, OWASP, 認可の穴, なりすまし.
+description: ソースコードから手元で起こしたアプリ（宛先は 127.0.0.1・localhost・::1）と自社のコードだけを、対象の持ち主の許可のもとで攻撃者の目で試す。クラウドの環境は、検証環境でも対象にしない。RoE（交戦規則）・侵入テストの計画・発見ごとに 5 点（何ができてしまうか・再現の手順・直し方・再検証・重さと採点の根拠）をそろえた報告・攻撃の段階ごとの検知の行列（ログ・検知・通知・検証）を書く。RoE は roe-check、報告は report-check、CVSS 4.0 の点数は cvss4 で機械で落とす。アプリのログインとセッションの設計（OAuth の流れと PKCE、トークンの宛先と入れ替え、パスワードの長さと保存、Cookie と期限、管理者のパスキー）を書き、auth-check で落とす。MCP の設定は mcp-config-check で落とす。Use when doing a security review, threat modeling, writing rules of engagement, planning or reporting a penetration test, scoring vulnerabilities with CVSS 4.0, building a detection matrix, or asking for a fix and retest. Also use when designing app login, OAuth or OpenID Connect flows, tokens, password rules and storage, session cookies and timeouts, or passkeys. Also for MCP server config files. Triggers: 認証, ログイン, セッション, OAuth, PKCE, パスワード, Cookie, パスキー, 多要素, セキュリティ, セキュリティレビュー, 侵入テスト, ペンテスト, 脅威の見立て, 脅威モデル, 攻撃者の目, RoE, 交戦規則, CVSS, CVSS 4.0, 重さ, 脆弱性, 再現の手順, 再検証, 検知の行列, 検知, 通知, OWASP, 認可の穴, なりすまし, MCP, .mcp.json.
 ---
 
 # security — 許された対象だけを攻撃者の目で試し、直しと再検証まで渡す
@@ -20,6 +20,7 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 - `references/cvss4-scoring.md`（基本の 11 個の値の選び方、計算の手順、表の出典）。
 - `references/detection-matrix.md`（4 つの列、段階の分け方、盲点の扱い）。
 - `references/auth-and-session.md`（OAuth と OpenID Connect の流れとトークン、パスワードの長さと保存、セッションの Cookie と期限、管理者のパスキー）。
+- `skills/architect/references/agents-and-mcp.md` の 6 節（MCP の設定の 6 つの決まり）と、完成例 `examples/mcp-config/`。
 - `templates/`（`roe.md`、`standing-roe.md`、`pentest-plan.md`、`pentest-report.md`、`detection-matrix.md`、`auth-design.md`）と `examples/`。見本の API は `samples/api/`、脆弱性を仕込んだ試験の的は `evals/vulnerable-app/`。
 
 ## 判断の観点
@@ -47,6 +48,8 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 12. 直ったと言われたら、報告の再検証の命令をそのまま回す。全部の期待の値が出たら、報告の状態と再検証の結果の表を直す。
 13. ログインとセッションの設計を頼まれたら、`templates/auth-design.md` から流れ・トークン・パスワード・セッション・管理者の 5 節を書く。終わりの印: `scripts/auth-check.sh <設計>` が PASS。
 14. 暗号を使う所は、`skills/crypto/SKILL.md` を開いて決まりを当てる。当たるのは、保存の暗号化・署名・トークンの乱数・TLS の設定・JWT である。コードの差分には `skills/crypto/scripts/crypto-check.sh` を回し、`RESULT: PASS` を確かめる。設計書を見るのは auth-check で、コードを見るのは crypto-check である。
+
+15. 差分に MCP の設定ファイル（.mcp.json、mcp.json、mcp_config.json、claude_desktop_config.json）があれば、`scripts/mcp-config-check.sh --base main <ディレクトリ>` を回す。終わりの印: `RESULT: PASS mcp-config-check`。docker の札だけの WARN は、digest で止めるか、止めない理由を報告に書く。
 
 ## 出力と受け渡し
 
@@ -82,3 +85,4 @@ description: ソースコードから手元で起こしたアプリ（宛先は 
 5. 各文書の `tools/check-file.sh` と `tools/check-refs.sh` が PASS。
 6. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
 7. 認証とセッションの設計を書いたときは、`scripts/auth-check.sh <設計>` が PASS。
+8. MCP の設定を見たときは、`scripts/mcp-config-check.sh` が PASS。

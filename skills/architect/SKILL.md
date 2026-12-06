@@ -1,6 +1,6 @@
 ---
 name: architect
-description: 依頼を、海外のプロが読んで抜けが無いと言える設計書にまとめる。Google の design doc を芯に、背景と範囲・目標とやらないこと・品質シナリオ 3〜5 個（刺激・応答・数値。時間は分位）・負荷の見積もり（ピークの毎秒の要求と読みと書きの比を式つき）・設計（C4 の文脈図とコンテナ図）・ドメインの境界（文脈の地図、用語集、集約は 1 トランザクション 1 つ）・外した代替案 2 つ以上・拡げ方と詰まる所・技術の選定（Technology Radar の輪、新しい技術は 3 つまで）・戻しにくい判断の ADR・横断の配慮・流出経路の 6 つの出口・6 本の柱（高を残して承認にしない）・未決の 14 節で書き、design-doc-check・tech-choice-check・c4-check・adr-check で機械で落とす。テストの戦略は test-plan-check、AI の機能（LLM）は llm-design-check で落とす。Use when designing a system or a feature that spans roles, choosing a framework, database or other technology, writing a design doc, RFC, ADR or architecture diagram, defining bounded contexts or aggregates (DDD), estimating load and capacity, or reviewing a design against the Well-Architected pillars. Also for a test strategy (test pyramid, flaky and load tests) and an LLM feature (evals, prompt injection). Triggers: AI の機能, LLM, 評価, テストの戦略, 負荷試験, 設計書, design doc, RFC, アーキテクチャ, システム設計, 構成図, C4, ADR, 技術の選定, フレームワーク選定, ドメイン駆動, DDD, 境界づけられた文脈, 集約, 負荷の見積もり, 容量, 品質シナリオ, Well-Architected.
+description: 依頼を、海外のプロが読んで抜けが無いと言える設計書にまとめる。Google の design doc を芯に、背景と範囲・目標とやらないこと・品質シナリオ 3〜5 個（刺激・応答・数値。時間は分位）・負荷の見積もり（ピークの毎秒の要求と読みと書きの比を式つき）・設計（C4 の文脈図とコンテナ図）・ドメインの境界（文脈の地図、用語集、集約は 1 トランザクション 1 つ）・外した代替案 2 つ以上・拡げ方と詰まる所・技術の選定（新しい技術は 3 つまで）・戻しにくい判断の ADR・横断の配慮・流出経路の 6 つの出口・6 本の柱（高を残して承認にしない）・未決の 14 節で書き、design-doc-check・tech-choice-check・c4-check・adr-check で機械で落とす。テストの戦略は test-plan-check、AI の機能（LLM）は llm-design-check で落とす。道具を呼ぶ AI エージェントは agent-design-check で落とす。Use when designing a system or a feature that spans roles, choosing a framework, database or other technology, writing a design doc, RFC, ADR or architecture diagram, defining bounded contexts or aggregates (DDD), estimating load and capacity, or reviewing a design against the Well-Architected pillars. Also for a test strategy, an LLM feature, or an AI agent that calls tools or MCP servers. Triggers: AI の機能, LLM, テストの戦略, 設計書, design doc, RFC, アーキテクチャ, システム設計, 構成図, C4, ADR, 技術の選定, ドメイン駆動, DDD, 境界づけられた文脈, 集約, 負荷の見積もり, 容量, 品質シナリオ, Well-Architected, AI エージェント, MCP.
 ---
 
 # architect — 依頼を、プロが読んで抜けの無い設計書にまとめる
@@ -18,7 +18,8 @@ description: 依頼を、海外のプロが読んで抜けが無いと言える�
 - `references/building-blocks.md`（シャーディングなど 6 つの部品で書く項目）、`references/api-architecture.md`（ゲートウェイとメッシュの分け方、移し替えの段）。
 - `references/test-strategy.md`（テストの大きさと配分、書き方の決まり、負荷の試験）。
 - `references/llm-features.md`（AI の機能の成功の線、評価、版の固定、道具、量の上限、OWASP の LLM Top 10）。LLM を使う機能のときに開く。
-- `templates/design-doc.md`、`templates/adr.md`、`templates/test-plan.md`、`templates/llm-design.md`、`examples/design-doc-order-list.md`、`examples/adr/`、`examples/test-plan-order-list.md`、`examples/llm-design-order-list.md`。
+- `references/agents-and-mcp.md`（AI エージェントと MCP の 10 の決まり、OWASP の ASI01〜ASI10、llm-features.md との分け方）。道具を呼ぶエージェントを作るときに開く。
+- `templates/design-doc.md`、`templates/adr.md`、`templates/test-plan.md`、`templates/llm-design.md`、`examples/design-doc-order-list.md`、`examples/adr/`、`examples/test-plan-order-list.md`、`examples/llm-design-order-list.md`、`templates/agent-design.md`、`examples/agent-design/agent-design-order-list.md`。
 - 移した先では、`tmp/catchup/index.md`（地図）の構成と語彙の節。今の技術と語を、選定と用語集の正にする。
 
 ## 判断の観点
@@ -43,7 +44,7 @@ description: 依頼を、海外のプロが読んで抜けが無いと言える�
 7. 技術を選ぶ。どの技術にも輪を付け、新しい技術は 5 つの欄（今の道具での案・回り道・運用の費用・持ち主・引退の計画）を埋める。終わりの印: `scripts/tech-choice-check.sh <設計書>` が PASS。
 8. 戻しにくい判断を ADR にする。`templates/adr.md` を写し、`tmp/flow/<件名>/adr/ADR-NNNN-<名前>.md` に置く。終わりの印: `scripts/adr-check.sh <ADR の置き場>` が PASS。
 9. 横断の配慮と流出経路を書く。安全・個人情報・観測と、6 つの出口。バックエンド・セキュリティ・SRE に問いを出し、答えを写す。
-10. 6 本の柱で点検する。柱ごとに危険を付け、高と中に直し方を書く。テストの戦略を、設計書の「## テストの戦略」の節か `templates/test-plan.md` の別の文書に書く。終わりの印: `scripts/test-plan-check.sh <その文書>` が PASS。LLM を使う機能なら、設計書の「## AI の機能」の節か `templates/llm-design.md` の別の文書に、成功の線と評価を先に書く。終わりの印: `scripts/llm-design-check.sh <その文書>` が PASS。
+10. 6 本の柱で点検する。柱ごとに危険を付け、高と中に直し方を書く。テストの戦略を、設計書の「## テストの戦略」の節か `templates/test-plan.md` の別の文書に書く。終わりの印: `scripts/test-plan-check.sh <その文書>` が PASS。LLM を使う機能なら、設計書の「## AI の機能」の節か `templates/llm-design.md` の別の文書に、成功の線と評価を先に書く。終わりの印: `scripts/llm-design-check.sh <その文書>` が PASS。道具を呼ぶ AI エージェントなら、`templates/agent-design.md` で 8 つの小節を書き、AI の機能の文書と対にする。8 つは、道具・人の承認・外の文章・トークン・利用者ごとの権限・記録・止め方・脅威である。終わりの印: `scripts/agent-design-check.sh <その文書>` が PASS。
 11. 検査を通す。`scripts/design-doc-check.sh <設計書>`（技術の選定と構成図も回る）と `tools/check-file.sh <設計書>`。終わりの印: 両方 PASS。読み手テストは秘書が `editor` に頼む（アーキテクトからは呼べない）。
 12. 秘書に返す。承認のあと、各役割へ節を渡す（契約とデータはバックエンド、構成はインフラ、SLO は SRE、画面はデザイナー）。
 
@@ -54,6 +55,7 @@ description: 依頼を、海外のプロが読んで抜けが無いと言える�
 | 設計書（小さな版 1〜3 ページ、全体の版 10〜20 ページ） | `tmp/flow/<件名>/design-doc.md` | 秘書（承認伺いに写す）、各役割 |
 | テストの戦略 | 設計書の節か `tmp/flow/<件名>/test-plan.md` | 秘書、バックエンドとフロントエンド（テストの対応表）、SRE（負荷の閾値） |
 | AI の機能（LLM を使うとき） | 設計書の節か `tmp/flow/<件名>/llm-design.md` | 秘書、バックエンド（道具と量の上限）、セキュリティ（脅威の 10 項目）、デザイナー（画面での見せ方） |
+| AI エージェント（道具を呼ぶとき） | 設計書の節か `tmp/flow/<件名>/agent-design.md` | 取りまとめ役、セキュリティ（MCP の設定と脅威の 10 項目）、バックエンド（トークンと利用者ごとの権限） |
 | ADR（戻しにくい判断ごとに 1 件） | `tmp/flow/<件名>/adr/ADR-NNNN-<名前>.md` | 秘書、バックエンド、インフラ |
 
 秘書には、要約 10 行以内・未解決の対立・承認が要る判断の 3 つを `skills/secretary/templates/reply-from-role.md` の型で返す。承認が要るのは、新しい技術と戻しにくい判断である。
@@ -61,6 +63,7 @@ description: 依頼を、海外のプロが読んで抜けが無いと言える�
 ## 禁止
 
 - 数の無い成功の線と評価の無い AI の機能。モデルを動く別名で指す。
+- 戻せない操作を、人の承認なしにエージェントの道具に渡す。受け取ったトークンをそのまま下流へ渡す。外の文章を指示として扱う。
 - 数の無い品質の目標と、式の無い負荷。時間を平均だけで書く。逆さのピラミッドのテストの配分。上限と持ち主の無い不安定なテスト。
 - 失敗の打ち消しを、やらないことに書く。外した案が 1 つ以下。藁人形の代替案。
 - 特性を全部最高にする。閾値の無いフィットネス関数。量子が 1 つなのに、理由なく分散の型を選ぶ。ドメインモデルをコアの外に使う。
@@ -78,3 +81,4 @@ description: 依頼を、海外のプロが読んで抜けが無いと言える�
 5. 秘書に返す 3 つ（要約・未解決の対立・承認が要る判断）が `skills/secretary/scripts/reply-check.sh` を通る。
 6. テストの戦略を書いたときは、`scripts/test-plan-check.sh <文書>` が PASS。
 7. AI の機能を書いたときは、`scripts/llm-design-check.sh <文書>` が PASS。
+8. AI エージェントを書いたときは、`scripts/agent-design-check.sh <文書>` が PASS。MCP の設定も書いたなら、`skills/security/scripts/mcp-config-check.sh` も PASS。

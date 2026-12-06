@@ -1,0 +1,27 @@
+{
+  "servers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@example/files-mcp@1.4.2", "${workspaceFolder}/docs"],
+      "env": {
+        "TOKEN_FILE": "/run/secrets/files-token",
+        "LOG_LEVEL": "debug"
+      }
+    },
+    "py": {
+      "command": "uvx",
+      "args": ["example-mcp@0.9.1"]
+    },
+    "remote": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:example-token}"
+      }
+    },
+    "image": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "example/mcp@sha256:0000000000000000000000000000000000000000000000000000000000000000"]
+    }
+  }
+}
