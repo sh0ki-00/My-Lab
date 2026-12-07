@@ -1,0 +1,7 @@
+public static class JwtSetup
+{
+    public static void Apply(TokenValidationParameters parameters)
+    {
+        parameters.ValidateLifetime = false;
+    }
+}

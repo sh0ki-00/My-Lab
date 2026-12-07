@@ -1078,6 +1078,14 @@ ROUTE_SKILL_CASES = [
     ("main.cpp の裸の new を make_unique にして", ["cpp"]),
     ("C++ のヘッダから using namespace を消して", ["cpp"]),
     ("CMakeLists.txt に _LIBCPP_HARDENING_MODE を足して", ["cpp"]),
+    # C# は csharp（C# の段 B）。.cs・.csproj・試験のフレームワークも
+    ("OrderService.cs の async void を直して", ["csharp"]),
+    ("C# のプロジェクトで nullable 参照型を有効にして", ["csharp"]),
+    ("Directory.Build.props に警告を誤りにする設定を足して", ["csharp"]),
+    # ASP.NET Core と EF Core は backend（C# の段 C と D）。C# の語と並べば csharp も残る
+    ("aspnet-check を回して", ["backend"]),
+    ("EF Core の DbContext の寿命を見直して", ["backend"]),
+    ("ASP.NET Core の C# のコントローラーで async void を直して", ["csharp", "backend"]),
     # GraphQL と gRPC は backend（段 11）
     ("GraphQL のサーバーに深さの上限を入れて", ["backend"]),
     ("gRPC の proto でフィールドを消して", ["backend"]),

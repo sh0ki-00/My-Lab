@@ -3,7 +3,9 @@
 
 使い方（同じディレクトリの .sh から呼ぶ）:
   facts  catchup-facts.sh   プロジェクトの事実（言語と版、ディレクトリ、commit の作者の数、入口、DB、文書、UI の部品）を
-                            機械で拾い、表に出す。--out を渡すと、事実の記録（JSON Lines。F-001 の形の番号とハッシュ値）に足す
+                            機械で拾い、表に出す。--out を渡すと、事実の記録（JSON Lines。F-001 の形の番号とハッシュ値）に足す。
+                            C# は .csproj（SDK、TargetFramework、LangVersion、主なパッケージの名前と版）と global.json（SDK の版）を
+                            読む。.csproj は DOCTYPE か ENTITY の宣言があれば読まない
   check  map-check.sh       地図（既定は tmp/catchup/）の検査。入口の 1 枚の長さと節の案内（C-7）、DB の読み取りの許可の欄、
                             基準の数字の一致（C-5）、全部の表の行の根拠、データの節（data-dictionary-check.sh を呼ぶ）、追記の候補、
                             鮮度（根拠のファイルが変わった節と、走査したファイルが増えたか消えた節を落とす。C-2）
@@ -50,6 +52,11 @@ CAP = 30                # 種類ごとに出す事実の上限（ルートは RO
 ROUTE_CAP = 300
 GIT_TIMEOUT = 20
 DICT_CHECK = HERE.parent.parent / "backend" / "scripts" / "data-dictionary-check.sh"
+sys.path.insert(0, str(HERE.parent.parent / "csharp" / "scripts"))
+try:
+    import cs_common  # .csproj を XML の構文木で読む部品。skills/csharp が持ち主で、ここでは読むだけ
+except ImportError:
+    cs_common = None
 KIND_ORDER = ["読んだ範囲", "言語", "ディレクトリ", "版", "フレームワーク", "コマンド", "試験", "履歴", "画面と API",
               "定時の処理", "外とのつながり", "設定の口", "DB", "文書", "決まり", "UI の部品"]
 
@@ -141,6 +148,16 @@ PHP_FW = {"php", "laravel/framework", "symfony/framework-bundle", "slim/slim", "
 PY_FW = {"django", "flask", "fastapi", "sqlalchemy", "celery", "alembic", "pydantic", "starlette", "tornado", "bottle",
          "pyramid", "pytest"}
 RB_FW = {"rails", "sinatra", "hanami", "rspec", "rspec-rails"}
+# C# の主なパッケージ（名前の頭で見る。NuGet の名前は大文字小文字を問わない）。外れた物は数だけを出す
+CS_FW = ("Microsoft.AspNetCore", "Microsoft.EntityFrameworkCore", "Microsoft.Data.SqlClient", "Npgsql", "Pomelo.EntityFrameworkCore",
+         "Dapper", "xunit", "NUnit", "MSTest", "Microsoft.NET.Test.Sdk", "Moq", "NSubstitute", "FluentAssertions", "Shouldly",
+         "Serilog", "MediatR", "AutoMapper", "Newtonsoft.Json", "Swashbuckle", "FluentValidation", "Polly", "Grpc", "HotChocolate",
+         "MassTransit", "Microsoft.Identity", "Microsoft.Maui", "Avalonia", "Hangfire", "Quartz")
+CS_PACKAGE_CAP = 20     # 1 つの .csproj から出す主なパッケージの上限
+CS_PROPS = (("TargetFramework", ".NET（TargetFramework）"), ("TargetFrameworks", ".NET（TargetFrameworks）"),
+            ("LangVersion", "C#（LangVersion）"))
+CS_UI_PROPS = (("UseWPF", "WPF"), ("UseWindowsForms", "Windows Forms"), ("UseMaui", ".NET MAUI"))
+GLOBAL_SDK = re.compile(r'"sdk"\s*:\s*\{[^{}]*?"version"\s*:\s*"([^"]+)"', re.S)
 PY_ROUTE = re.compile(r"""@(?:[A-Za-z_]\w*\.)*(route|get|post|put|patch|delete|head|options|api_route|websocket)\(\s*[rbuf]?['"]([^'"]*)['"]""")
 DJANGO = re.compile(r"""\b(?:re_)?path\(\s*r?['"]([^'"]*)['"]""")
 LARAVEL = re.compile(r"""Route::(get|post|put|patch|delete|any|match|resource|apiResource|view|redirect)\(\s*(?:\[[^\]]*\]\s*,\s*)?['"]([^'"]*)['"]""")
@@ -335,8 +352,66 @@ def dep_lines(lines, names, rx):
             yield i, m.group(1), (m.group(2) or "").strip()
 
 
-def c_versions(t, F):
+def line_having(lines, needle):
+    return next((i for i, s in enumerate(lines, 1) if needle in s), 0)
+
+
+def csproj_facts(t, F, f):
+    """.csproj の SDK・対象のフレームワーク・C# の版・主なパッケージ。DOCTYPE か ENTITY の宣言があれば読まない。拾った版の数を返す。"""
+    if t.text(f) is None:
+        return 0
+    if cs_common is None:
+        F.add("読んだ範囲", "読まなかった .csproj", "部品 skills/csharp/scripts/cs_common.py が無い", f)
+        return 0
+    proj = cs_common.read_project(t.root / f)
+    if proj.broken:
+        F.add("読んだ範囲", "読まなかった .csproj", proj.broken[:80], f)
+        return 0
+    lines, found = t.lines(f), 0
+    if proj.sdk:
+        F.add("フレームワーク", ".NET の SDK", proj.sdk, f, line_having(lines, "Sdk="))
+    for tag, item in CS_PROPS:
+        if tag in proj.props:
+            value, no = proj.props[tag]
+            F.add("版", item, value[:60], f, no)
+            found += 1
+    for tag, item in CS_UI_PROPS:
+        value, no = proj.props.get(tag, ("", 0))
+        if value.lower() == "true":
+            F.add("フレームワーク", item, f"{tag} が true", f, no)
+    heads = tuple(h.lower() for h in CS_FW)
+    major = [pkg for pkg in proj.packages if pkg[0].lower().startswith(heads)]
+    for name, version, no in major[:CS_PACKAGE_CAP]:
+        F.add("フレームワーク", name, version or "版の指定なし", f, no)
+    rest = len(proj.packages) - min(len(major), CS_PACKAGE_CAP)
+    if rest:
+        F.add("フレームワーク", "ほかのパッケージ", f"{rest} 個（名前は {f} にある）", f)
+    return found
+
+
+def global_json_facts(t, F, f):
+    """global.json の sdk の version（.NET SDK の版）。コメントを許す書き方なので、JSON として読まずに式で拾う。"""
+    text = t.text(f) or ""
+    m = GLOBAL_SDK.search(text)
+    if not m:
+        return 0
+    F.add("版", ".NET SDK（global.json）", m.group(1)[:60], f, text.count("\n", 0, m.start(1)) + 1)
+    return 1
+
+
+def dotnet_facts(t, F):
+    """C# のプロジェクトの .csproj と global.json。拾った版の数を返す。"""
     found = 0
+    for f in t.files:
+        if base(f).endswith(".csproj"):
+            found += csproj_facts(t, F, f)
+        elif base(f) == "global.json":
+            found += global_json_facts(t, F, f)
+    return found
+
+
+def c_versions(t, F):
+    found = dotnet_facts(t, F)
     for f in t.files:
         b = base(f)
         lines = None
@@ -1180,7 +1255,7 @@ def same_commit(a, b):
 
 CONFIG_NAMES = {"package.json", "composer.json", "Gemfile", "go.mod", "pyproject.toml", "setup.cfg", "setup.py", "Makefile",
                 "makefile", "GNUmakefile", "Procfile", "manage.py", "artisan", "pom.xml", "build.gradle", "build.gradle.kts",
-                "crontab", ".tool-versions"}
+                "crontab", ".tool-versions", "global.json"}
 
 
 def tree_sections(rel):
@@ -1191,7 +1266,7 @@ def tree_sections(rel):
         out |= {"入口", DATA, "構成と動かし方"}
     if e == ".sql" or e in SQLITE_EXT or b in SCHEMA_FILES or DB_CONF.match(b) or any(d in ("migrations", "migrate") for d in dirs):
         out.add(DATA)
-    if (b in CONFIG_NAMES or b in VERSION_FILES or b.startswith("Dockerfile") or re.fullmatch(r"requirements.*\.txt", b)
+    if (b in CONFIG_NAMES or b in VERSION_FILES or b.startswith("Dockerfile") or e == ".csproj" or re.fullmatch(r"requirements.*\.txt", b)
             or re.fullmatch(r"(docker-)?compose(\.[\w-]+)?\.ya?ml", b) or e == ".cron" or rel.startswith(".github/workflows/")):
         out |= {"構成と動かし方", "入口"}
     if e in DOC_EXT or LINT_FILES.match(b) or e in STYLE_EXT or any(d in UI_DIRS for d in dirs):
@@ -1502,6 +1577,53 @@ SAMPLE_PROJECT = {
 }
 
 
+CS_PROJECT = {
+    "global.json": '{\n  // コメントも書ける\n  "sdk": {\n    "version": "10.0.100",\n    "rollForward": "latestFeature"\n  }\n}\n',
+    "src/Shop.Api/Shop.Api.csproj": '<Project Sdk="Microsoft.NET.Sdk.Web">\n  <PropertyGroup>\n'
+                                    '    <TargetFramework>net10.0</TargetFramework>\n    <LangVersion>14</LangVersion>\n'
+                                    '  </PropertyGroup>\n  <ItemGroup>\n'
+                                    '    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />\n'
+                                    '    <PackageReference Include="Humanizer" Version="2.14.1" />\n  </ItemGroup>\n</Project>\n',
+    "src/Shop.Desk/Shop.Desk.csproj": '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n'
+                                     '    <TargetFrameworks>net8.0-windows;net481</TargetFrameworks>\n    <UseWPF>true</UseWPF>\n'
+                                     '  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include="xunit.v3">\n'
+                                     '      <Version>3.0.0</Version>\n    </PackageReference>\n  </ItemGroup>\n</Project>\n',
+    "src/Evil/Evil.csproj": '<?xml version="1.0"?>\n<!DOCTYPE p [<!ENTITY x SYSTEM "file:///etc/hosts">]>\n'
+                           '<Project Sdk="Evil.Sdk"><PropertyGroup><TargetFramework>&x;</TargetFramework></PropertyGroup></Project>\n',
+    "src/Shop.Api/Program.cs": 'var app = WebApplication.Create(args);\napp.Run();\n',
+}
+
+
+def selftest_csharp(work_dir, results):
+    """C# のプロジェクト: .csproj と global.json から、SDK・対象のフレームワーク・主なパッケージ・SDK の版を拾う。"""
+    proj = work_dir / "cs-proj"
+    for rel, body in CS_PROJECT.items():
+        write(proj / rel, body)
+    rc, text = capture(run_facts, ["--root", str(proj)])
+    api, desk = "src/Shop.Api/Shop.Api.csproj", "src/Shop.Desk/Shop.Desk.csproj"
+    checks = [
+        ("通る", rc == 0),
+        ("SDK", f"| フレームワーク | .NET の SDK | Microsoft.NET.Sdk.Web | {api}:1 |" in text),
+        ("TargetFramework", f"| 版 | .NET（TargetFramework） | net10.0 | {api}:3 |" in text),
+        ("TargetFrameworks", f"| 版 | .NET（TargetFrameworks） | net8.0-windows;net481 | {desk}:3 |" in text),
+        ("LangVersion", f"| 版 | C#（LangVersion） | 14 | {api}:4 |" in text),
+        ("WPF", f"| フレームワーク | WPF | UseWPF が true | {desk}:4 |" in text),
+        ("主なパッケージの名前と版", f"| フレームワーク | Microsoft.EntityFrameworkCore | 10.0.0 | {api}:7 |" in text),
+        ("要素で書いた版", f"| フレームワーク | xunit.v3 | 3.0.0 | {desk}:7 |" in text),
+        ("主でないパッケージは数だけ", "| ほかのパッケージ | 1 個" in text and "Humanizer" not in text),
+        ("global.json の SDK の版（コメントつき）", "| 版 | .NET SDK（global.json） | 10.0.100 | global.json:4 |" in text),
+        ("DOCTYPE と ENTITY のある .csproj は読まない", "| 読んだ範囲 | 読まなかった .csproj | DOCTYPE" in text
+         and "Evil.Sdk" not in text and "127.0.0.1" not in text),
+        ("C# を数える", "| 言語 | c# | 1 本 |" in text),
+        (".csproj が増えた節", tree_sections("src/New/New.csproj") >= {"構成と動かし方", "入口"}
+         and "構成と動かし方" in tree_sections("global.json")),
+    ]
+    for name, ok in checks:
+        results.append((f"facts C# {name}", ok))
+    if not all(ok for _, ok in checks):
+        print(text)
+
+
 def make_project(base_dir):
     for rel, text in SAMPLE_PROJECT.items():
         write(base_dir / rel, text)
@@ -1810,6 +1932,7 @@ def selftest(kind):
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         proj, facts_path = selftest_facts(tmp, results)
+        selftest_csharp(tmp, results)
         if kind == "check":
             selftest_map(tmp, proj, facts_path, results)
     bad = [n for n, ok in results if not ok]

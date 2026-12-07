@@ -72,6 +72,10 @@ README|[Rr]eadme	-	documents	README	no
 (?:(?<![A-Za-z+#-])C\s*(?:言語|のコード|のプログラム|の関数)|CERT\s*C(?![+#A-Za-z])|(?<![A-Za-z])c-check|(?<![A-Za-z0-9_+.])[A-Za-z0-9_-]*\.[ch](?![A-Za-z0-9_+])|libFuzzer|LLVMFuzzerTestOneInput|ClusterFuzzLite|ファジングの入口)	-	c	C	no
 # cpp の規則は、C++ の書き方とビルドの設定の依頼（C++、.cpp、.hpp、Core Guidelines、cpp-check、make_unique、標準ライブラリの守りの設定）を cpp へ回す。役割は持たない。C と .h は c の規則が受け持つ。2026-12-06 の段 10 で足した。
 C\+\+|c\+\+|(?<![A-Za-z])cpp(?![A-Za-z])|\.(?:cc|cxx|hpp|hh|hxx)(?![A-Za-z])|Core Guidelines|make_unique|_GLIBCXX_ASSERTIONS|_LIBCPP_HARDENING_MODE	-	cpp	C++	no
+# csharp の規則は、C# の書き方と設定の依頼（C#、.cs、.csproj、Directory.Build.props、nullable 参照型、csharp-check、xUnit・NUnit・MSTest）を csharp へ回す。役割は持たない。ASP.NET Core と EF Core は backend の規則も当たる。2026-12-07 の C# の段 B で足した。
+C#|c#|(?<![A-Za-z])csharp(?![A-Za-z])|(?<![A-Za-z0-9_])[A-Za-z0-9_.-]*\.cs(?![A-Za-z0-9_])|\.csproj|Directory\.Build\.props|nullable\s*参照型|#nullable|xUnit|NUnit|MSTest	-	csharp	C#	no
+# ASP.NET Core と EF Core の規則は、ASP.NET Core・Minimal API・EF Core・Entity Framework・DbContext・aspnet-check・efcore-check の語を backend へ回す（役割はバックエンド）。C# の書き方だけの依頼は csharp の規則が受け持つ。2026-12-07 の C# の段 C と D で足した。
+ASP\.NET(?:\s*Core)?|Minimal\s*API|EF\s*Core|Entity\s*Framework(?:\s*Core)?|DbContext|aspnet-check|efcore-check	バックエンド	backend	C# の Web とデータ	no
 # CI と依存の更新の規則は、GitHub Actions・Dependabot・Renovate・ロックファイルの語を infra（ci-check）へ回す。「ワークフロー」だけでは当てない（業務の流れと混ざるため）。2026-12-06 の段 4 で足した。
 GitHub Actions|\.github/workflows|ワークフローの(権限|守り)|Dependabot|dependabot|Renovate|ロックファイル|依存の自動更新|actionlint|zizmor|pull_request_target|SHA で固定	インフラ	infra	基盤	no
 # React と Next.js の守りの規則は、Next.js・App Router・Server Action・use server・use client・server-only・dangerouslySetInnerHTML・NEXT_PUBLIC_・react-server-dom・勧告の番号・react-next-check の語を frontend へ回す。React だけの依頼は今の画面の実装の規則が受け持つ。2026-12-06 の段 6 で足した。

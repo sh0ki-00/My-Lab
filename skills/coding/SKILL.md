@@ -1,18 +1,18 @@
 ---
 name: coding
-description: コードを書くときと直すときに、読む人が理解するまでの時間を短くする 12 の決まり（リーダブルコードと達人プログラマー）を掛ける。名前は中身を表す具体的な語にし（tmp・data・info・retval・foo を単独で使わない）、単位と状態を名前に入れ、真偽値は is・has・can・should で始めて否定の名前にしない。数値の直書きは名前の付いた定数にし、コメントは「なぜ」だけを書き、コメントアウトしたコードと持ち主の無い TODO を残さない。入れ子は 3 段まで（ガード節）、関数は 40 行で見直し 80 行で分け、例外を握りつぶさず、同じ知識を 2 か所に書かず（DRY）、触ったファイルの警告を増やさず（割れ窓）、新しい機能は端から端まで細く通してから太らせる（曳光弾）。code-check が差分の足した行だけを見て、JavaScript・TypeScript・Python・シェルの 9 種類を落とす。直交と表明は git-review の観点に渡す。Use when writing, refactoring or reviewing code in JavaScript, TypeScript, Python or shell, when naming variables and functions, when cleaning up comments, nesting, long functions or swallowed exceptions, and before submitting an implementation. Triggers: リファクタ, リファクタリング, 命名, 名前を付けて, 読みやすく, 読みやすいコード, コードを書いて, コードを直して, 入れ子, 関数が長い, 握りつぶし, マジックナンバー, コメントアウト, TODO, DRY, リーダブルコード, 達人プログラマー.
+description: コードを書くときと直すときに、読む人が理解するまでの時間を短くする 12 の決まり（リーダブルコードと達人プログラマー）を掛ける。名前は中身を表す具体的な語にし（tmp・data・info・retval・foo を単独で使わない）、単位と状態を名前に入れ、真偽値は is・has・can・should で始めて否定の名前にしない。数値の直書きは名前の付いた定数にし、コメントは「なぜ」だけを書き、コメントアウトしたコードと持ち主の無い TODO を残さない。入れ子は 3 段まで（ガード節）、関数は 40 行で見直し 80 行で分け、例外を握りつぶさず、同じ知識を 2 か所に書かず（DRY）、触ったファイルの警告を増やさず（割れ窓）、新しい機能は端から端まで細く通してから太らせる（曳光弾）。code-check が差分の足した行だけを見て、JavaScript・TypeScript・Python・シェル・C# の 9 種類を落とす。直交と表明は git-review の観点に渡す。Use when writing, refactoring or reviewing code in JavaScript, TypeScript, Python, shell or C#, when naming variables and functions, when cleaning up comments, nesting, long functions or swallowed exceptions, and before submitting an implementation. Triggers: リファクタ, リファクタリング, 命名, 名前を付けて, 読みやすく, 読みやすいコード, コードを書いて, コードを直して, 入れ子, 関数が長い, 握りつぶし, マジックナンバー, コメントアウト, TODO, DRY, リーダブルコード, 達人プログラマー.
 ---
 
 # coding — 読む人が理解するまでの時間を短くする
 
 ## いつ使うか
 
-JavaScript・TypeScript・Python・シェルのコードを書くとき、直すとき、リファクタ（振る舞いを変えずに整えること）するときに使う。フロントエンドとバックエンドは、実装の前にこのスキルを開く。書く順（試験を先に書くこと）は `tdd` が受け持ち、両方を一緒に開く。他人の PR を読むときは `git-review` が、このスキルの検査と観点を使う。
+JavaScript・TypeScript・Python・シェル・C# のコードを書くとき、直すとき、リファクタ（振る舞いを変えずに整えること）するときに使う。フロントエンドとバックエンドは、実装の前にこのスキルを開く。書く順（試験を先に書くこと）は `tdd` が受け持ち、両方を一緒に開く。他人の PR を読むときは `git-review` が、このスキルの検査と観点を使う。
 
 ## 先に読むもの
 
 - `references/coding-rules.md`（12 の決まりと出どころ、code-check が見る物、許す書き方、git-review に渡す観点）。
-- `examples/code-check-example.md`（支払い額の関数を、検査の指摘で直した例）と、直したあとのコード `examples/payable.ts`、`examples/sync_orders.py`、`examples/rotate_logs.sh`。
+- `examples/code-check-example.md`（支払い額の関数を、検査の指摘で直した例）と、直したあとのコード `examples/payable.ts`、`examples/sync_orders.py`、`examples/rotate_logs.sh`。C# の形は `examples/PayableAmount.cs`。
 - `templates/code-self-check.md`（機械で見ない決まりの点検の一覧）。
 
 ## 判断の観点
@@ -54,5 +54,5 @@ JavaScript・TypeScript・Python・シェルのコードを書くとき、直す
 ## 提出前の確認
 
 1. `bash skills/coding/scripts/code-check.sh --base main` が PASS（名前、否定の名前、コメントアウト、TODO、入れ子、関数の大きさ、握りつぶし）。
-2. WARN（数値の直書き、関数 40 行、print と console.log）を直したか、理由を書いた。
+2. WARN（数値の直書き、関数 40 行、print・console.log・Console.WriteLine）を直したか、理由を書いた。
 3. `templates/code-self-check.md` の全部の項目に印が付いた。

@@ -12,6 +12,8 @@
 #      DB の読み取りの許可の欄を消す、入口の基準の数字を 1 つ変える（C-5）、データの節の食い違いと書き込む処理の根拠を消す（C-2）。
 #   5) 振り分け（C-1）: routing-c1.tsv の依頼文を route で判定し、catchup に当たるかが期待と同じ（当たるのは yes の行だけ）。
 #      どの依頼文も skills/secretary/evals/routing-cases.tsv にある。
+#   6) C# のプロジェクト: 一時のディレクトリに .csproj と global.json を書き、SDK・TargetFramework・主なパッケージの名前と版・
+#      SDK の版を拾う。DOCTYPE と ENTITY の宣言がある .csproj は読まず、「読まなかった」と事実に書く。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals catchup (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -138,6 +140,33 @@ while IFS=$'\t' read -r text want || [ -n "${text:-}" ]; do
 done < "$HERE/routing-c1.tsv"
 want_hits="$(grep -c "$(printf '\t')yes$" "$HERE/routing-c1.tsv")"
 judge "C-1: $n 件のうち catchup に当たるのは、頼む形の ${want_hits} 件だけ" "$want_hits" "$hits"
+
+# 6) C# のプロジェクト（題材は作り物）
+CS="${WORK:?}/cs-shop"
+mkdir -p "$CS/src/Orders.Api" "$CS/src/Orders.Tests" "$CS/src/Legacy"
+printf '%s\n' '{' '  "sdk": { "version": "9.0.300", "rollForward": "latestPatch" }' '}' > "$CS/global.json"
+printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk.Web">' '  <PropertyGroup>' '    <TargetFramework>net9.0</TargetFramework>' \
+  '  </PropertyGroup>' '  <ItemGroup>' '    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.5" />' \
+  '    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />' '  </ItemGroup>' '</Project>' \
+  > "$CS/src/Orders.Api/Orders.Api.csproj"
+printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk">' '  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>' \
+  '  <ItemGroup><PackageReference Include="xunit.v3" Version="3.0.1" /></ItemGroup>' '</Project>' > "$CS/src/Orders.Tests/Orders.Tests.csproj"
+printf '%s\n' '<!DOCTYPE Project [<!ENTITY leak SYSTEM "file:///etc/passwd">]>' \
+  '<Project Sdk="Leaky.Sdk"><PropertyGroup><TargetFramework>&leak;</TargetFramework></PropertyGroup></Project>' \
+  > "$CS/src/Legacy/Legacy.csproj"
+out="$(bash "$S/catchup-facts.sh" --root "$CS" 2>&1)"
+for want in "| .NET の SDK | Microsoft.NET.Sdk.Web | src/Orders.Api/Orders.Api.csproj:1 |" \
+            "| .NET（TargetFramework） | net9.0 | src/Orders.Api/Orders.Api.csproj:3 |" \
+            "| Microsoft.AspNetCore.OpenApi | 9.0.5 | src/Orders.Api/Orders.Api.csproj:6 |" \
+            "| Npgsql.EntityFrameworkCore.PostgreSQL | 9.0.4 | src/Orders.Api/Orders.Api.csproj:7 |" \
+            "| xunit.v3 | 3.0.1 | src/Orders.Tests/Orders.Tests.csproj:3 |" \
+            "| .NET SDK（global.json） | 9.0.300 | global.json:2 |" \
+            "| 読まなかった .csproj | DOCTYPE"; do
+  if printf '%s\n' "$out" | grep -qF -- "$want"; then r=PASS; else r=FAIL; fi
+  judge "C#: 事実に「${want}」がある" PASS "$r"
+done
+if printf '%s\n' "$out" | grep -qF -e 'Leaky.Sdk' -e 'root:'; then r=FAIL; else r=PASS; fi
+judge "C#: DOCTYPE のある .csproj の中身と外の実体を出さない" PASS "$r"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals catchup ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals catchup ($pass/$total)"; exit 1

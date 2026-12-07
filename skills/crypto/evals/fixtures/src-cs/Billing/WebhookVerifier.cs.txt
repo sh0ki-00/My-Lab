@@ -1,0 +1,4 @@
+public static class WebhookVerifier
+{
+    public static bool Accept(string expectedHex, string signature) => expectedHex == signature;
+}

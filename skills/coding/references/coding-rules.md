@@ -53,8 +53,17 @@ code-check は、差分の足した行だけを見ます。古いコードで鳴
 | TODO | コメントの頭の TODO・FIXME・XXX・HACK に、「(担当名)」か「#番号」が続かない | FAIL | 全部 |
 | 入れ子 | 4 段目に入る if・for・while・switch・try などの塊 | FAIL | 全部 |
 | 関数の大きさ | 足した行を含む関数の行数。40 行を超えたら WARN、80 行を超えたら FAIL | FAIL・WARN | 全部 |
-| 握りつぶし | 空の catch と、中身のない .catch()。中身が pass だけの except | FAIL | JS・TS・Python |
-| 残り | console.log と console.debug、Python の print。1 行目が #! のファイルと、`__name__` の入口を持つファイルは見ない | WARN | JS・TS・Python |
+| 握りつぶし | 空の catch と、中身のない .catch()。中身が pass だけの except。C# は when の絞りつきの空の catch も落とす | FAIL | JS・TS・Python・C# |
+| 残り | console.log と console.debug、Python の print、C# の Console.WriteLine と Debug.WriteLine。1 行目が #! のファイルと、`__name__` の入口を持つファイルは見ない。C# は Program.cs と Main を持つファイルを見ない | WARN | JS・TS・Python・C# |
+
+C# の `.cs` は、`skills/csharp/scripts/cs_common.py` の字句の部品で読みます。この部品は、文字列とコメントの中身を空白に替えてから決まりを掛けます。読む文字列は、@ の逐語・$ の補間・3 つの引用符の生の文字列も含みます。C# だけの読み方は次の 4 つです。
+
+| 所 | C# での読み方 |
+|---|---|
+| 名前 | 頭の _ を外して見る（欄の `_data` は data と同じ）。型の後ろの名前、引数、ラムダの引数、foreach と out var の名前を見る |
+| 数値の直書き | 型の印つきの数（`0.08m`、`100L`）と 0b の 2 進も数える。const と static readonly の宣言、列挙の値、属性の行は名前つきと見る |
+| 入れ子と関数 | if・else・for・foreach・while・do・switch・try・catch・finally を段に数える。メソッド・コンストラクタ・ラムダ・get と set の本体を関数と見る。class と namespace の波括弧は数えない |
+| 試験のファイル | tdd の正本の形に加えて、`Shop.Tests/` の下と、名前が `Tests.cs` か `Test.cs` で終わるファイル |
 
 段の数え方は、字下げの段と同じです。関数の本体を 1 段目と数え、制御の塊に入るたびに 1 段足すので、関数の外では制御の塊の数が段になります。続きの else や except の塊は、頭の if や try を報告したら重ねて報告しません。
 
@@ -70,6 +79,7 @@ code-check は、差分の足した行だけを見ます。古いコードで鳴
 | 文字列の中の語と数値 | "data と 42" | 字句の段で文字列の中身を消してから見る |
 | 試験のファイルの数値 | 期待値の 1200 | 試験の値は、その場に書いたほうが読める |
 | 道具への指示のコメント | eslint-disable、shellcheck（シェルの静的検査）の disable、noqa、@ts- | コードではない |
+| C# の XML の説明と前処理の行 | `/// <summary>`、`#region`、`#pragma warning disable` | 説明と道具への指示で、コードではない |
 
 試験のファイルの見分け方は、tdd スキルと同じです。正本は `../../tdd/references/test-files.md` にあり、test_*.py や tests/ の下のファイルが当たります。
 

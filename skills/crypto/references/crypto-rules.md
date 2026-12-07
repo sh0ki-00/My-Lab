@@ -40,8 +40,8 @@
 | 2 | 共通鍵の暗号は認証つき暗号にする。ECB を使わず、CBC は MAC と組むときだけにする | 暗号技術のすべて（ブロック暗号の利用モードの章） | crypto-check の [モード] |
 | 3 | nonce は鍵ごとに 1 回だけ使い、コードに直に書かない | 同上、NIST SP 800-38D | crypto-check の [nonce] |
 | 4 | MD5 と SHA-1 を、改ざんの検出と署名に使わない | 暗号技術のすべて（ハッシュ関数の章） | crypto-check の [ハッシュ] |
-| 5 | 鍵とトークンの乱数は、暗号用の乱数（secrets、crypto.randomBytes、getRandomValues）で作る | 同（乱数の章） | crypto-check の [乱数] |
-| 6 | MAC と署名の比較は定数時間の関数（compare_digest、timingSafeEqual）で行う | 同（MAC の章） | crypto-check の [比較] |
+| 5 | 鍵とトークンの乱数は、暗号用の乱数（secrets、crypto.randomBytes、getRandomValues、RandomNumberGenerator）で作る | 同（乱数の章） | crypto-check の [乱数] |
+| 6 | MAC と署名の比較は定数時間の関数（compare_digest、timingSafeEqual、FixedTimeEquals）で行う | 同（MAC の章） | crypto-check の [比較] |
 | 7 | 証明書の検証を切らない（verify=False、rejectUnauthorized: false など） | 同（TLS の章） | crypto-check の [証明書] |
 | 8 | JWT は受け付ける alg を固定し、none を受けない | RFC 8725（JWT の良い使い方） | crypto-check の [JWT] |
 | 9 | 公開鍵は RSA なら 3072 ビット以上と OAEP か PSS、今の方式で新しく作るなら Ed25519 か X25519。期限は下の注 | 暗号技術のすべて（公開鍵暗号の章）、NIST SP 800-57、NIST IR 8547 | crypto-check の [RSA] |
@@ -86,17 +86,26 @@ FAIL の行の角括弧には、次の表の決まりの名前が出ます。WAR
 
 | 決まり | 落とす物 | 言語 |
 |---|---|---|
-| ハッシュ | MD5 と SHA-1 の呼び出し。hashlib、createHash、createHmac、openssl dgst | Python、JS、TS、シェル |
-| パスワード | パスワードの語を含む行で、速いハッシュを呼ぶ。openssl passwd | Python、JS、TS、シェル |
-| モード | ECB。CBC は WARN | Python、JS、TS、シェル |
-| nonce | nonce と IV の直書き。0 で埋めた値、文字列、固定の配列 | Python、JS、TS、シェル |
-| 乱数 | 鍵・トークン・セッションの語の近くの Math.random と random。Math.random().toString(36) | Python、JS、TS |
-| 比較 | 署名・MAC・digest を == で比べる行 | Python、JS、TS |
-| 証明書 | verify=False、CERT_NONE、rejectUnauthorized: false、NODE_TLS_REJECT_UNAUTHORIZED=0、curl -k | Python、JS、TS、シェル |
-| JWT | algorithms を渡さない検証、none を含む algorithms、署名の検証の停止 | Python、JS、TS |
-| RSA | 3072 ビット未満の鍵、PKCS#1 v1.5 の暗号化、OAEP の無い openssl rsautl と pkeyutl | Python、JS、TS、シェル |
+| ハッシュ | MD5 と SHA-1 の呼び出し。hashlib、createHash、createHmac、openssl dgst。C# は MD5・SHA1・HMACMD5・HMACSHA1 の型と、HashAlgorithmName.MD5 と SHA1 | Python、JS、TS、シェル、C# |
+| パスワード | パスワードの語を含む行で、速いハッシュを呼ぶ。openssl passwd | Python、JS、TS、シェル、C# |
+| モード | ECB。CBC は WARN。C# は CipherMode.ECB と EncryptEcb、DES・TripleDES・RC2 の生成も落とす | Python、JS、TS、シェル、C# |
+| nonce | nonce と IV の直書き。0 で埋めた値、文字列、固定の配列。C# は `aes.IV = new byte[16]` と、AesGcm の Encrypt に渡す `new byte[12]` | Python、JS、TS、シェル、C# |
+| 乱数 | 鍵・トークン・セッションの語の近くの Math.random と random。Math.random().toString(36)。C# は `new Random(` と `Random.Shared` | Python、JS、TS、C# |
+| 比較 | 署名・MAC・digest を == で比べる行。C# は SequenceEqual も落とす | Python、JS、TS、C# |
+| 証明書 | verify=False、CERT_NONE、rejectUnauthorized: false、NODE_TLS_REJECT_UNAUTHORIZED=0、curl -k。C# は下の表 | Python、JS、TS、シェル、C# |
+| JWT | algorithms を渡さない検証、none を含む algorithms、署名の検証の停止。C# は ValidateIssuerSigningKey・ValidateLifetime・RequireSignedTokens を false にする設定 | Python、JS、TS、C# |
+| RSA | 3072 ビット未満の鍵、PKCS#1 v1.5 の暗号化、OAEP の無い openssl rsautl と pkeyutl。C# は `RSA.Create(2048)` などと RSAEncryptionPadding.Pkcs1 | Python、JS、TS、シェル、C# |
 | 鍵交換（WARN） | 鍵交換の群の並びに ML-KEM の組が無いか、先頭に無い。auto と DEFAULT は版で中身が変わるので鳴らさない | nginx・Apache・OpenSSL の設定、Node の ecdhCurve、Go の CurvePreferences |
 | 古い方式 | Kyber512・Kyber768・Kyber1024 の名前（X25519Kyber768Draft00、p256_kyber768 など） | 全部の言語と設定 |
+
+C# の `.cs` は、`skills/csharp/scripts/cs_common.py` の字句の部品で、文字列とコメントを分けてから読みます。文字列やコメントに書いた型名では鳴りません。文字列で方式を選ぶ `HashAlgorithm.Create("MD5")` の形だけは、文字列の中身まで見ます。証明書は、次の書き方を落とします。
+
+| 書き方 | 重さ |
+|---|---|
+| ServerCertificateCustomValidationCallback・RemoteCertificateValidationCallback・ServerCertificateValidationCallback が、常に true を返すラムダか delegate | FAIL |
+| HttpClientHandler.DangerousAcceptAnyServerCertificateValidator | FAIL |
+| SslStream の生成に、常に true を返す呼び戻しを渡す | FAIL |
+| ServicePointManager.ServerCertificateValidationCallback に、ほかの呼び戻しを入れる（全部の通信に効く） | WARN |
 
 見る範囲の既定は、main との分岐点から作業ツリーまでの差分の、足した行だけです。追っていない新しいファイルは、全部の行を足した行と見ます。古いコードを直させないためで、全体は `--all` のときだけ見ます。
 
@@ -134,9 +143,9 @@ FAIL の行の角括弧には、次の表の決まりの名前が出ます。WAR
 | 言語 | 注釈の形 |
 |---|---|
 | Python、シェル | `# 暗号ではない: キャッシュのキーに使うだけ` |
-| JavaScript、TypeScript | `// 暗号ではない: 画像のファイル名を揃えるだけ` |
+| JavaScript、TypeScript、C# | `// 暗号ではない: 画像のファイル名を揃えるだけ` |
 
-注釈で通るのは [ハッシュ] と [乱数] の 2 つだけです。理由の無い注釈（コロンのあとが空）は通しません。Python の `usedforsecurity=False` も、暗号でない用途の印として通します。ほかの決まりは、注釈があっても落とします。パスワード・証明書・比較・JWT・nonce・モード・RSA・古い方式が当たります。
+注釈で通るのは [ハッシュ] と [乱数] の 2 つだけです。理由の無い注釈（コロンのあとが空）は通しません。C# では、コメントに書いた注釈だけを数え、文字列の中の注釈は数えません。Python の `usedforsecurity=False` も、暗号でない用途の印として通します。ほかの決まりは、注釈があっても落とします。パスワード・証明書・比較・JWT・nonce・モード・RSA・古い方式が当たります。
 
 ## 出典
 

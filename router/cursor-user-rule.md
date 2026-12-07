@@ -56,6 +56,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | C のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/c/templates/Makefile` と `tmp/skills/c/templates/compile_flags.txt`（書き方は `tmp/skills/c/SKILL.md`。書いたら c-check を回す） |
 | C++ のビルドの設定（Makefile、compile_flags.txt） | `tmp/skills/cpp/templates/Makefile` と `tmp/skills/cpp/templates/compile_flags.txt`（書き方は `tmp/skills/cpp/SKILL.md`。書いたら cpp-check を回す） |
 | C と C++ のファジングの入口 | `tmp/skills/c/templates/fuzz/fuzz_target.c` か `tmp/skills/cpp/templates/fuzz/fuzz_target.cpp`（回し手は同じ置き場の run_inputs。書き方は `tmp/skills/c/references/fuzzing.md`。書いたら c-check か cpp-check を回す） |
+| C# の設定（Directory.Build.props、global.json、.editorconfig） | `tmp/skills/csharp/templates/` の 3 つ（書き方は `tmp/skills/csharp/SKILL.md`。書いたら csharp-check を回す） |
 | FastAPI のアプリの型と設定の読み方 | `tmp/skills/backend/templates/python-web/`（書き方は `tmp/skills/backend/references/python-web.md`。書いたら pyweb-check と py-check を回す） |
 | gRPC の .proto と GraphQL のサーバーの設定 | `tmp/skills/backend/templates/graphql-grpc/`（書き方は `tmp/skills/backend/references/graphql-grpc.md`。書いたら graphql-grpc-check を回す） |
 | 手順書などの 11 種類の文書 | `tmp/skills/documents/templates/`（先に同じ種類の文書を探す） |

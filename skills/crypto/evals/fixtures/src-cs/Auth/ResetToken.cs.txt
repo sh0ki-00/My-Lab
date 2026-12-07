@@ -1,0 +1,4 @@
+public static class ResetToken
+{
+    public static string New() => new Random().Next().ToString("x8");
+}

@@ -1,6 +1,6 @@
 ---
 name: backend
-description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1）を先に決め、認可の型・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。契約は contract-check、N+1 と p99 は query-count-check、計画は backend-plan-check で落とす。既存の DB は実物から読み、data-dictionary-check で落とす。表と SQL は schema-check（RLS を含む）・sql-check・explain-check、キューとキャッシュは async-check・cache-check、個人情報の一覧は data-inventory-check で落とす。gRPC と GraphQL は graphql-grpc-check、FastAPI と Django は pyweb-check で落とす。廃止と版上げの計画は deprecation-check で落とす。Use when designing or changing an API contract, writing a backend design and plan, deciding authorization models, idempotency, pagination, error formats, migrations or performance budgets, queues, caching, personal data, or multi-tenant row-level security, checking N+1 queries or breaking contract changes, or reading an existing database. Triggers: 認可の型, RBAC, ABAC, ReBAC, 個人情報, テナント, RLS, キュー, outbox, DLQ, saga, キャッシュ, スキーマ, EXPLAIN, バックエンド, API, 契約, OpenAPI, 認可, 冪等, ページング, N+1, p99, 移行, 流出経路, 既存の DB, FastAPI, Django, GraphQL, gRPC, 廃止, Sunset, 版上げ.
+description: 画面仕様と実装計画を受け取り、API の契約（OpenAPI 3.1）を先に決め、認可の型・冪等・エラーの 4 点・問い合わせの数・p99 の予算・移行・観測・流出経路の 6 つの出口を書いた設計と実装計画にする。既存の DB は実物から読む。落とす検査は、契約が contract-check、N+1 と p99 が query-count-check、計画が backend-plan-check、DB の辞書が data-dictionary-check、表と SQL が schema-check（RLS を含む）・sql-check・explain-check、キューとキャッシュが async-check・cache-check、個人情報の一覧が data-inventory-check、gRPC と GraphQL が graphql-grpc-check、FastAPI と Django が pyweb-check、ASP.NET Core が aspnet-check、EF Core が efcore-check、廃止の計画が deprecation-check。 Use when designing an API contract or backend plan (authorization, idempotency, pagination, error formats, migrations, queues, caching, personal data, row-level security), checking N+1 or breaking changes, reading an existing database, or writing ASP.NET Core or EF Core code. Triggers: RBAC, ABAC, ReBAC, 個人情報, テナント, RLS, キュー, outbox, DLQ, saga, キャッシュ, スキーマ, EXPLAIN, バックエンド, API, 契約, 認可, 冪等, ページング, 移行, 流出経路, 既存の DB, 廃止, Sunset, 版上げ, ASP.NET Core, Minimal API, EF Core, Entity Framework, DbContext, aspnet-check, efcore-check.
 ---
 
 # backend — 契約・認可・冪等・移行を決めた計画を書き、検査で守られた API にする
@@ -28,6 +28,8 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - `skills/sql/SKILL.md`（問い合わせの書き方と例。SQL を書くか直すときに開く。三値論理・ウィンドウ関数・CASE 式・関係の割り算・木構造のデータの型がある。決まりの持ち主はこのスキルの検査）。
 - `references/graphql-grpc.md`（gRPC と GraphQL の 10 の決まり。.proto の reserved・番号と型・版と、GraphQL の一覧の上限・introspection・深さと重さと batching の上限）。雛形は `templates/graphql-grpc/`、完成例は `examples/graphql-grpc/`。
 - `references/python-web.md`（FastAPI と Django の 10 の決まり。入力と応答のモデル・async の中の止まる呼び出し・CORS・設定と秘密・Django の設定と SQL）。雛形は `templates/python-web/`、完成例は `examples/python-web/`。
+- `references/aspnet-core.md`（ASP.NET Core の 18 の決まり。既定の認可・ミドルウェアの順・入力の検証・CORS・CSRF・秘密・HttpClient・要求の上限・ログ）。雛形は `templates/aspnet-core/`、完成例は `examples/aspnet-core/`。
+- `references/ef-core.md`（EF Core の 15 の決まり。生の SQL・遅延読み込み・DbContext の寿命・マイグレーションの適用と列の消失・同時実行・実行戦略・絞る前の読み込み）。雛形は `templates/ef-core/`、完成例は `examples/ef-core/`。
 - `references/deprecation-and-migration.md`（API と機能の廃止と、依存の大きな版上げの 7 つの決まり。呼び手の数え方、3 段と日付、Deprecation と Sunset の見出しほか）。雛形は `templates/deprecation-plan.md`、完成例は `examples/deprecation-plan-order-export.md`。
 - `templates/`（計画の雛形 `backend-plan.md`、契約の雛形 `openapi-contract.json`）、`examples/`（注文一覧の計画、契約の 1 版目と壊した 2 版目）。見本の API は `samples/api/`。
 - データの辞書の完成例 `examples/data-dictionary-messy-shop.md`（messy-shop で道具を回した辞書。検査は `--root samples/messy-shop` を付けて回す）。キャッチアップの効き目の試験（C-3）で messy-shop を読むセッションは、この完成例を開かない。
@@ -42,6 +44,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 6. 表と SQL は基準どおりか。時刻は timestamptz、鍵は identity か UUIDv7、外部キーにインデックスと ON DELETE。値は束縛の引数で、一覧は keyset。Repeatable Read と Serializable は 40001 で再試行する。性能は EXPLAIN (ANALYZE, BUFFERS) で示す。基準は PostgreSQL の文書と Use The Index, Luke!。
 7. 問い合わせと表は、`skills/sql/references/query-rules.md` の 9 つの決まりに沿うか。NULL は IS NULL か IS DISTINCT FROM で比べ、GROUP BY に無い列を素で選ばず、ORDER BY RANDOM() を使わず、INSERT に列名を書く。累計と順位はウィンドウ関数、同じ表の UNION は CASE 式にする（この 2 つは WARN）。表は年で分けず、番号つきの列を並べず、代わりの鍵の表にも業務の一意のキーを置く。出どころはミックの 2 冊と Karwin『SQL アンチパターン』。
 8. gRPC と GraphQL も、契約と同じ考えで守っているか。.proto は消したフィールドの番号と名前を reserved に入れ、番号と型を変えない。壊すなら v2 の package を作る。GraphQL は一覧に件数の上限の引数を置き、本番で introspection を閉じる。深さ・重さ・まとめての件数にも上限を掛ける。出どころは OWASP の GraphQL Cheat Sheet、Proto Best Practices、AIP-180。
+9. ASP.NET Core は既定で閉じ、EF Core は DB の側で絞っているか。既定は要認証にし、CORS は origin を並べ、ミドルウェアは決まった順に置く。問い合わせは DB の側で絞り、生の SQL は FromSql の補間で書く。改名のマイグレーションは RenameColumn にする。出どころは Microsoft の文書と OWASP の .NET Security Cheat Sheet。
 
 ## 手順
 
@@ -61,6 +64,8 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
    暗号を使う所は、`skills/crypto/SKILL.md` を開き、計画に暗号の表を置いてから書く。当たるのは、保存の暗号化・署名・トークンの乱数・TLS の設定・JWT である。書いたら `skills/crypto/scripts/crypto-check.sh` を回し、`RESULT: PASS` を確かめる。
    Python で書くときは、書く前に `skills/python/SKILL.md` を開いて従う。書いたら `bash skills/python/scripts/py-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT と INFO の行を完了の報告に写す。
    FastAPI か Django で書くときは、`references/python-web.md` の 10 の決まりに従い、雛形 `templates/python-web/` を写す。書いたら `bash skills/backend/scripts/pyweb-check.sh --base <ブランチ> <ディレクトリ>` を回し、RESULT と INFO の行を完了の報告に写す。
+   ASP.NET Core か EF Core で書くときは、`references/aspnet-core.md` と `references/ef-core.md` の決まりに従い、`templates/aspnet-core/` と `templates/ef-core/` の雛形から始める。C# は、書く前に `skills/csharp/SKILL.md` を開いて従い、書いたら `bash skills/csharp/scripts/csharp-check.sh --base <ブランチ> <ディレクトリ>` を回す。
+   続けて `bash skills/backend/scripts/aspnet-check.sh --base <ブランチ> <ディレクトリ>` と、同じ引数で `bash skills/backend/scripts/efcore-check.sh` を回す。完了の報告には、検査ごとに RESULT の行と、[道具]・[人の確認]・[範囲] の INFO の行を貼る。[範囲] の行は、見なかったファイルがあるときだけ出る。
 13. 契約を変えるときは、`scripts/contract-check.sh <旧版> <新版>` で壊す変更が 0 件であることを確かめる。.proto を変えるときは、`scripts/graphql-grpc-check.sh --base <ブランチ>` で分岐点の版と比べ、FAIL 0 を確かめる。buf が無い旨の INFO の行は、完了の報告に写す。
 14. API や機能を消すとき、依存の大きな版を上げるときは、`templates/deprecation-plan.md` で廃止の計画を書く。消す前に呼び手を数え、知らせる・並べて動かす・消すの 3 段に日付を置く。契約の操作には "deprecated": true と、応答の Sunset と Deprecation の見出しを書く。終わりの印: `scripts/deprecation-check.sh <計画> <契約.json>` が FAIL 0。[契約] の WARN は直すか、理由を計画に書く。
 15. 実装の終わりに、`bash skills/coding/scripts/code-check.sh --base main` と `bash skills/tdd/scripts/tdd-check.sh --base main --report <完了の報告>` を回す。終わりの印: 両方 PASS。最後の行を完了の報告に貼る。
@@ -97,6 +102,7 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 - async def の中の止まる呼び出し。`*` と資格情報を組んだ CORS。DEBUG = True のまま配る設定。直書きの秘密と、組み立てた SQL を raw・execute に渡すこと。
 - .proto のフィールドを reserved に入れずに消す、番号か型を変える。本番で GraphQL の introspection を開いたままにする。深さと重さの上限の無い GraphQL のサーバー。
 - 呼び手を数えずに、API や機能を消す。消す日と移行の手引きを知らせずに消す。依存の大きな版上げを 2 つ、同じ PR に入れる。
+- 既定で開いた ASP.NET Core の認可。`AllowAnyOrigin` と `AllowCredentials` の組。条件なしの開発者向けの例外ページ。`FromSqlRaw` に組み立てた SQL を渡すこと。改名を DropColumn と AddColumn で書いたマイグレーション。
 
 ## 提出前の確認
 
@@ -114,3 +120,5 @@ description: 画面仕様と実装計画を受け取り、API の契約（OpenAP
 12. Cookie・CORS・応答のヘッダー・外の URL の取得・ファイルの受け取りを書いたときは、`skills/security/scripts/web-hardening-check.sh --base main <ディレクトリ>` が PASS。
 13. gRPC か GraphQL を書いたときは、`scripts/graphql-grpc-check.sh --base <ブランチ> <ディレクトリ>` が PASS。WARN（package の版、一覧の上限、batching の既定）は直すか、理由を計画に書く。
 14. 廃止か依存の大きな版上げがあるときは、`scripts/deprecation-check.sh <計画> [<契約.json>]` が PASS。
+15. ASP.NET Core で書いたときは、`scripts/aspnet-check.sh --base <ブランチ> <ディレクトリ>` が PASS。直すか注釈を書くのは、WARN の 4 つ（設定の検証・公開の口・HttpClient の再試行・ログの個人情報）である。注釈は `aspnet-check-ok:` に理由を書き、同じ理由を報告にも写す。
+16. EF Core で書いたときは、`scripts/efcore-check.sh --base <ブランチ> <ディレクトリ>` が PASS。WARN の候補（分割・繰り返しの保存・一括の更新・順序）は 1 件ずつ確かめる。直さない物は `efcore-check-ok:` の注釈に理由を書き、同じ理由を報告にも写す。
