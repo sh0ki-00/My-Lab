@@ -7,11 +7,13 @@
   crypto-check.sh --table <設計書.md>…                          設計書の暗号の表（守る物・方式・鍵の置き場・入れ替え・漏れたときの作り直し・
                                                                  守る年数・量子への備え）を見る。後ろの 2 列が無い古い表は WARN
   crypto-check.sh --selftest
-言語: Python（.py）、JavaScript（.js .mjs .cjs .jsx）、TypeScript（.ts .mts .cts .tsx）、シェル（.sh .bash と、bash か sh の shebang）。
+言語: Python（.py）、JavaScript（.js .mjs .cjs .jsx）、TypeScript（.ts .mts .cts .tsx）、シェル（.sh .bash と、bash か sh の shebang）、C#（.cs）。
 シェルは openssl のコマンドの使い方と、証明書の検証を切る curl と wget の印を見る。
+C# は skills/csharp/scripts/cs_common.py の字句で文字列とコメントを分けてから、System.Security.Cryptography の型の使い方、
+証明書の検証の呼び戻し、JWT の検証の設定を見る。
 TLS の鍵交換の群の指定（nginx・Apache・OpenSSL の設定の .conf と .cnf、Node の ecdhCurve、Go の .go の CurvePreferences）に
 ML-KEM の組が無いと [鍵交換] の WARN、標準になる前の Kyber の名前は全部の言語で [古い方式] の FAIL にする。
-暗号でない用途の MD5 と SHA-1 と乱数は、注釈「# 暗号ではない: 理由」（JavaScript と TypeScript は「// 暗号ではない: 理由」）が
+暗号でない用途の MD5 と SHA-1 と乱数は、注釈「# 暗号ではない: 理由」（JavaScript・TypeScript・C# は「// 暗号ではない: 理由」）が
 同じ行か直前の行にあれば通す。パスワードの速いハッシュ、証明書、比較、JWT、nonce、モード、RSA は注釈で通さない。
 出力: FAIL <ファイル>:<行> [<決まり>] <直し方> と WARN の行、最後に RESULT: PASS|FAIL crypto-check (...)。FAIL が 1 件でもあれば終了コード 1。
 """
@@ -31,7 +33,12 @@ TABLE_TEMPLATE = SKILL / "templates" / "crypto-table.md"
 
 EXT = {".py": "py", ".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "js",
        ".ts": "js", ".mts": "js", ".cts": "js", ".tsx": "js", ".sh": "sh", ".bash": "sh",
-       ".conf": "conf", ".cnf": "conf", ".go": "go"}
+       ".conf": "conf", ".cnf": "conf", ".go": "go", ".cs": "cs"}
+sys.path.insert(0, str(SKILL.parent / "csharp" / "scripts"))
+try:
+    import cs_common  # C# の字句の部品。skills/csharp が持ち主で、ここでは読むだけ
+except ImportError:
+    cs_common = None
 SKIP_DIRS = {"node_modules", ".git", "dist", "build", ".venv", "venv", "__pycache__"}
 ANNOT = re.compile(r"(#|//)\s*暗号ではない\s*[:：]\s*\S")
 EXEMPT_RULES = {"ハッシュ", "乱数"}  # 注釈で通す決まり
@@ -250,7 +257,7 @@ def compare(no, s, fix, before=""):
     s = STRING.sub('""', s)
     if not re.search(r"(?<![=!<>])(===|!==|==|!=)(?!=)", s):
         return []
-    if "compare_digest" in s or "timingSafeEqual" in s:
+    if "compare_digest" in s or "timingSafeEqual" in s or "FixedTimeEquals" in s:
         return []
     if not (MAC_WORD.search(s) or MAC_MADE.search(before)):
         return []
@@ -314,23 +321,155 @@ def no_rules(code_lines: list, code: str) -> list:
     return []
 
 
+# ---- C#。字句は cs_common に任せ、文字列を残した行（code_lines）と、文字列の中身も空にした行（bare）の 2 つで見る
+CS_RULES = [  # bare の行に掛ける
+    (r"\bCipherMode\s*\.\s*ECB\b|\.(?:Encrypt|Decrypt)Ecb\s*\(", "モード", "ECB は同じ塊が同じ暗号文になる。AesGcm（認証つき暗号）にする", False),
+    (r"\bCipherMode\s*\.\s*CBC\b|\.(?:Encrypt|Decrypt)Cbc\s*\(", "モード", "CBC は MAC と組むときだけ。AesGcm にするか、MAC を組んだ理由を設計書の暗号の表に書く", True),
+    (r"\b(?:DES|TripleDES|RC2)\s*\.\s*Create\s*\(|\bnew\s+(?:DES|TripleDES|RC2)CryptoServiceProvider\s*\(", "モード",
+     "DES・TripleDES・RC2 は古い共通鍵の方式で、改ざんも見抜けない。AesGcm（認証つき暗号）にする", False),
+    (r"\bDangerousAcceptAnyServerCertificateValidator\b", "証明書",
+     "どの証明書も受け入れている。DangerousAcceptAnyServerCertificateValidator を消し、社内の CA なら信頼する CA を足す", False),
+    (r"\b(?:ValidateIssuerSigningKey|ValidateLifetime|RequireSignedTokens)\s*=\s*false\b", "JWT",
+     "JWT の署名か期限の検証を切っている。ValidateIssuerSigningKey・ValidateLifetime・RequireSignedTokens は true にする", False),
+    (r"\bRSAEncryptionPadding\s*\.\s*Pkcs1\b", "RSA", "RSA の暗号化に PKCS#1 v1.5 を使っている。RSAEncryptionPadding.OaepSHA256 にする", False),
+    (r"\.IV\s*=\s*(?:new\s+byte\s*\[\s*\d*\s*\]\s*(?:\{|;|$)|Encoding\s*\.\s*\w+\s*\.\s*GetBytes\s*\(\s*\"|Convert\s*\.\s*FromHexString\s*\(\s*\")",
+     "nonce", "IV が直書きか 0 のまま。RandomNumberGenerator.GetBytes(16) で暗号化のたびに作る", False),
+    (r"\b(?:iv|nonce|IV|Nonce|\w+(?:Iv|Nonce))\s*=\s*(?:new\s+byte\s*\[\s*\]\s*\{|\{|Encoding\s*\.\s*\w+\s*\.\s*GetBytes\s*\(\s*\"|"
+     r"Convert\s*\.\s*FromHexString\s*\(\s*\")", "nonce", "nonce が直書き。RandomNumberGenerator.GetBytes(12) で暗号化のたびに作る", False),
+]
+CS_WEAK_HASH = re.compile(r"\b(?:MD5|SHA1|HMACMD5|HMACSHA1)\s*\.\s*(?:Create|HashData|HashDataAsync|TryHashData)\s*\(|"
+                          r"\bnew\s+(?:MD5CryptoServiceProvider|MD5Cng|SHA1CryptoServiceProvider|SHA1Managed|SHA1Cng|HMACMD5|HMACSHA1)\s*\(|"
+                          r"\bHashAlgorithmName\s*\.\s*(?:MD5|SHA1)\b")
+CS_FAST_HASH = re.compile(r"\b(?:MD5|SHA1|SHA256|SHA384|SHA512|SHA3_256|SHA3_384|SHA3_512)\s*\.\s*(?:Create|HashData)\s*\(|"
+                          r"\.ComputeHash\s*\(|\bnew\s+SHA(?:256|384|512)Managed\s*\(")
+CS_BY_NAME = re.compile(r"\b(?:HashAlgorithm|CryptoConfig|HMAC|KeyedHashAlgorithm|SymmetricAlgorithm)\s*\.\s*(?:Create|CreateFromName)\s*\(\s*"
+                        r"\"(?:System\.Security\.Cryptography\.)?(MD5|SHA1|HMACMD5|HMACSHA1|DES|TripleDES|3DES|RC2)\"")
+CS_RANDOM = re.compile(r"\bnew\s+(?:System\.)?Random\s*\(|\bRandom\s*\.\s*Shared\b")
+CS_RSA_BITS = re.compile(r"\bnew\s+RSA(?:CryptoServiceProvider|Cng|OpenSsl)\s*\(\s*(\d+)|\bRSA\s*\.\s*Create\s*\(\s*(\d+)")
+CS_CALLBACK = re.compile(r"\b(?:ServerCertificateCustomValidationCallback|RemoteCertificateValidationCallback|ServerCertificateValidationCallback)\b")
+CS_ALWAYS_TRUE = re.compile(r"^\s*(?:\+?=|\()\s*(?:new\s+\w+\s*\(\s*)?(?:\(?[^()]*\)?\s*=>\s*(?:true\b|\{\s*return\s+true\s*;\s*\})|"
+                            r"delegate\s*(?:\([^()]*\))?\s*\{\s*return\s+true\s*;\s*\})")
+CS_GLOBAL_CALLBACK = re.compile(r"\bServicePointManager\s*\.\s*ServerCertificateValidationCallback\s*\+?=")
+CALLBACK_SPAN = 400  # 呼び戻しの名前の後ろで、常に true を返す形を探す字数
+CERT_TRUE_FIX = "証明書の検証の呼び戻しが常に true を返し、どの証明書も通す。呼び戻しを消し、社内の CA なら信頼する CA を足す"
+
+
+def cs_views(text: str) -> tuple:
+    """(字句, 文字列を残してコメントだけを空にした行, 文字列の中身も空にした行)。行の数と長さは元のまま。"""
+    lexed = cs_common.lex(text)
+    chars = list(lexed.code)
+    for lit in lexed.literals:
+        chars[lit.start:lit.end] = text[lit.start:lit.end]
+    return lexed, "".join(chars).split("\n"), lexed.code.split("\n")
+
+
+def cs_annotated(lexed, no: int) -> bool:
+    """「// 暗号ではない: 理由」が、その行のコメントか、すぐ上のコメントだけの行にあるか。文字列の中の語は数えない。"""
+    if ANNOT_BODY.search(lexed.comments.get(no, "")):
+        return True
+    above = no - 1
+    while above in lexed.comment_only:
+        if ANNOT_BODY.search(lexed.comments[above]):
+            return True
+        above -= 1
+    return False
+
+
+ANNOT_BODY = re.compile(r"暗号ではない\s*[:：]\s*\S")
+
+
+def cs_cert_issues(bare_code: str) -> list:
+    out = []
+    for m in CS_CALLBACK.finditer(bare_code):
+        if CS_ALWAYS_TRUE.search(bare_code[m.end():m.end() + CALLBACK_SPAN]):
+            out.append(Finding(line_of(bare_code, m.start()), "証明書", CERT_TRUE_FIX))
+    for m in re.finditer(r"\bnew\s+SslStream\s*\(", bare_code):
+        if re.search(r"=>\s*true\b|return\s+true\s*;", call_text(bare_code, m.end() - 1)):
+            out.append(Finding(line_of(bare_code, m.start()), "証明書", CERT_TRUE_FIX))
+    failed = {f.line for f in out}
+    for m in CS_GLOBAL_CALLBACK.finditer(bare_code):
+        no = line_of(bare_code, m.start())
+        if no not in failed:
+            out.append(Finding(no, "証明書", "ServicePointManager で、全部の通信の証明書の検証を書き換えている。HttpClientHandler ごとの設定にし、"
+                               "通す条件を試験で確かめる", True))
+    return out
+
+
+CS_TIMING_FIX = "CryptographicOperations.FixedTimeEquals(a, b)"
+CS_WEAK_NAMES = ("MD5", "SHA1", "HMACMD5", "HMACSHA1")
+
+
+def cs_hash_issues(no: int, s: str, code_line: str) -> list:
+    """MD5 と SHA-1（型の名前か、文字列で選ぶ形）、文字列で選ぶ DES の仲間、パスワードの速いハッシュ。"""
+    named = CS_BY_NAME.search(code_line)
+    weak = CS_WEAK_HASH.search(s) or (named and named.group(1) in CS_WEAK_NAMES)
+    out = []
+    if named and not weak:
+        out.append(Finding(no, "モード", "DES・TripleDES・RC2 は古い共通鍵の方式で、改ざんも見抜けない。AesGcm（認証つき暗号）にする"))
+    if (weak or CS_FAST_HASH.search(s)) and PASSWORD.search(s):
+        out.append(Finding(no, "パスワード", "パスワードを速いハッシュにかけている。保存の決まりは skills/security/references/auth-and-session.md（Argon2id など）"))
+    elif weak:
+        out.append(Finding(no, "ハッシュ", "MD5 と SHA-1 は改ざんの検出と署名に使えない。SHA256 か HMACSHA256 にする。暗号でない用途なら「// 暗号ではない: 理由」を書く"))
+    return out
+
+
+def cs_line_issues(no: int, s: str, code_line: str, near: str) -> list:
+    """1 行の決まり。s は文字列の中身を空にした行、code_line は文字列を残した行、near は前後の行。"""
+    out = [Finding(no, rule, fix, warn) for rx, rule, fix, warn in CS_RULES if re.search(rx, s)]
+    out += cs_hash_issues(no, s, code_line)
+    if CS_RANDOM.search(s) and KEYWORDS.search(near):
+        out.append(Finding(no, "乱数", "鍵とトークンを System.Random で作っている。RandomNumberGenerator.GetBytes(32) か RandomNumberGenerator.GetHexString にする"))
+    bits = [int(m.group(1) or m.group(2)) for m in CS_RSA_BITS.finditer(s)]
+    key_size = re.search(r"\.KeySize\s*=\s*(\d+)", s)
+    if key_size and re.search(r"rsa", s, re.I):
+        bits.append(int(key_size.group(1)))
+    out += [Finding(no, "RSA", rsa_bits_fail(b)) for b in bits if b < MIN_RSA]
+    if re.search(r"\.Encrypt\s*\(\s*new\s+byte\s*\[", s):
+        out.append(Finding(no, "nonce", "nonce が 0 のまま。RandomNumberGenerator.GetBytes(12) で暗号化のたびに作る"))
+    out += compare(no, s, CS_TIMING_FIX, "")
+    if re.search(r"\.SequenceEqual\s*\(", s) and MAC_WORD.search(s):
+        out.append(Finding(no, "比較", f"署名か MAC を SequenceEqual で比べている。{CS_TIMING_FIX} にする"))
+    return out
+
+
+def check_cs(code_lines: list, bare: list) -> list:
+    out = []
+    for no, s in enumerate(bare, 1):
+        if s.strip():
+            out += cs_line_issues(no, s, code_lines[no - 1], " ".join(bare[max(0, no - 3):no + 2]))
+    return out + cs_cert_issues("\n".join(bare))
+
+
 CHECKERS = {"py": check_py, "js": check_js, "sh": check_sh, "conf": no_rules, "go": no_rules}
+
+
+def annotated_raw(raw: list, no: int) -> bool:
+    here = raw[no - 1]
+    prev = raw[no - 2] if no >= 2 else ""
+    return bool(ANNOT.search(here) or (ANNOT.search(prev) and prev.strip().startswith(("#", "//"))))
+
+
+def candidates(lang: str, text: str) -> tuple:
+    """(決まりの候補の並び, 注釈で通すかを決める関数)。C# は字句で読み、ほかは行の注釈を外して読む。"""
+    raw = text.split("\n")
+    if lang == "cs":
+        lexed, code_lines, bare = cs_views(text)
+        code = "\n".join(code_lines)
+        return check_cs(code_lines, bare) + pq_issues(lang, code_lines, code), lambda no: cs_annotated(lexed, no)
+    code_lines = [strip_comment(line, lang) for line in raw]
+    code = "\n".join(code_lines)
+    return CHECKERS[lang](code_lines, code) + pq_issues(lang, code_lines, code), lambda no: annotated_raw(raw, no)
 
 
 def analyze(path, lang, text, only=None):
     """ファイルの全部を読み、only（行番号の集合）にある行の発見だけを返す。"""
-    raw = text.split("\n")
-    code_lines = [strip_comment(line, lang) for line in raw]
-    code = "\n".join(code_lines)
     found = []
-    for f in CHECKERS[lang](code_lines, code) + pq_issues(lang, code_lines, code):
+    items, annotated = candidates(lang, text)
+    for f in items:
         if only is not None and f.line not in only:
             continue
-        if f.rule in EXEMPT_RULES:
-            here = raw[f.line - 1]
-            prev = raw[f.line - 2] if f.line >= 2 else ""
-            if ANNOT.search(here) or (ANNOT.search(prev) and prev.strip().startswith(("#", "//"))):
-                continue
+        if f.rule in EXEMPT_RULES and annotated(f.line):
+            continue
         key = (f.line, f.rule, f.text)
         if key not in {(x.line, x.rule, x.text) for x in found}:
             found.append(f)
@@ -428,6 +567,10 @@ def run_code(mode, base, paths):
     for p, shown, only in items:
         lang = lang_of(p)
         if lang is None or any(part in SKIP_DIRS for part in pathlib.Path(p).parts):
+            continue
+        if lang == "cs" and cs_common is None:
+            print(f"WARN {shown}:1 [字句] skills/csharp/scripts/cs_common.py が無いので、C# のファイルを見ていない")
+            warns += 1
             continue
         try:
             text = pathlib.Path(p).read_text(encoding="utf-8", errors="replace")
@@ -564,7 +707,8 @@ def parse_cases(text):
     return cases
 
 
-FENCE_LANG = {"python": "py", "javascript": "js", "typescript": "js", "bash": "sh", "sh": "sh", "nginx": "conf", "go": "go"}
+FENCE_LANG = {"python": "py", "javascript": "js", "typescript": "js", "bash": "sh", "sh": "sh", "nginx": "conf", "go": "go",
+              "csharp": "cs"}
 
 
 def fences(text):
@@ -622,9 +766,9 @@ def selftest_safe_example() -> bool:
     ok = True
     blocks = fences(SAFE_EXAMPLE.read_text(encoding="utf-8"))
     langs = {lang for lang, _ in blocks}
-    if not {"py", "js", "sh", "conf", "go"} <= langs:
+    if not {"py", "js", "sh", "conf", "go", "cs"} <= langs:
         ok = False
-        print(f"FAIL selftest 完成例 safe-usage.md に Python・TypeScript・シェル・nginx・Go のコード片がそろっていない: {sorted(langs)}")
+        print(f"FAIL selftest 完成例 safe-usage.md に Python・TypeScript・シェル・nginx・Go・C# のコード片がそろっていない: {sorted(langs)}")
     for lang, code in blocks:
         found = analyze("example", lang, code)
         if found:

@@ -1,6 +1,6 @@
 ---
 name: catchup
-description: 移した先のプロジェクトの構成・データ・語彙・罠を、依頼者が「キャッチアップして」「キャッチアップを更新して」と頼んだ専用のセッションでだけ掴み、根拠つきの地図（tmp/catchup/ の入口の 1 枚と 6 つの節）に残す。言語と版・ディレクトリ・commit の作者の数・入口のルートは catchup-facts.sh が機械で拾い、DB は backend のデータの道具で実物から読み、コードは最後に読む。プロジェクトのコードとデータは書き換えない。地図は map-check.sh で検査し（入口は 80 行以内で全部の節への案内、表の全部の行に根拠、根拠のファイルが変わった節と、ファイルが増えたか消えた節は古い）、--stamp で鮮度を記録する。ふつうの依頼のセッションは入口と触る節を読むだけで、地図を書き換えず、気づいた食い違いを inbox.md に 1 行足す。Use only when the requester explicitly asks to catch up on a project or to update the catch-up map; never run it during ordinary implementation, investigation or fix sessions, which only read tmp/catchup/index.md. Triggers: キャッチアップ, キャッチアップして, キャッチアップを更新して, キャッチアップをやり直して, プロジェクトの地図.
+description: 移した先のプロジェクトの構成・データ・語彙・罠を、依頼者が「キャッチアップして」「キャッチアップを更新して」と頼んだ専用のセッションでだけ掴み、根拠つきの地図（tmp/catchup/ の入口の 1 枚と 6 つの節）に残す。言語と版（C# は .csproj と global.json の SDK・TargetFramework・主なパッケージ）・ディレクトリ・commit の作者の数・入口のルートは catchup-facts.sh が機械で拾い、DB は backend のデータの道具で実物から読み、コードは最後に読む。プロジェクトのコードとデータは書き換えない。地図は map-check.sh で検査し（入口は 80 行以内で全部の節への案内、表の全部の行に根拠、根拠のファイルが変わった節と、ファイルが増えたか消えた節は古い）、--stamp で鮮度を記録する。ふつうの依頼のセッションは入口と触る節を読むだけで、地図を書き換えず、気づいた食い違いを inbox.md に 1 行足す。Use only when the requester explicitly asks to catch up on a project or to update the catch-up map; never run it during ordinary implementation, investigation or fix sessions, which only read tmp/catchup/index.md. Triggers: キャッチアップ, キャッチアップして, キャッチアップを更新して, キャッチアップをやり直して, プロジェクトの地図.
 ---
 
 # catchup — 専用のセッションでプロジェクトを掴み、ほかのセッションが読む地図を残す

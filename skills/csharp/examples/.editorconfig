@@ -1,0 +1,18 @@
+# C# の解析器の規則のうち、事故を止める物を警告に上げる。黙らせる（none）ときは、csharp-check が落とす。
+root = true
+
+[*.cs]
+dotnet_diagnostic.CA1849.severity = warning
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA2012.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+dotnet_diagnostic.CA2100.severity = warning
+dotnet_diagnostic.CA2200.severity = warning
+dotnet_diagnostic.CA2326.severity = warning
+dotnet_diagnostic.CA3001.severity = warning
+dotnet_diagnostic.CA3006.severity = warning
+dotnet_diagnostic.CA3075.severity = warning
+dotnet_diagnostic.CA1008.severity = warning
+dotnet_diagnostic.CA1002.severity = warning
+dotnet_diagnostic.CA2227.severity = warning

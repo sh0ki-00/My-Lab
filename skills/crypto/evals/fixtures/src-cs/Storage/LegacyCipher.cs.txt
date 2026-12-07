@@ -1,0 +1,4 @@
+public static class LegacyCipher
+{
+    public static SymmetricAlgorithm Make() => TripleDES.Create();
+}

@@ -5,9 +5,10 @@
 既定は git diff <基点> の足した行だけを見る。基点は --base（既定は main）と HEAD の分かれ目で、
 作業ツリーのまだ commit していない変更と、追跡していないファイルも入る。ファイルを渡すと、そのファイルの差分だけを見る。
 --all はファイル全体を見る（ファイルを渡さなければ、git が追跡する対象の言語のファイル全部）。
-言語: JavaScript・TypeScript（.js .jsx .mjs .cjs .ts .tsx）、Python（.py）、シェル（.sh .bash）。
+言語: JavaScript・TypeScript（.js .jsx .mjs .cjs .ts .tsx）、Python（.py）、シェル（.sh .bash）、C#（.cs）。
+C# の字句は skills/csharp/scripts/cs_common.py の lex で読む（文字列とコメントの中身を空白にした文）。
 見る物: 禁じた名前、否定の真偽値の名前、数値の直書き（WARN）、コメントアウトしたコード、持ち主の無い TODO、
-入れ子 4 段、関数 40 行（WARN）と 80 行、空の catch と except: pass、print と console.log の残り（WARN）。
+入れ子 4 段、関数 40 行（WARN）と 80 行、空の catch と except: pass、print・console.log・Console.WriteLine の残り（WARN）。
 出力: FAIL|WARN <ファイル>:<行> [<決まり>] <直し方>、最後に RESULT: PASS|FAIL code-check (FAIL n、WARN n、見た行 n)。
 FAIL が 1 件でもあれば終了コード 1。基点が読めないときも 1。
 """
@@ -22,10 +23,15 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SKILL = HERE.parent
 EXAMPLES = SKILL / "examples"
-GOOD_FILES = ("payable.ts", "sync_orders.py", "rotate_logs.sh")
+GOOD_FILES = ("payable.ts", "sync_orders.py", "rotate_logs.sh", "PayableAmount.cs")
+sys.path.insert(0, str(SKILL.parent / "csharp" / "scripts"))
+try:
+    import cs_common  # C# の字句の部品。skills/csharp が持ち主で、ここでは読むだけ
+except ImportError:
+    cs_common = None
 
 LANGS = {".js": "js", ".jsx": "js", ".mjs": "js", ".cjs": "js", ".ts": "js", ".tsx": "js",
-         ".py": "py", ".sh": "sh", ".bash": "sh"}
+         ".py": "py", ".sh": "sh", ".bash": "sh", ".cs": "cs"}
 BANNED = {"tmp", "data", "info", "retval", "foo"}
 NEG_WORDS = {"not", "no", "non", "disable", "disabled", "dont"}
 BOOL_PREFIX = {"is", "has", "can", "should"}
@@ -38,6 +44,8 @@ ALLOWED_NUMBERS = (0.0, 1.0)
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec|evals)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$"
                        r"|[-_.]test\.(sh|bash)$|(^|/)test-[^/]*\.(sh|bash)$")
 SKIP_PATH = re.compile(r"(^|/)fixtures/")  # 試験の材料。わざと決まりを破った負例を置くので見ない
+# C# の試験の置き場（Shop.Tests/ と OrderTests.cs の形）。tdd の正本には C# の行が無いので、ここで足す
+CS_TEST_PATH = re.compile(r"(^|/)[\w.]*\.Tests?/|Tests?\.cs$")
 
 # ---- 字句: 文字列の中身を空にし、コメントを別に取り出す
 JS_TOKEN = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", re.S)
@@ -143,7 +151,47 @@ class ShellLexer:
         return i + 1
 
 
+def cs_comment_spans(lexed):
+    """C# のコメントの (頭, 終わり) を、文字列の外にある // と /* から並べる。字句は cs_common に任せる。"""
+    src, spans, i = lexed.source, [], 0
+    inside = sorted((lit.start, lit.end) for lit in lexed.literals)
+    k = 0
+    while i < len(src) - 1:
+        while k < len(inside) and inside[k][1] <= i:
+            k += 1
+        if k < len(inside) and inside[k][0] <= i:
+            i = inside[k][1]
+            continue
+        two = src[i:i + 2]
+        if two in ("//", "/*") and lexed.code[i] == " ":  # コメントの記号は、字句の段で空白になっている
+            end = src.find("\n", i) if two == "//" else src.find("*/", i + 2)
+            end = len(src) if end < 0 else end + (0 if two == "//" else 2)
+            spans.append((i, end))
+            i = end
+            continue
+        i += 1
+    return spans
+
+
+def cs_lex(text):
+    """C# の字句。コードは文字列とコメントの中身を空白にした文。#region などの前処理の行も空にする。"""
+    lexed = cs_common.lex(text)
+    code_lines = lexed.code.split("\n")
+    out = Lexed(len(code_lines))
+    for no, line in enumerate(code_lines):
+        out.code[no] = "" if line.lstrip().startswith("#") else line
+    for start, end in cs_comment_spans(lexed):
+        single = text.startswith("//", start)
+        body = text[start + 2:end - (0 if single else 2)]
+        if single:
+            body = body.lstrip("/")  # /// の XML の説明も、本文だけを見る
+        out.put_comment(lexed.line_at(start) - 1, body, single)
+    return out
+
+
 def lex(text, lang):
+    if lang == "cs":
+        return cs_lex(text)
     if lang == "js":
         return lex_regex(text, JS_TOKEN, ("//", "/*"))
     if lang == "py":
@@ -225,6 +273,41 @@ def js_blocks(code):
     return JsBlocks().run(code)
 
 
+CS_CTL = re.compile(r"(?:^|[\s;)}])(?:(?:if|switch|while|for|foreach|catch)\s*\(.*\)(?:\s*when\s*\(.*\))?|else|try|finally|do|catch)\s*$", re.S)
+CS_TYPE_DECL = re.compile(r"\b(?:class|struct|record|interface|enum|namespace|delegate)\b")
+CS_NOT_FUNC = re.compile(r"\b(?:new|return|await|throw|yield|using|lock|fixed|checked|unchecked|unsafe|switch|when|is|in|as|"
+                         r"if|for|foreach|while|catch|nameof|typeof|sizeof|default)\s*$|\b(?:new|return|await|throw)\b|[^=!<>]=[^=>]")
+CS_FUNC = re.compile(r"[A-Za-z_]\w*\s*(?:<[^()]*>)?\s*\(.*\)\s*(?::\s*(?:base|this)\s*\(.*\))?(?:\s*where\s+[^{]*)?$", re.S)
+CS_ACCESSOR = re.compile(r"(?:(?:public|private|protected|internal)\s+)*(?:get|set|init|add|remove)")
+CS_ATTRS = re.compile(r"^\s*(?:\[[^\]]*\]\s*)+")
+
+
+def cs_kind(stmt):
+    """C# の { の前の文を、制御の塊（ctl）・関数（func）・ほか（型や名前空間、初期化子）に分ける。"""
+    s = CS_ATTRS.sub("", stmt.strip()).strip()
+    if CS_CTL.search(s):
+        return "ctl"
+    if s.endswith("=>") or CS_ACCESSOR.fullmatch(s):
+        return "func"
+    if CS_TYPE_DECL.search(s) or "(" not in s:
+        return "other"
+    head = s.split("(", 1)[0]
+    return "func" if not CS_NOT_FUNC.search(head) and CS_FUNC.search(s) else "other"
+
+
+class CsBlocks(JsBlocks):
+    """C# の波括弧を数える。文の区切りは JavaScript と同じで、塊の種類だけを C# の形で決める。"""
+
+    def feed(self, no, ch):
+        self.paren += (ch == "(") - (ch == ")")
+        if ch == "{":
+            self.st.push(cs_kind(self.stmt), no, cont=bool(JS_CONT.match(self.stmt.strip())))
+        elif ch == "}":
+            self.st.pop(no)
+        reset = ch in "{}" or (ch == ";" and self.paren <= 0)
+        self.stmt = "" if reset else self.stmt + ch
+
+
 PY_CTL = re.compile(r"^(?:async\s+)?(?:if|elif|else|for|while|try|except|finally|with|match|case)\b")
 
 
@@ -302,6 +385,8 @@ class ShellBlocks:
 
 
 def blocks_of(code, lang):
+    if lang == "cs":
+        return CsBlocks().run(code)
     if lang == "js":
         return js_blocks(code)
     if lang == "py":
@@ -318,6 +403,11 @@ PY_PARAMS = re.compile(r"\bdef\s+\w+\s*\(([^)]*)\)")
 PY_LOOP = re.compile(r"\b(?:for|as)\s+([A-Za-z_]\w*)\b")
 SH_ASSIGN = re.compile(r"^\s*(?:(?:local|declare|readonly|export|typeset)(?:\s+-\w+)*\s+)?([A-Za-z_]\w*)=")
 SH_LOOP = re.compile(r"\bfor\s+([A-Za-z_]\w*)\s+in\b|\bread\s+(?:-\w+\s+)*([A-Za-z_]\w*)")
+CS_PRIM = (r"(?:var|bool|byte|sbyte|short|ushort|int|uint|long|ulong|nint|nuint|float|double|decimal|char|string|object|dynamic)"
+           r"(?:\[\])?\??")
+CS_DECL = re.compile(r"\b" + CS_PRIM + r"\s+([A-Za-z_]\w*)\s*(?==(?!=)|;|,|\)|\bin\b)")
+CS_TYPED = re.compile(r"\b[A-Z]\w*(?:<[^;=()]*>)?(?:\[\])?\??\s+([A-Za-z_]\w*)\s*(?==(?![=>])|;|,|\)|\bin\b)")
+CS_LAMBDA = re.compile(r"\(([^()]*)\)\s*=>|(?<![\w.])([a-z_]\w*)\s*=>")
 
 
 def split_params(text):
@@ -329,7 +419,22 @@ def split_params(text):
     return names
 
 
+def cs_lambda_params(text):
+    """(int a, string b) と (a, b) の、各引数の最後の語（名前）。"""
+    names = []
+    for part in text.split(","):
+        found = re.findall(r"[A-Za-z_]\w*", part.split("=", 1)[0])
+        if found:
+            names.append(found[-1])
+    return names
+
+
 def names_in(code, lang):
+    if lang == "cs":
+        found = CS_DECL.findall(code) + CS_TYPED.findall(code)
+        for group, single in CS_LAMBDA.findall(code):
+            found += cs_lambda_params(group) if group else [single]
+        return found
     if lang == "js":
         found = JS_DECL.findall(code) + JS_ARROW1.findall(code)
         for a, b in JS_PARAMS.findall(code):
@@ -350,6 +455,7 @@ BOOLISH = {
     "js": re.compile(r"=\s*(?:true|false)\b|:\s*boolean\b|=\s*!|===|!==|[<>]=?"),
     "py": re.compile(r"=\s*(?:True|False)\b|:\s*bool\b|==|!=|\bnot\b|\bis\b|[<>]"),
     "sh": re.compile(r"=(?:true|false)\b"),
+    "cs": re.compile(r"=\s*(?:true|false)\b|\bbool\??\s+\w|=\s*!|==|!=|[<>]=?"),
 }
 
 
@@ -369,10 +475,16 @@ def negative_bool(name, code, lang):
 
 # ---- 数値・コメント・持ち主の印・残り
 NUMBER = re.compile(r"(?<![\w$.#])(0[xX][0-9a-fA-F]+|\d+(?:_\d+)*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w$])")
+# C# の数値は 0b の 2 進と、型の印（10m、100L、1.5f、2u、3UL）を持つ
+CS_NUMBER = re.compile(r"(?<![\w$.#])(0[xX][0-9a-fA-F_]+|0[bB][01_]+|\d+(?:_\d+)*(?:\.\d+)?(?:[eE][+-]?\d+)?)"
+                       r"(?:[uU][lL]?|[lL][uU]?|[fFdDmM])?(?![\w$])")
 CONST_LINE = {
     "js": re.compile(r"^\s*(?:export\s+)?(?:(?:private|public|protected|static|readonly)\s+)*(?:const|let|var|readonly)?\s*[A-Z][A-Z0-9_]*\s*(?::[^=]+)?=(?!=)"),
     "py": re.compile(r"^\s*[A-Z][A-Z0-9_]*\s*(?::[^=]+)?=(?!=)"),
     "sh": re.compile(r"^\s*(?:(?:readonly|declare|local|export|typeset)(?:\s+-\w+)*\s+)?[A-Z][A-Z0-9_]*="),
+    # C# の定数は PascalCase なので、const と static readonly の宣言で見る。列挙の値（; の無い Name = 2,）と属性の行も名前つき
+    "cs": re.compile(r"^\s*(?:\[|(?:(?:public|private|protected|internal|new|static|readonly|file)\s+)*(?:const\b|static\s+readonly\b|readonly\s+static\b))"
+                     r"|^\s*[A-Z]\w*\s*=\s*[^;=]*,?\s*$"),
 }
 SH_NUM_SKIP = re.compile(r"\d*[<>]+&?\d*|\$\{?#?\d+\}?|\b(?:exit|return|shift)\s+\d+|\$\?")
 CODEY = {
@@ -382,23 +494,32 @@ CODEY = {
                      r"|^return(?:\s+[\w.()\[\]]+)?\s*$|^[\w.\[\]]+\s*[-+*/]?=\s*[^=\s]|^[\w.]+\(.*\)\s*$"),
     "sh": re.compile(r"^(?:if\s+\[|for\s+\w+\s+in\b|while\s|echo\s|printf\s|cd\s|rm\s|cp\s|mv\s|mkdir\s|export\s|local\s|source\s|exit\b|return\b|fi$|done$|then$)"
                      r"|^[A-Za-z_]\w*=\S|^\w[\w-]*\s+--?\w"),
+    "cs": re.compile(r"^(?:var\s+\w+\s*=|return\b.*;|using\s+[\w.]+\s*;|await\s|throw\s+new\b)|^(?:if|for|foreach|while|switch)\s*\(|^Console\.|;\s*$"
+                     r"|^\}|\{\s*$|^[\w.\[\]<>]+\s*\(.*\)\s*;?$|^[\w.\[\]]+\s*[-+*/]?=\s*[^=\s]"),
 }
 DIRECTIVE = re.compile(r"^(?:!|eslint|@ts-|prettier|shellcheck|noqa|type:|pylint|pragma|-\*-|region|endregion|istanbul|c8|jshint|global\s|:)")
 TODO_MARK = re.compile(r"^[\s*]*(TODO|FIXME|XXX|HACK)\b")  # コメントの頭にある印だけを見る。文の中で語に触れただけでは鳴らさない
 TODO_OWNER = re.compile(r"^\s*\(\s*[^)\s][^)]*\)|^\s*:?\s*\(?#\d+")
 JS_EMPTY_CATCH = re.compile(r"\bcatch\s*(?:\([^()]*\))?\s*\{\s*\}|\.catch\(\s*(?:\(\s*[\w$]*\s*\)|[\w$]+)\s*=>\s*(?:\{\s*\}|undefined|null|void 0)\s*\)")
 PY_EXCEPT = re.compile(r"^\s*except\b.*:")
-LEFTOVER = {"js": re.compile(r"(?<![\w$.])console\.(?:log|debug)\s*\("), "py": re.compile(r"(?<![\w.])print\s*\(")}
+CS_EMPTY_CATCH = re.compile(r"\bcatch\s*(?:\([^()]*\))?\s*(?:when\s*\((?:[^()]|\([^()]*\))*\)\s*)?\{\s*\}")
+CS_ENTRY = re.compile(r"\bstatic\s+(?:async\s+)?[\w<>]+\s+Main\s*\(")
+LEFTOVER = {"js": re.compile(r"(?<![\w$.])console\.(?:log|debug)\s*\("), "py": re.compile(r"(?<![\w.])print\s*\("),
+            "cs": re.compile(r"(?<![\w.])(?:System\.)?(?:Console\.Write(?:Line)?|(?:System\.Diagnostics\.)?Debug\.Write(?:Line)?)\s*\(")}
 
 
 def number_value(tok):
     tok = tok.replace("_", "")
+    if tok[:2].lower() == "0b":
+        return float(int(tok[2:], 2))
     return float(int(tok, 16)) if tok[:2].lower() == "0x" else float(tok)
 
 
 def looks_like_code(comment, lang):
     text = comment.strip().lstrip("*").strip()
     if not text or not text.isascii() or DIRECTIVE.match(text) or TODO_MARK.match(text):
+        return False
+    if lang == "cs" and text.startswith(("<", "ReSharper")):  # XML の説明と、道具への指示
         return False
     return bool(CODEY[lang].search(text))
 
@@ -414,7 +535,7 @@ class Source:
         self.path, self.text, self.lang, self.added = path, text, lang, added
         lexed = lex(text, lang)
         self.code, self.comment, self.line_comment = lexed.code, lexed.comment, lexed.line_comment
-        self.is_test = bool(TEST_PATH.search(path))
+        self.is_test = bool(TEST_PATH.search(path)) or (lang == "cs" and bool(CS_TEST_PATH.search(path)))
         self.findings = []
 
     def out(self, level, no, rule, msg):
@@ -433,7 +554,8 @@ class Source:
     def check_names(self):
         decls = [(no, code, n) for no, code in self.rows() for n in names_in(code, self.lang)]
         for no, code, name in decls:
-            if name.lower() in BANNED:
+            bare = name.lstrip("_") if self.lang == "cs" else name  # C# の欄の _data も data と見る
+            if bare.lower() in BANNED:
                 self.out("FAIL", no, "名前", f"「{name}」は中身を表さない。何の値かを名前にする（例: cartItems）")
             elif negative_bool(name, code, self.lang):
                 self.out("FAIL", no, "否定の名前", f"「{name}」は否定の名前。肯定の is・has・can・should で始める（例: disable_ssl → use_ssl）")
@@ -445,9 +567,11 @@ class Source:
             if CONST_LINE[self.lang].match(code):
                 continue
             text = SH_NUM_SKIP.sub(" ", code) if self.lang == "sh" else code
-            bad = [m.group(1) for m in NUMBER.finditer(text) if number_value(m.group(1)) not in ALLOWED_NUMBERS]
+            rx = CS_NUMBER if self.lang == "cs" else NUMBER
+            bad = [m.group(1) for m in rx.finditer(text) if number_value(m.group(1)) not in ALLOWED_NUMBERS]
             if bad:
-                self.out("WARN", no, "数値の直書き", f"{bad[0]} に名前が無い。定数にする（例: TAX_RATE）")
+                example = "const の TaxRate" if self.lang == "cs" else "TAX_RATE"
+                self.out("WARN", no, "数値の直書き", f"{bad[0]} に名前が無い。定数にする（例: {example}）")
 
     def check_comments(self):
         for no, text in enumerate(self.comment, 1):
@@ -496,6 +620,10 @@ class Source:
             joined = "\n".join(self.code)
             for m in JS_EMPTY_CATCH.finditer(joined):
                 self.out("FAIL", joined.count("\n", 0, m.start()) + 1, "握りつぶし", "空の catch。扱うか、理由を書いて投げ直す")
+        if self.lang == "cs":
+            joined = "\n".join(self.code)
+            for m in CS_EMPTY_CATCH.finditer(joined):
+                self.out("FAIL", joined.count("\n", 0, m.start()) + 1, "握りつぶし", "空の catch。扱うか、理由を書いて throw; で投げ直す")
         if self.lang == "py":
             for no in self.empty_excepts():
                 self.out("FAIL", no, "握りつぶし", "except: pass。扱うか、理由を書いて投げ直す")
@@ -514,6 +642,8 @@ class Source:
         rx = LEFTOVER.get(self.lang)
         if not rx or self.text.startswith("#!") or "__name__" in self.text:
             return
+        if self.lang == "cs" and (os.path.basename(self.path) == "Program.cs" or CS_ENTRY.search("\n".join(self.code))):
+            return  # 画面に書くのが仕事の入口（Main と、最上位の文を置く Program.cs）は見ない
         for no, code in self.rows():
             if rx.search(code):
                 self.out("WARN", no, "残り", "デバッグの出力が残っている。消すか、ログの仕組みで書く")
@@ -589,6 +719,9 @@ def collect(base, files, all_mode, cwd):
         skipped = SKIP_PATH.search(path) and not files  # 名指しで渡したファイルは、試験の材料でも見る
         if not lang or not added or skipped or not os.path.isfile(full):
             continue
+        if lang == "cs" and cs_common is None:
+            findings.append(("WARN", path, 1, "字句", "skills/csharp/scripts/cs_common.py が無いので、C# のファイルを見ていない"))
+            continue
         text = pathlib.Path(full).read_text(encoding="utf-8", errors="replace")
         seen += len(added)
         findings += Source(path, text, lang, added).check()
@@ -630,10 +763,33 @@ NEGATIVES = (  # (決まり, ファイル名, 中身, 重さ)
     ("握りつぶし", "o_catch.ts", "try {\n  run();\n} catch (e) {}\n", "FAIL"),
     ("握りつぶし", "p_except.py", "try:\n    run()\nexcept Exception:\n    pass\n", "FAIL"),
     ("残り", "q_log.ts", "export function show(order) {\n  console.log(order);\n}\n", "WARN"),
+    # C#（.cs）。字句は cs_common の lex で読む
+    ("名前", "ra_name.cs", "class A\n{\n    void Run()\n    {\n        var tmp = Load();\n    }\n}\n", "FAIL"),
+    ("名前", "rb_name.cs", "class A\n{\n    private readonly List<Order> _data = new();\n}\n", "FAIL"),
+    ("否定の名前", "rc_neg.cs", "class A\n{\n    bool Check(bool isNotReady) => !isNotReady;\n}\n", "FAIL"),
+    ("数値の直書き", "rd_num.cs", "class A\n{\n    decimal Tax(decimal yen) => yen * 0.08m;\n}\n", "WARN"),
+    ("コメントアウト", "re_out.cs", "class A\n{\n    // SendMail(order);\n    void Run() { }\n}\n", "FAIL"),
+    ("TODO", "rf_todo.cs", "class A\n{\n    /* TODO: あとで直す */\n    void Run() { }\n}\n", "FAIL"),
+    ("入れ子", "rg_nest.cs", "class A\n{\n    int Calc(Cart cart)\n    {\n        if (cart != null)\n        {\n"
+     "            foreach (var item in cart.Items)\n            {\n                if (item.IsMember)\n                {\n"
+     "                    if (item.IsValid)\n                    {\n                        return 1;\n                    }\n"
+     "                }\n            }\n        }\n        return 0;\n    }\n}\n", "FAIL"),
+    ("関数の大きさ", "rh_long.cs", "class A\n{\n    void LongJob()\n    {\n" + "        Step();\n" * 85 + "    }\n}\n", "FAIL"),
+    ("握りつぶし", "ri_catch.cs", "class A\n{\n    void Run()\n    {\n        try { Go(); }\n"
+     "        catch (IOException ex) when (ex.HResult != 0) { /* 無視 */ }\n    }\n}\n", "FAIL"),
+    ("残り", "rj_log.cs", "class A\n{\n    void Show(Order order) => Console.WriteLine(order);\n}\n", "WARN"),
 )
 CLEAN = ("z_clean.ts", "// 理由: 外部 API が 3 回目までに戻る例が多い\n// 画面の TODO の件数を数える\nconst MAX_RETRY = 3;\n"
          "const label = \"data と TODO と 42 は文字列の中\";\n// TODO(#12): 一覧の並びを直す\n// TODO(sato): 文言を確かめる\n"
          "export function retry(isReady: boolean) {\n  for (let i = 0; i < MAX_RETRY; i++) {\n    if (isReady) return label;\n  }\n  return -1;\n}\n")
+CLEAN_CS = ("z_clean.cs", "// 理由: 外の API は 3 回目までに戻る例が多い\nclass Retry\n{\n    private const int MaxRetry = 3;\n"
+            "    private static readonly string Label = \"data と tmp と TODO と 42 は文字列の中 // コメントではない\";\n"
+            "    private static readonly string Path = @\"C:\\temp\\\";\n"
+            "    private static readonly string Raw = \"\"\"\n        // var tmp = 99;\n        \"\"\";\n"
+            "    // TODO(#12): 一覧の並びを直す\n    /// <summary>XML の説明は Run(); と書いてもコードと見ない</summary>\n"
+            "    public string Run(bool isReady)\n    {\n        for (var i = 0; i < MaxRetry; i++)\n        {\n"
+            "            if (isReady) return $\"{Label} {i * 7}\";\n        }\n        return Path + Raw + '/';\n    }\n}\n")
+CS_TEST = ("Shop.Tests/PriceTests.cs", "public class PriceTests\n{\n    public void Member() => Assert.Equal(1200m, Price.Of(1333m));\n}\n")
 OLD = ("old.py", "data = 1\n# TODO: 古い\n")
 FIXTURE = "fixtures/bad_sample.ts"
 
@@ -656,7 +812,10 @@ def selftest_cases(work_dir):
     """負例と、誤って鳴らない例と、完成例を一時のリポジトリに置き、(失敗の一覧, 数) を返す。"""
     errors, n = [], 0
     (pathlib.Path(work_dir) / "fixtures").mkdir()
-    for _, name, body, _ in NEGATIVES + ((None, CLEAN[0], CLEAN[1], None), (None, FIXTURE, "const data = 1;\n", None)):
+    (pathlib.Path(work_dir) / "Shop.Tests").mkdir()
+    extra = ((None, CLEAN[0], CLEAN[1], None), (None, CLEAN_CS[0], CLEAN_CS[1], None), (None, CS_TEST[0], CS_TEST[1], None),
+             (None, FIXTURE, "const data = 1;\n", None))
+    for _, name, body, _ in NEGATIVES + extra:
         (pathlib.Path(work_dir) / name).write_text(body, encoding="utf-8")
     for name in GOOD_FILES:
         shutil.copy(EXAMPLES / name, pathlib.Path(work_dir) / name)
@@ -668,7 +827,7 @@ def selftest_cases(work_dir):
         n += 1
         if (name, rule, level) not in got:
             errors.append(f"負例 {name} が [{rule}] の {level} で落ちない（検出: {sorted(x for x in got if x[0] == name)}）")
-    for name in (CLEAN[0], OLD[0], FIXTURE) + GOOD_FILES:
+    for name in (CLEAN[0], CLEAN_CS[0], CS_TEST[0], OLD[0], FIXTURE) + GOOD_FILES:
         n += 1
         hits = sorted(x for x in got if x[0] == name)
         if hits:

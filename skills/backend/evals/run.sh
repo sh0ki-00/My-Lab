@@ -26,6 +26,11 @@
 #  12) Python の Web: pyweb-check の自己試験、完成例と雛形が通り、負例 fixtures/python-web/bad が 8 つの決まりで落ちて 3 つの WARN を出し、ok は通る。
 #  13) 認可のモデル: 負例 fixtures/bad-plan-authz.md が [認可の型] [既定] [認可の試験] [ログ] で落ち、計画の完成例は認可の型の WARN を出さない。
 #      backend-plan-check の自己試験（完成例の 1 か所を変えた写しで、落ちる例と誤って落ちない例）が通る。
+#  14) 廃止と移行: 負例が札で落ち、契約の負例は WARN、正例と完成例は通る。
+#  15) ASP.NET Core: aspnet-check の自己試験、完成例と雛形が通り、負例 fixtures/aspnet-core/bad が 14 の札で落ちて
+#      3 つの WARN を出し、ok は通る。dotnet を回さない旨の INFO の 1 行が出る。
+#  16) EF Core: efcore-check の自己試験、完成例と雛形が通り、負例 fixtures/ef-core/bad が 10 の札で落ちて
+#      4 つの WARN（候補）を出し、ok は通る。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals backend (<合格>/<全部>)。
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -265,6 +270,46 @@ judge "fixtures/deprecation/bad/contract-deprecated-no-sunset.json が「契約�
 judge "fixtures/deprecation/ok で誤って落ちない" PASS "$(verdict deprecation-check --all "$DX/ok")"
 if bash "$S/deprecation-check.sh" "$DX/ok/contract-deprecated-with-sunset.json" 2>&1 | grep -q '^WARN '; then r=FAIL; else r=PASS; fi
 judge "fixtures/deprecation/ok/contract-deprecated-with-sunset.json は WARN を出さない" PASS "$r"
+
+# 15) ASP.NET Core（skills-csharp の段 C）: 自己試験、完成例と雛形、負例の 14 の札と 3 つの WARN、正例
+judge "aspnet-check --selftest" PASS "$(verdict aspnet-check --selftest)"
+judge "examples/aspnet-core が aspnet-check --all を通る" PASS "$(verdict aspnet-check --all "$EX/aspnet-core")"
+judge "templates/aspnet-core が aspnet-check --all を通る" PASS "$(verdict aspnet-check --all "$SKILL/templates/aspnet-core")"
+ac_out="$(bash "$S/aspnet-check.sh" --all "$FX/aspnet-core/bad" 2>&1)"
+for rule in 既定の認可 順 検証 例外 CORS CSRF HTTPS プロキシ 秘密 部品の寿命 裏の仕事 HttpClient 上限 ログ; do
+  if printf '%s\n' "$ac_out" | grep -q "^FAIL .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/aspnet-core/bad が「${rule}」で落ちる" PASS "$r"
+done
+for rule in 設定の検証 公開の口 HttpClient; do
+  if printf '%s\n' "$ac_out" | grep -q "^WARN .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/aspnet-core/bad が「${rule}」の WARN になる" PASS "$r"
+done
+if printf '%s\n' "$ac_out" | grep -q '^INFO \[道具\] dotnet build'; then r=PASS; else r=FAIL; fi
+judge "aspnet-check が dotnet を回さない旨を INFO で出す" PASS "$r"
+judge "fixtures/aspnet-core/ok で誤って落ちない" PASS "$(verdict aspnet-check --all "$FX/aspnet-core/ok")"
+if bash "$S/aspnet-check.sh" --all "$FX/aspnet-core/ok" 2>&1 | grep -q '^WARN '; then r=FAIL; else r=PASS; fi
+judge "fixtures/aspnet-core/ok は WARN を出さない" PASS "$r"
+if bash "$ROOT/tools/check-file.sh" "$EX/aspnet-core/aspnet-example.md" >/dev/null 2>&1; then r=PASS; else r=FAIL; fi
+judge "examples/aspnet-core/aspnet-example.md が check-file を通る" PASS "$r"
+
+# 16) EF Core（skills-csharp の段 D）: 自己試験、完成例と雛形、負例の 10 の札と 4 つの WARN、正例
+judge "efcore-check --selftest" PASS "$(verdict efcore-check --selftest)"
+judge "examples/ef-core が efcore-check --all を通る" PASS "$(verdict efcore-check --all "$EX/ef-core")"
+judge "templates/ef-core が efcore-check --all を通る" PASS "$(verdict efcore-check --all "$SKILL/templates/ef-core")"
+ef_out="$(bash "$S/efcore-check.sh" --all "$FX/ef-core/bad" 2>&1)"
+for rule in "生の SQL" 遅延読み込み "DbContext の寿命" マイグレーションの適用 列の消失 同時実行 実行戦略 絞る前の読み込み 非同期 秘密とログ; do
+  if printf '%s\n' "$ef_out" | grep -q "^FAIL .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/ef-core/bad が「${rule}」で落ちる" PASS "$r"
+done
+for rule in 分割 繰り返しの保存 一括の更新 順序; do
+  if printf '%s\n' "$ef_out" | grep -q "^WARN .*\[$rule\]"; then r=PASS; else r=FAIL; fi
+  judge "fixtures/ef-core/bad が「${rule}」の WARN になる" PASS "$r"
+done
+judge "fixtures/ef-core/ok で誤って落ちない" PASS "$(verdict efcore-check --all "$FX/ef-core/ok")"
+if bash "$S/efcore-check.sh" --all "$FX/ef-core/ok" 2>&1 | grep -q '^WARN '; then r=FAIL; else r=PASS; fi
+judge "fixtures/ef-core/ok は WARN を出さない" PASS "$r"
+if bash "$ROOT/tools/check-file.sh" "$EX/ef-core/efcore-example.md" >/dev/null 2>&1; then r=PASS; else r=FAIL; fi
+judge "examples/ef-core/efcore-example.md が check-file を通る" PASS "$r"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals backend ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals backend ($pass/$total)"; exit 1
