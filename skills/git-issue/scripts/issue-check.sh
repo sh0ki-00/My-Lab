@@ -112,7 +112,7 @@ for i, l in lines:
         continue
     m = re.search(r"優先度|優先順位|高優先|最優先|緊急度|\bP[0-3]\b", l)
     if m:
-        fail(i, "優先度", f"「{m.group(0)}」を書かない。優先は社長が決める")
+        fail(i, "優先度", f"「{m.group(0)}」を書かない。優先は依頼者が決める")
     if re.search(r"<[^>]*>", l) and not re.search(r"<br\s*/?>", l):
         fail(i, "雛形の穴", "<…> が残っている")
 

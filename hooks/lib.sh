@@ -428,7 +428,7 @@ guard_mode_file() { printf '%s' "${COMPANY_GUARD_MODE_FILE:-/usr/local/etc/compa
 # guard_mode → 守りの設定を GUARD_MODE（deny か ask）と GUARD_MODE_WHY（deny に倒した理由。無ければ空）に入れる。常に 0
 # 読む順:
 #   1. 環境変数 COMPANY_GUARD_CURSOR_MODE（自己試験の差し替え）。
-#   2. root 所有の置き場 /usr/local/etc/company-guard/mode（社長が sudo で 1 回作る。AI の利用者権限では書けない）。
+#   2. root 所有の置き場 /usr/local/etc/company-guard/mode（依頼者が sudo で 1 回作る。AI の利用者権限では書けない）。
 #      置き場のフォルダがあれば、これだけを使い、~/.cursor は見ない。ファイルが無い・リンク・読めない・中身が deny と ask 以外・
 #      自分の権限で書ける（ファイル・置き場のフォルダ・その親のどれか。AI が置けた物か、置き場ごと移せる物）なら、deny に倒す（fail-closed）。
 #   3. 置き場が無いときだけ、今までどおり ~/.cursor/company-guard.mode を読む（移行期の互換。無ければ ask）。

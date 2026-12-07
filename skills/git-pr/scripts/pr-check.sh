@@ -83,7 +83,7 @@ for key in ("背景と目的", "変えたこと", "方針", "影響", "検証", 
         fail(0, "必須の節", f"「## {key}」が無い")
 
 if any(l.startswith("## ") and "AI" in l and "範囲" in l for _, l in lines):
-    fail(0, "禁止の節", "「AI が書いた範囲」の節は書かない（社長の指示）")
+    fail(0, "禁止の節", "「AI が書いた範囲」の節は書かない（依頼者の指示）")
 
 def table_rows(start, end):
     header = None

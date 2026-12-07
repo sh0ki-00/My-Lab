@@ -62,7 +62,7 @@ unit_test() {
   printf 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(1, %s)\n' "$2" > "$1/tests/test_app.py"
 }
 
-# commands_file <プロジェクト> <命令...> → 社長が書く検証の命令のファイル tmp/verify-commands.txt に、1 行 1 命令で書く
+# commands_file <プロジェクト> <命令...> → 依頼者が書く検証の命令のファイル tmp/verify-commands.txt に、1 行 1 命令で書く
 commands_file() { local p="$1"; shift; printf '%s\n' "$@" > "$p/tmp/verify-commands.txt"; }
 UNITTEST_CMD='python3 -m unittest discover -s tests'
 
@@ -335,34 +335,42 @@ i=0
 # 5. check-file.sh: 移した先で AI が書く資料と雛形から、「秘書」「社長」の語を落とす（2026-11-13 の依頼）
 cases_persona() {
   local L="$1" B="$2" s="@$1" P out rc
+  # 語を見つける試験なので、語と札はこの 1 行にだけ書く（一式の決まりは、印のある行を数えない）
+  local PW="社長" PTAG='\[秘書・社長の語\]' KTAG='\[社長の語\]'  # persona-ok
   P="$B/persona プロジェクト"
   new_project "$P" mark || ng "setup$s" "偽のプロジェクトを作れない（${P}）"
   mkdir -p "$P/tmp/flow/p"
-  persona_doc "$P/tmp/flow/p/bad.md" "写した道具が文書を検査できることを、社長に確かめます。"
+  persona_doc "$P/tmp/flow/p/bad.md" "写した道具が文書を検査できることを、${PW}に確かめます。"
   out="$(check "$L" "$P" "$P/tmp/flow/p/bad.md")"; rc=$?
-  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q '\[秘書・社長の語\]'; then ok "persona-flow-fail$s"
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "$PTAG"; then ok "persona-flow-fail$s"
   else ng "persona-flow-fail$s" "rc=${rc}。tmp/flow の文書の「社長」が落ちない: $(first_fail "$out")"; fi
   persona_doc "$P/tmp/flow/p/quote.md" "依頼の原文は「社長に見せる資料を作って」です。"
   out="$(check "$L" "$P" "$P/tmp/flow/p/quote.md")"; rc=$?
   if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q '^RESULT: PASS check-persona'; then ok "persona-quote-pass$s"
   else ng "persona-quote-pass$s" "rc=${rc}。「」の引用の中の語で落ちた: $(first_fail "$out")"; fi
+  if ! printf '%s\n' "$out" | grep -q 'check-persona --kit'; then ok "persona-deployed-no-kit$s"
+  else ng "persona-deployed-no-kit$s" "移した先で、一式の決まり（--kit）が回った"; fi
   persona_doc "$P/tmp/ISSUE_2026-11-13_x.md" "写した道具が文書を検査できることを、秘書が確かめます。"
   out="$(check "$L" "$P" "$P/tmp/ISSUE_2026-11-13_x.md")"; rc=$?
-  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q '\[秘書・社長の語\]'; then ok "persona-issue-fail$s"
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "$PTAG"; then ok "persona-issue-fail$s"
   else ng "persona-issue-fail$s" "rc=${rc}。Issue 文の「秘書」が落ちない: $(first_fail "$out")"; fi
   out="$(verify_docs "$L" "$P" tmp/flow/p/bad.md tmp/flow/p/quote.md tmp/ISSUE_2026-11-13_x.md)"; rc=$?
-  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '\[秘書・社長の語\]'; then ok "persona-verify-fail$s"
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q "$PTAG"; then ok "persona-verify-fail$s"
   else ng "persona-verify-fail$s" "rc=${rc}（1 のはず）。project-verify が語を示さない: $(first_fail "$out")"; fi
-  # My-Lab の形: tmp/flow は一式そのものを書く場所なので見ない。雛形と完成例は見る
+  # My-Lab の形: tmp/flow は一式そのものを書く場所。資料の決まり（2 つの語）では見ず、一式の決まり（--kit。1 つの語）で見る
   P="$B/lab"
   mkdir -p "$P/tmp/flow/p" "$P/skills/demo/templates"
-  persona_doc "$P/tmp/flow/p/lab.md" "写した道具が文書を検査できることを、社長に確かめます。"
+  persona_doc "$P/tmp/flow/p/lab.md" "写した道具が文書を検査できることを、${PW}に確かめます。"
   out="$( (cd "$P" && in_env "$L" /bin/bash "$P/tools/check-file.sh" "$P/tmp/flow/p/lab.md" 2>&1) )"; rc=$?
-  if ! printf '%s\n' "$out" | grep -q 'check-persona'; then ok "persona-lab-flow-skip$s"
-  else ng "persona-lab-flow-skip$s" "My-Lab の tmp/flow で check-persona が回った"; fi
-  persona_doc "$P/skills/demo/templates/t.md" "写した道具が文書を検査できることを、社長に確かめます。"
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "$KTAG" && ! printf '%s\n' "$out" | grep -q "$PTAG"; then ok "persona-lab-flow-kit-fail$s"
+  else ng "persona-lab-flow-kit-fail$s" "rc=${rc}。My-Lab の tmp/flow の語が、一式の決まりで落ちない: $(first_fail "$out")"; fi
+  persona_doc "$P/tmp/flow/p/lab-ok.md" "写した道具が文書を検査できることを、秘書が依頼者に確かめます。"
+  out="$( (cd "$P" && in_env "$L" /bin/bash "$P/tools/check-file.sh" "$P/tmp/flow/p/lab-ok.md" 2>&1) )"; rc=$?
+  if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q '^RESULT: PASS check-persona --kit'; then ok "persona-lab-flow-pass$s"
+  else ng "persona-lab-flow-pass$s" "rc=${rc}。My-Lab の tmp/flow で、秘書の語だけの文書が落ちた: $(first_fail "$out")"; fi
+  persona_doc "$P/skills/demo/templates/t.md" "写した道具が文書を検査できることを、${PW}に確かめます。"
   out="$( (cd "$P" && in_env "$L" /bin/bash "$P/tools/check-file.sh" "$P/skills/demo/templates/t.md" 2>&1) )"; rc=$?
-  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q '\[秘書・社長の語\]'; then ok "persona-lab-template-fail$s"
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "$PTAG"; then ok "persona-lab-template-fail$s"
   else ng "persona-lab-template-fail$s" "rc=${rc}。My-Lab の雛形の「社長」が落ちない: $(first_fail "$out")"; fi
 }
 
