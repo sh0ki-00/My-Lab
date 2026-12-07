@@ -3,7 +3,7 @@
 # tools/tests/install-test.sh [<install.sh>] — install.sh の試験。偽の HOME で回し、本物の HOME には触れない。
 #   引数で試す install.sh を選べる（既定は My-Lab の install.sh）。直す前の版と比べるときに使う。
 #   置き場ごとに install.sh の写しと、身代わりの hooks 8 本（呼ばれた名前と引数を出すだけ）を置く。試すのは install.sh だけ。
-#   場面は全部、LANG=C と LANG=ja_JP.UTF-8 の 2 通りで回す。bash は社長の機械と同じ /bin/bash（3.2）を使う。
+#   場面は全部、LANG=C と LANG=ja_JP.UTF-8 の 2 通りで回す。bash は依頼者の機械と同じ /bin/bash（3.2）を使う。
 # 出力: 場面ごとに PASS <場面> [<LANG>] か FAIL <場面> [<LANG>] <理由>。最後に RESULT 行。1 件でも FAIL なら終了コード 1。
 set -u
 unset CDPATH
@@ -283,7 +283,7 @@ case_real_run_lists() {  # --remove-old-links は外したリンクと指し先�
   done
 }
 
-case_narrow_match() {  # 名前に cradle-skills を含むだけの、社長自身のリンクは外さない
+case_narrow_match() {  # 名前に cradle-skills を含むだけの、依頼者自身のリンクは外さない
   local lab="$W/lab/My-Lab"
   mklab "$lab" && home claude cursor && cradle || return 1
   mkdir -p "$FH/.claude/skills" "$W/work/notes-on-cradle-skills" "$W/src/my-cradle-skills-fork/skills/team-review"
@@ -292,7 +292,7 @@ case_narrow_match() {  # 名前に cradle-skills を含むだけの、社長自�
   ln -s "$CR/skills/alpha" "$FH/.claude/skills/alpha"
   run "$FH" "$W" /bin/bash "$lab/install.sh" --remove-old-links
   [ "$RC" -eq 0 ] || { REASON="終了コード ${RC}: $(last)"; return 1; }
-  [ -L "$FH/.claude/skills/review-notes" ] && [ -L "$FH/.claude/skills/team-review" ] || { REASON="社長自身のリンクを外した"; return 1; }
+  [ -L "$FH/.claude/skills/review-notes" ] && [ -L "$FH/.claude/skills/team-review" ] || { REASON="依頼者自身のリンクを外した"; return 1; }
   [ ! -L "$FH/.claude/skills/alpha" ] || { REASON="旧 cradle-skills のリンクが残った"; return 1; }
 }
 

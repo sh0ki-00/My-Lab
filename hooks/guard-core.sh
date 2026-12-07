@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # hooks/guard-core.sh — 判定本体。コマンド文字列を 1 本受け取り、判定と理由を 1 行で返す。
 #
-# 判定は 3 つ。allow（許可）、ask（社長の確認）、deny（拒否）。
+# 判定は 3 つ。allow（許可）、ask（依頼者の確認）、deny（拒否）。
 # hooks（claude-*.sh、cursor-*.sh）は入出力の変換だけを持ち、判定はすべてここで行う。
 #
 # 使い方:
@@ -11,7 +11,7 @@
 #
 # 合図の語 APPROVE_GIT が含まれていれば、どの hooks のどの設定でも deny。合図で通す道は持たない。
 # Cursor の beforeShellExecution では命令の文字列を AI が書くので、合図で通すと AI の自己承認になる。
-# 承認は確認ダイアログ（ask）で受けるか、社長が hooks の掛からない自分の端末で実行する。
+# 承認は確認ダイアログ（ask）で受けるか、依頼者が hooks の掛からない自分の端末で実行する。
 # --signal は前の呼び方との互換のために受け取るだけで、値は判定に使わない（honor を渡しても同じ判定）。
 set -u
 
@@ -38,7 +38,7 @@ raw() { printf '%s' "$CMD"  | grep -Eq -- "$1"; }  # 正規化の前の文字列
 # 2. 合図の語。どこにあっても deny。
 case "$flat" in
   *APPROVE_GIT*)
-    out deny "合図の語 APPROVE_GIT はどの設定でも通さない。AI が付けることは最も重い違反。承認は確認ダイアログで受けるか、社長が自分の端末で実行する。"
+    out deny "合図の語 APPROVE_GIT はどの設定でも通さない。AI が付けることは最も重い違反。承認は確認ダイアログで受けるか、依頼者が自分の端末で実行する。"
     ;;
 esac
 
@@ -58,7 +58,7 @@ HC="${HP}/\\.cursor"
 WR='(^|[ /;&(|])(tee|cp|mv|rm|rmdir|unlink|truncate|install|dd|ln|sed|chmod|chown|chflags|python[0-9.]*|perl|ruby|node|php)( |$)'
 if hasi 'company-guard' || hasi "$HC"; then
   if hasi '>>?\|? *[^ ]*(company-guard|\$)' || hasi ">>?\\|? *[^ ]*${HC}" || hasi "$WR"; then
-    out deny "守りの設定（mode のファイル）と hooks の登録は社長が自分の端末で書く。AI は読むだけで、書き換えも削除もしない。"
+    out deny "守りの設定（mode のファイル）と hooks の登録は依頼者が自分の端末で書く。AI は読むだけで、書き換えも削除もしない。"
   fi
 fi
 
@@ -74,7 +74,7 @@ HG2='(^|[ =>])/[^ /]*[*?[{][^ /]*/[^ ]*\.c[^ ]*'
 UG='/usr/local/etc/[^ ]*[*?[{]'
 if hasi "$HG" || hasi "$HG2" || hasi "$UG"; then
   if hasi '>>?\|? *[^ ]*([*?[{]|\$)' || hasi "$WR"; then
-    out deny "守りの設定と hooks の登録の置き場を、グロブ（* ? [ {）で指す書き込み・削除・権限の変更は通さない。社長が自分の端末で書く。"
+    out deny "守りの設定と hooks の登録の置き場を、グロブ（* ? [ {）で指す書き込み・削除・権限の変更は通さない。依頼者が自分の端末で書く。"
   fi
 fi
 
@@ -84,7 +84,7 @@ G="${B}git( +(-C +[^ ]+|-c +[^ ]+|--?[^ ]+))* +"  # git と、その直後の共
 A='( |$)'                                         # 語の終わり
 
 NOTE=""   # ask の理由に書き足す文（2d で本文のファイルを読めなかったときなど）
-ask_president() { out ask "$1${NOTE:+ $NOTE}"; }  # 社長の承認が要る操作。合図で allow にする道は持たない
+ask_requester() { out ask "$1${NOTE:+ $NOTE}"; }  # 依頼者の承認が要る操作。合図で allow にする道は持たない
 
 # 2c. hooks の登録と本体への書き込み・削除・移動・権限の変更も deny。Write・Edit の門（claude-preedit.sh）と同じ場所を、Bash の側でも守る。
 #     場所: ~/.claude/settings.json、~/.claude/hooks/、~/.claude/CLAUDE.md、My-Lab の hooks/ と .claude/settings.json と .cursor/hooks.json。
@@ -134,7 +134,7 @@ if hasi "${PRE}${TP}"; then
     || hasi "${G}(checkout|restore)${ARG}" \
     || { hasi "(^|[ ;&(|])[a-z_][a-z0-9_]*=${TP}" && { hasi '>>?\|? *[^ ]*\$' || hasi "$W2"; }; }
   then
-    out deny "hooks の登録と本体（~/.claude/settings.json、~/.claude/hooks、~/.claude/CLAUDE.md、My-Lab の hooks/ と .claude/settings.json と .cursor/hooks.json）は社長が自分の端末で書く。AI は読むだけで、書き換えも削除も移動もしない。直す必要があれば、差分を tmp/ に置いて社長に示す。"
+    out deny "hooks の登録と本体（~/.claude/settings.json、~/.claude/hooks、~/.claude/CLAUDE.md、My-Lab の hooks/ と .claude/settings.json と .cursor/hooks.json）は依頼者が自分の端末で書く。AI は読むだけで、書き換えも削除も移動もしない。直す必要があれば、差分を tmp/ に置いて依頼者に示す。"
   fi
 fi
 
@@ -311,67 +311,67 @@ elif hasi "${CB}(${CLOUD_SUB})(@[^ ;&|()\`]*)?${CE}"; then
 $(printf '%s' "$cflat" | grep -Eoi -- "${CB}(${CLOUD_SUB})(@[^ ;&|()\`]*|:[^ ;&|()\`]*)?${CE}[^;&|()\`]*")
 EOF
 fi
-[ "$cloud" = 1 ] && ask_president "クラウドにつなぐコマンドは、開発環境でだけ、そのたびに承認を得て回す（読むだけのコマンドも含む）。承認を伺う文に、環境の名前と、読むだけか書き換えるかを書く。"
+[ "$cloud" = 1 ] && ask_requester "クラウドにつなぐコマンドは、開発環境でだけ、そのたびに承認を得て回す（読むだけのコマンドも含む）。承認を伺う文に、環境の名前と、読むだけか書き換えるかを書く。"
 
 # 3a. 承認 2: 外に出る操作
-has "${G}commit${A}"      && ask_president "commit は承認 2。社長の承認があれば実行し、なければ中止する。"
-has "${G}push${A}"        && ask_president "push は外に出る操作（承認 2）。社長の承認があれば実行する。"
-has "${G}send-email${A}"  && ask_president "外部へ送る操作。社長の承認があれば実行する。"
+has "${G}commit${A}"      && ask_requester "commit は承認 2。依頼者の承認があれば実行し、なければ中止する。"
+has "${G}push${A}"        && ask_requester "push は外に出る操作（承認 2）。依頼者の承認があれば実行する。"
+has "${G}send-email${A}"  && ask_requester "外部へ送る操作。依頼者の承認があれば実行する。"
 has "${B}gh +pr +(create|merge|close|reopen|edit|comment|review|ready|lock|unlock)${A}" \
-  && ask_president "PR の作成と変更は外に出る操作（承認 2）。社長の承認があれば実行する。"
+  && ask_requester "PR の作成と変更は外に出る操作（承認 2）。依頼者の承認があれば実行する。"
 has "${B}gh +issue +(create|close|reopen|edit|comment|delete|transfer|pin|unpin|lock|unlock|develop)${A}" \
-  && ask_president "Issue の作成と変更は外に出る操作（承認 2）。社長の承認があれば実行する。"
+  && ask_requester "Issue の作成と変更は外に出る操作（承認 2）。依頼者の承認があれば実行する。"
 has "${B}gh +(release|repo|gist) +(create|delete|edit|upload|delete-asset|fork|archive|unarchive|rename|sync)${A}" \
-  && ask_president "GitHub への書き込みは外に出る操作。社長の承認があれば実行する。"
+  && ask_requester "GitHub への書き込みは外に出る操作。依頼者の承認があれば実行する。"
 has "${B}gh +label +(create|delete|edit|clone)${A}" \
-  && ask_president "GitHub への書き込みは外に出る操作。社長の承認があれば実行する。"
+  && ask_requester "GitHub への書き込みは外に出る操作。依頼者の承認があれば実行する。"
 has "${B}gh +(secret|variable) +(set|delete)${A}" \
-  && ask_president "GitHub の秘密と変数の書き換えは外に出る操作。社長の承認があれば実行する。"
+  && ask_requester "GitHub の秘密と変数の書き換えは外に出る操作。依頼者の承認があれば実行する。"
 has "${B}gh +(workflow +(run|enable|disable)|run +(cancel|rerun|delete)|cache +delete)${A}" \
-  && ask_president "GitHub Actions への操作は外に出る操作。社長の承認があれば実行する。"
+  && ask_requester "GitHub Actions への操作は外に出る操作。依頼者の承認があれば実行する。"
 has "${B}gh +api( +[^ ]+)* +(-[fF] |--(field|raw-field|input)[= ]|-X *(POST|PUT|PATCH|DELETE)|--method[= ]+(POST|PUT|PATCH|DELETE))" \
-  && ask_president "GitHub API への書き込みは外に出る操作。社長の承認があれば実行する。"
-has "${B}(npm|pnpm|yarn) +publish${A}" && ask_president "パッケージの公開は外に出る操作。社長の承認があれば実行する。"
-has "${B}docker +push${A}"             && ask_president "イメージの公開は外に出る操作。社長の承認があれば実行する。"
+  && ask_requester "GitHub API への書き込みは外に出る操作。依頼者の承認があれば実行する。"
+has "${B}(npm|pnpm|yarn) +publish${A}" && ask_requester "パッケージの公開は外に出る操作。依頼者の承認があれば実行する。"
+has "${B}docker +push${A}"             && ask_requester "イメージの公開は外に出る操作。依頼者の承認があれば実行する。"
 
 # 3b. 取り消せない操作
 has "${G}reset( +[^ ]+)* +--(hard|merge)${A}" \
-  && ask_president "作業の破棄（reset --hard）。取り消せないので、社長の承認があれば実行する。"
+  && ask_requester "作業の破棄（reset --hard）。取り消せないので、依頼者の承認があれば実行する。"
 has "${G}clean( +[^ ]+)*( +--force| +-[a-zA-Z]*[fdxX][a-zA-Z]*)${A}" \
-  && ask_president "追跡外ファイルの削除（clean -f）。取り消せないので、社長の承認があれば実行する。"
+  && ask_requester "追跡外ファイルの削除（clean -f）。取り消せないので、依頼者の承認があれば実行する。"
 has "${G}stash +(drop|clear)${A}" \
-  && ask_president "退避した変更の破棄（stash drop）。取り消せないので、社長の承認があれば実行する。"
+  && ask_requester "退避した変更の破棄（stash drop）。取り消せないので、依頼者の承認があれば実行する。"
 has "${G}branch( +[^ ]+)* +(-[a-zA-Z]*[dD][a-zA-Z]*|--delete|--force)${A}" \
-  && ask_president "ブランチの削除。社長の承認があれば実行する。"
+  && ask_requester "ブランチの削除。依頼者の承認があれば実行する。"
 has "${G}tag( +[^ ]+)* +(-d|--delete)${A}" \
-  && ask_president "タグの削除。社長の承認があれば実行する。"
+  && ask_requester "タグの削除。依頼者の承認があれば実行する。"
 has "${G}(checkout|restore)( +[^ ]+)* +--(ours|theirs)${A}" \
-  && ask_president "片側を捨てるコンフリクトの解消（--ours/--theirs）は原則しない。社長の承認があれば実行する。"
+  && ask_requester "片側を捨てるコンフリクトの解消（--ours/--theirs）は原則しない。依頼者の承認があれば実行する。"
 has "${G}(merge|rebase|pull|cherry-pick|revert)( +[^ ]+)* +(-X *|--strategy-option[= ]+)(ours|theirs)${A}" \
-  && ask_president "片側を捨てるコンフリクトの解消（-X ours/theirs）は原則しない。社長の承認があれば実行する。"
+  && ask_requester "片側を捨てるコンフリクトの解消（-X ours/theirs）は原則しない。依頼者の承認があれば実行する。"
 has "${G}(merge|pull)( +[^ ]+)* +(-s +ours|--strategy[= ]+ours)${A}" \
-  && ask_president "片側を捨てるマージ（-s ours）は原則しない。社長の承認があれば実行する。"
+  && ask_requester "片側を捨てるマージ（-s ours）は原則しない。依頼者の承認があれば実行する。"
 has "${G}(rebase|filter-branch|filter-repo|replace)${A}" \
-  && ask_president "履歴の書き換え。社長の承認があれば実行する。"
+  && ask_requester "履歴の書き換え。依頼者の承認があれば実行する。"
 has "${G}reflog +(expire|delete)${A}" \
-  && ask_president "履歴の書き換え（reflog の削除）。社長の承認があれば実行する。"
+  && ask_requester "履歴の書き換え（reflog の削除）。依頼者の承認があれば実行する。"
 has "${G}gc( +[^ ]+)* +--prune" \
-  && ask_president "履歴の書き換え（gc --prune）。社長の承認があれば実行する。"
+  && ask_requester "履歴の書き換え（gc --prune）。依頼者の承認があれば実行する。"
 has "${G}update-ref +-d${A}" \
-  && ask_president "参照の削除。社長の承認があれば実行する。"
+  && ask_requester "参照の削除。依頼者の承認があれば実行する。"
 has "${G}checkout( +[^ ]+)* +(-f|--force)${A}" \
-  && ask_president "作業の破棄（checkout --force）。社長の承認があれば実行する。"
+  && ask_requester "作業の破棄（checkout --force）。依頼者の承認があれば実行する。"
 has "${G}checkout +(-- |\\.(/| |$))" \
-  && ask_president "作業中の変更の破棄（checkout -- / checkout .）。社長の承認があれば実行する。"
+  && ask_requester "作業中の変更の破棄（checkout -- / checkout .）。依頼者の承認があれば実行する。"
 if has "${G}restore${A}"; then
   if ! has "${G}restore( +[^ ]+)* +(--staged|-S)${A}" || has "${G}restore( +[^ ]+)* +(--worktree|-W)${A}"; then
-    ask_president "作業中の変更の破棄（restore）。社長の承認があれば実行する。"
+    ask_requester "作業中の変更の破棄（restore）。依頼者の承認があれば実行する。"
   fi
 fi
 has "${G}worktree +remove( +[^ ]+)* +(-f|--force)${A}" \
-  && ask_president "作業ツリーの強制削除。社長の承認があれば実行する。"
+  && ask_requester "作業ツリーの強制削除。依頼者の承認があれば実行する。"
 has "${B}rm( +-[^ ]+)* +[^ ]*\\.git(/[^ ]*)?${A}" \
-  && ask_president "リポジトリの破壊（.git の削除）。社長の承認があれば実行する。"
+  && ask_requester "リポジトリの破壊（.git の削除）。依頼者の承認があれば実行する。"
 
 # 3c. 符号化した命令。復号した結果をシェルに渡す書き方は、中身を照合できないので ask。
 #     復号の目印（base64・base32 の -d/-D、xxd -r、openssl の -d、uudecode、Python の fromhex ほか、
@@ -397,7 +397,7 @@ _sink() {
     || has 'os\.system|subprocess|os\.popen|\.popen|(^| )exec\(|(^| )eval\('
 }
 if _decode && _sink; then
-  ask_president "復号した文字列をシェルに渡す書き方は、中身を判定できない。平文で書くか、社長の確認を受ける。"
+  ask_requester "復号した文字列をシェルに渡す書き方は、中身を判定できない。平文で書くか、依頼者の確認を受ける。"
 fi
 
 out allow "読むだけか、取り消せる操作。"

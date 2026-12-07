@@ -14,7 +14,7 @@ Claude Code は、My-Lab の中では `CLAUDE.md`（`AGENTS.md` を取り込む 
 | スキル | `.claude/skills` → `../skills` | `/名前` で呼べる |
 | サブエージェント | `.claude/agents/` | 役割の仕事と、別コンテキストの添削（`editor`）と設計の査読（`reviewer`） |
 
-承認の流れは 2 重である。hooks の判定本体が「ask」を返し、同じコマンドを `permissions.ask` も捕まえる。どちらか一方が外れても、もう一方が確認ダイアログを出す。社長が承認したものだけが実行される。
+承認の流れは 2 重である。hooks の判定本体が「ask」を返し、同じコマンドを `permissions.ask` も捕まえる。どちらか一方が外れても、もう一方が確認ダイアログを出す。依頼者が承認したものだけが実行される。
 
 ## 2. 他のプロジェクト（Mac 全体に 1 回登録）
 
@@ -29,7 +29,7 @@ Claude Code は、My-Lab の中では `CLAUDE.md`（`AGENTS.md` を取り込む 
 
 作業の終わりの検証は、hooks とは別に AI が自分で回す。命令は `bash tmp/tools/project-verify.sh --fast <このセッションで書いた文書>` で、引数で渡した文書だけを検査する。何も検査しない回は WARN（終了コード 3）で終わる。Bash のコマンドで書いた文書も、自分で引数に入れる。終わりの検証と添削には、ほかのセッションが書いた文書を入れない（開いて検査しない）。
 
-常時ルールの本文は、`router/cursor-user-rule.md`（移した先では `tmp/cursor-user-rule.md`）の「貼る本文」と同じものを `~/.claude/CLAUDE.md` に社長が貼る。Claude Code は `~/.claude/CLAUDE.md` を全プロジェクトで読む。
+常時ルールの本文は、`router/cursor-user-rule.md`（移した先では `tmp/cursor-user-rule.md`）の「貼る本文」と同じものを `~/.claude/CLAUDE.md` に依頼者が貼る。Claude Code は `~/.claude/CLAUDE.md` を全プロジェクトで読む。
 
 読む順の 4 つ目は、プロジェクトの地図の入口 tmp/catchup/index.md（キャッチアップで作る）である。あれば読み、依頼が触る節のファイルだけを開き、地図は書き換えない。地図が無いか、触る節が古い（`bash tmp/skills/catchup/scripts/map-check.sh --fresh` の SECTION の行）ときは、最初の返答で 1 行伝え、依頼はそのまま進める。キャッチアップは、頼まれたときだけ `tmp/skills/catchup/SKILL.md` で回す。
 

@@ -1,6 +1,6 @@
 ---
 name: git-pr
-description: 差分を読まなくても「何を・なぜ・どう確かめたか」が分かる PR 文を書く。題名は Conventional Commits の型（fix・feat など）と命令形で 60 字以内、3 行の要約、関連 Issue、背景と目的、変えたこと、方針（採用と却下の表）、影響、検証（実行した事実だけ）、レビューの観点、リリースと戻し方、用語。1 つの PR は 1 つの目的、400 行を超えたら分ける。tmp/PR_<番号>.md に書いて止まり、PR の作成は社長の承認を得てから行う。Use when writing or updating a pull request description, requesting review, or before merging. Triggers: PR, PR 文, プルリク, プルリクエスト, レビュー依頼, マージ前, PR を書いて, 説明文.
+description: 差分を読まなくても「何を・なぜ・どう確かめたか」が分かる PR 文を書く。題名は Conventional Commits の型（fix・feat など）と命令形で 60 字以内、3 行の要約、関連 Issue、背景と目的、変えたこと、方針（採用と却下の表）、影響、検証（実行した事実だけ）、レビューの観点、リリースと戻し方、用語。1 つの PR は 1 つの目的、400 行を超えたら分ける。tmp/PR_<番号>.md に書いて止まり、PR の作成は依頼者の承認を得てから行う。Use when writing or updating a pull request description, requesting review, or before merging. Triggers: PR, PR 文, プルリク, プルリクエスト, レビュー依頼, マージ前, PR を書いて, 説明文.
 ---
 
 # git-pr — 差分を読まなくても、何を・なぜ・どう確かめたかが分かる PR
@@ -33,25 +33,25 @@ description: 差分を読まなくても「何を・なぜ・どう確かめた�
 5. `scripts/pr-check.sh <ファイル> --diff-lines <行数>` と `tools/check-file.sh <ファイル>` を通す。終わりの印: どちらも `RESULT: PASS`。
 6. `skills/ja-fluent/scripts/fluency-check.sh <ファイル>` を通し、文の運びを直す。終わりの印: `RESULT: PASS`。
 7. 別コンテキスト（Claude Code は `editor`、Cursor は新しいチャット）に PR 文だけを渡し、「何を・なぜ・どう確かめたか・どこを見るか」の 4 問に答えさせる。終わりの印: 4 問とも PR 文だけで正答。
-8. ファイルのパスを報告して止まる。PR の作成（`gh pr create`）と push は、社長の承認を得てから行う。
+8. ファイルのパスを報告して止まる。PR の作成（`gh pr create`）と push は、依頼者の承認を得てから行う。
 
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |
 |---|---|---|
-| PR 文 | `tmp/PR_<番号>.md` | 秘書が門で検査し、社長に出す。承認後に PR を作る |
-| 分割の案（400 行超のとき） | PR 文の冒頭に「分割の案」の表 | 社長の判断 |
+| PR 文 | `tmp/PR_<番号>.md` | 秘書が門で検査し、依頼者に出す。承認後に PR を作る |
+| 分割の案（400 行超のとき） | PR 文の冒頭に「分割の案」の表 | 依頼者の判断 |
 
 My-Lab では `.github/pull_request_template.md` が GitHub の作成画面に出る。他のプロジェクトでは雛形で書き、本文を貼る。コンフリクトを解消したなら、全件を「変えたこと」の表に開示する。
 
 ## 禁止
 
-- 「AI が書いた範囲」の節を書くこと（社長の指示）。
+- 「AI が書いた範囲」の節を書くこと（依頼者の指示）。
 - 実行していない検証を書くこと。「動くはず」「と思われる」を書くこと。
 - 却下した案を書かずに、採用した案だけを書くこと。
 - 2 つ以上の目的を 1 つの PR に入れること。整理のための変更を機能の変更に混ぜること。
 - 関連 Issue のリンクだけを書き、要点を本文に書かないこと。リンク先は将来消える。
-- 社長の承認なしに `gh pr create` と `git push` を実行すること。ファイルに書いて止まる。
+- 依頼者の承認なしに `gh pr create` と `git push` を実行すること。ファイルに書いて止まる。
 
 ## 提出前の確認
 

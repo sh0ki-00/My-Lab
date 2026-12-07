@@ -44,7 +44,7 @@ planned="$(grep -v '^#' "$TOOLS/planned-paths.txt" 2>/dev/null | sed '/^$/d')"
 bt='`'
 for p in $(grep -oE "${bt}tmp/[^${bt}<*{ ]+${bt}" "$LAB/router/cursor-user-rule.md" | tr -d "$bt" | sort -u); do
   rel="${p#tmp/}"
-  case "$rel" in verify-commands.txt) continue ;; esac  # 社長が任意で書く検証の命令のファイル。deploy は写さない
+  case "$rel" in verify-commands.txt) continue ;; esac  # 依頼者が任意で書く検証の命令のファイル。deploy は写さない
   if printf '%s\n' "$planned" | grep -qx "${rel%/}" || printf '%s\n' "$planned" | grep -qx "$rel"; then continue; fi
   [ -e "$P/${p%/}" ] || bad 参照 "User Rules が指す $p が写しに無い"
 done

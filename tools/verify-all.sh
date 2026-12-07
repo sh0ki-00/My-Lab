@@ -90,6 +90,9 @@ v_style() {  # 2 文体・資料・図
   local pers; pers="$(md_files | grep -E '^\./skills/[^/]+/(templates|examples)/' || true)"
   # shellcheck disable=SC2086
   [ -n "$pers" ] && { python3 -I "$TOOLS/lib/check_persona.py" $pers || rc=1; }
+  # 一式のどこにも「社長」の語が無いこと（同じ 5 節）。git が追うファイルと、まだ足していないファイルを見る。守りのファイルは WARN
+  need git || return 1
+  git ls-files -z -co --exclude-standard | xargs -0 python3 -I "$TOOLS/lib/check_persona.py" --kit || rc=1
   return $rc
 }
 v_render() {  # 3 図の実描画
@@ -111,7 +114,7 @@ v_evals() {  # 5 試験ケース
   [ "$n" -gt 0 ] || echo "RESULT: PASS evals (スキルが 0 本)"
   return $rc
 }
-v_hooks() {  # 6 hooks の自己試験。C と、社長の端末と同じ UTF-8 の文字の設定の 2 つで回す（AI の道具は C なので、C だけでは落ちる所が隠れる）
+v_hooks() {  # 6 hooks の自己試験。C と、依頼者の端末と同じ UTF-8 の文字の設定の 2 つで回す（AI の道具は C なので、C だけでは落ちる所が隠れる）
   local rc=0
   if ! locale -a 2>/dev/null | grep -qx 'ja_JP.UTF-8'; then printf 'FAIL [道具が無い] 文字の設定 ja_JP.UTF-8 が無い（SKIP は FAIL と同じ）\n'; return 1; fi
   bash hooks/selftest.sh || rc=1

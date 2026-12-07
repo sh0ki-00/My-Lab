@@ -1,6 +1,6 @@
 ---
 name: ja-fluent
-description: AI の硬い日本語を、事実・数値・結論を変えずに、人が一度読んで分かる流れる文にする。語順（長い修飾を先に、係る語を近くに）、読点は 1 文 3 つまで、同じ助詞を続けない、受身と二重否定と翻訳調をやめ、冗長な語とカタカナ語を削る。文の中の運びだけを受け持ち、回答の構成と順番は ja-professor が受け持つ。fluency-check.sh で機械検査してから出す。Use when rewriting or polishing Japanese prose or a chat answer so that a non-specialist reads it once and understands: stiff, translated-sounding, or AI-like text, any document or answer for the president. Triggers: 流暢, 流れる日本語, 硬い, 翻訳調, 読点, 語順, 推敲, 言い回し, こなれた, 読みにくい, 自然な日本語, AI っぽい, 分かりやすく直して.
+description: AI の硬い日本語を、事実・数値・結論を変えずに、人が一度読んで分かる流れる文にする。語順（長い修飾を先に、係る語を近くに）、読点は 1 文 3 つまで、同じ助詞を続けない、受身と二重否定と翻訳調をやめ、冗長な語とカタカナ語を削る。文の中の運びだけを受け持ち、回答の構成と順番は ja-professor が受け持つ。fluency-check.sh で機械検査してから出す。Use when rewriting or polishing Japanese prose or a chat answer so that a non-specialist reads it once and understands: stiff, translated-sounding, or AI-like text, any document or answer for the requester. Triggers: 流暢, 流れる日本語, 硬い, 翻訳調, 読点, 語順, 推敲, 言い回し, こなれた, 読みにくい, 自然な日本語, AI っぽい, 分かりやすく直して.
 ---
 
 # ja-fluent — 内容を変えずに、人が読んで流れる文にする
@@ -9,7 +9,7 @@ description: AI の硬い日本語を、事実・数値・結論を変えずに�
 
 ## いつ使うか
 
-AI が書いた文章や回答を「読みやすく」「自然に」「分かりやすく直して」と頼まれたときに使う。社長に渡す文書と回答の提出前、Issue と PR の文を出す前にも当てる。回答の順番（答えを先に、全体像、用語、仕組み、例、手順、確認の問い）は `ja-professor` の仕事で、ここでは触らない。
+AI が書いた文章や回答を「読みやすく」「自然に」「分かりやすく直して」と頼まれたときに使う。依頼者に渡す文書と回答の提出前、Issue と PR の文を出す前にも当てる。回答の順番（答えを先に、全体像、用語、仕組み、例、手順、確認の問い）は `ja-professor` の仕事で、ここでは触らない。
 
 ## 先に読むもの
 
@@ -41,9 +41,9 @@ AI が書いた文章や回答を「読みやすく」「自然に」「分か�
 
 | 成果物 | 置き場 | 渡す先 |
 |---|---|---|
-| 直した本文 | 依頼元のファイルを直す。回答ならチャットにそのまま | 秘書が社長に出す |
+| 直した本文 | 依頼元のファイルを直す。回答ならチャットにそのまま | 秘書が依頼者に出す |
 | 変更表（旧・新・手当て・理由） | `tmp/flow/<件名>/fluent.md` | 依頼元の役割 |
-| 新しい癖の候補 | 変更表の末尾に 1 行 | `tools/ja-forbidden.txt` への追加の提案（社長の承認後） |
+| 新しい癖の候補 | 変更表の末尾に 1 行 | `tools/ja-forbidden.txt` への追加の提案（依頼者の承認後） |
 
 文の運びでは直らない構成の問題（答えが後ろ、節の順）は、`ja-professor` か `.company/rules/documents.md` の型に差し戻す。
 

@@ -711,14 +711,14 @@ def check_gate(doc, r, copied=None, record_base=None, base=None):
     for no, l in doc.lines:
         if l.startswith("#"):
             continue
-        excused = re.search(r"A-\d+|(社長|依頼者)の(判断|指示|承認)", l)
+        excused = re.search(r"A-\d+|依頼者の(判断|指示|承認)", l)
         for w in FORBID:
             if w in l and not excused:
                 r.fail(no, "言い訳", f"「{w}」。言い訳を資産の代わりに出さない（納品の決まり 第 1・2 条）。依頼者が止めた項目なら承認記録 A-番号を添える")
                 break
         for w in NEGOTIATE:
             if w in l:
-                r.fail(no, "要件の交渉", f"「{w}」。要件の緩和や二者択一を社長に迫らない（第 3 条）")
+                r.fail(no, "要件の交渉", f"「{w}」。要件の緩和や二者択一を依頼者に迫らない（第 3 条）")
                 break
         if re.match(r"^\s*[^|:：]{1,16}?(の判定|より)[:：]", l):
             r.fail(no, "判定の転記", "役割の判定文をそのまま写さない。第 4 条の輪に入れる（第 7 条）")

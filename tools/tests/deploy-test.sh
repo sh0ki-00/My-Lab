@@ -8,7 +8,7 @@
 #   外れたかは git check-ignore で確かめ、DEPLOYED.md の git の行にはしたことを書く。先頭が - のパスと CDPATH でも、渡した場所に写す。
 #   写した直後に印（tmp/.verify/last-pass）と一覧を置く。文書は、移した先の検証が引数で渡されたものだけを検査する。
 #   本物の router/cursor-user-rule.md の貼る本文に、言い直し・形の語・語彙表・調べた結果の伝え方があり、RESULT の行を返答に貼る決まりが無い（C-09）。
-#   場面は全部、LANG=C と LANG=ja_JP.UTF-8 の 2 通りで回す。bash は社長の機械と同じ /bin/bash（3.2）を使う。
+#   場面は全部、LANG=C と LANG=ja_JP.UTF-8 の 2 通りで回す。bash は依頼者の機械と同じ /bin/bash（3.2）を使う。
 # 出力: 場面ごとに PASS <場面> [<LANG>] か FAIL <場面> [<LANG>] <理由>。最後に RESULT 行。1 件でも FAIL なら終了コード 1。
 set -u
 unset CDPATH

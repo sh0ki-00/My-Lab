@@ -5,6 +5,8 @@
 #              図（```mermaid）があれば check-mermaid。ja-fluent のスキルがあれば fluency-check（文の運び）
 #              雛形と完成例（skills/*/templates|examples）と、移した先で AI が書く資料（tmp/flow/、tmp/ISSUE_*、tmp/PR_*）
 #              なら check-persona（「秘書」「社長」の語。決まりは .company/rules/documents.md の 5 節）
+#   My-Lab（一式そのもの）では、文字のファイルの全部に check-persona --kit も回す（「社長」の語だけを見る。
+#              閉じた「」の中と、persona-ok の印の行は数えない。移した先では回さない）
 #   .md 以外の文字のファイル（.sh .py .mjs .js .cjs .json .txt .tsv .yml .yaml .css .html .toml と、一覧に無い拡張子でも
 #              NUL の字を含まない文字のファイル。.ts .tsx .go .rb .sql .vue など）:
 #              check-terms（tools/lib/check_ja.py --terms。tools/ja-terms.txt の語だけを見る）と、種類ごとの次の検査
@@ -138,6 +140,8 @@ for f in "$@"; do
         continue ;;
     esac
   fi
+  # 一式そのもの（My-Lab）では、文書にもスクリプトにも「社長」の語を書かない（決まりは .company/rules/documents.md の 5 節）
+  if [ "$DEPLOYED" -eq 0 ] && is_text "$f"; then run check-persona-kit "$f" python3 -I "$TOOLS/lib/check_persona.py" --kit "$f"; fi
   case "$f" in
     *.md|*.mdc)
       run check-ja "$f" python3 -I "$TOOLS/lib/check_ja.py" "$f"

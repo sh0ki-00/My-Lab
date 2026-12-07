@@ -42,11 +42,11 @@ description: 手順書・運用設計書・調査報告書・データ分析・�
 |---|---|---|
 | 手順書 | `tmp/flow/<件名>/procedure.md`。相手の置き場があれば、そこへ写す提案を添える | 作業する人、秘書（門） |
 | 運用設計書 | `tmp/flow/<件名>/ops-design.md` | 運用の担当、秘書 |
-| 調査報告書 | `tmp/flow/<件名>/investigation.md` | 社長（秘書の門を通して） |
+| 調査報告書 | `tmp/flow/<件名>/investigation.md` | 依頼者（秘書の門を通して） |
 | データ分析 | `tmp/flow/<件名>/analysis.md` | 依頼者（取りまとめ役を通して） |
 | ポストモーテム | `tmp/flow/<件名>/postmortem.md`。対策は Issue 文の案を添える | SRE 役、秘書 |
-| 要件定義書 | `tmp/flow/<件名>/requirements.md` | 社長（決める人）、作る役割 |
-| 仕様書 | `tmp/flow/<件名>/specification.md` | 社長（確認事項の判断）、作る役割 |
+| 要件定義書 | `tmp/flow/<件名>/requirements.md` | 依頼者（決める人）、作る役割 |
+| 仕様書 | `tmp/flow/<件名>/specification.md` | 依頼者（確認事項の判断）、作る役割 |
 | チェックリスト | `tmp/flow/<件名>/checklist.md`。チャットで頼まれたら、チャットにも同じ形で出す | 確かめる人 |
 | README | `tmp/flow/<件名>/README.md`。相手の置き場へ写す提案を添える | 依頼者（取りまとめ役を通して） |
 | 変更の記録 | `tmp/flow/<件名>/CHANGELOG.md`。相手の記録があれば、足す節だけを書く | 依頼者（取りまとめ役を通して） |

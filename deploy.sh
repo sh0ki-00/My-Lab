@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deploy.sh <プロジェクトのパス> — この一式（skills/・.company/・tools/・samples/）をそのプロジェクトの tmp/ に写し、git に入らないようにする。
-# 社長が手でコピーするのと中身は同じ。加えて git が読む exclude に、写した tmp/ だけを外す行を足す（直下なら /tmp/）。
+# 依頼者が手でコピーするのと中身は同じ。加えて git が読む exclude に、写した tmp/ だけを外す行を足す（直下なら /tmp/）。
 # worktree では、git が読む共通の .git/info/exclude に足す。tmp/DEPLOYED.md には、日時と正本の場所と常時ルールの貼り先と、git でしたことを書く。
 # samples/ は、写した skills の参照と自己試験（見本を使う検査）が移した先でも通るように写す。__pycache__ は写さない。
 # 常時ルール（~/.claude/CLAUDE.md、Cursor の User Rules）には書き込まない。貼る本文は tmp/cursor-user-rule.md、Claude Code の接続の説明は tmp/claude-code.md に写すだけ。
@@ -160,4 +160,4 @@ else
     echo "deploy: ${EXCLUDE} には、先頭に / の無い tmp/ の行もある。どの階層の tmp/ も隠す。前の版の deploy.sh が書いた行なら、消してよい"
   fi
 fi
-echo "deploy: 次は常時ルールの本文（$DEST/tmp/cursor-user-rule.md）を、Claude Code は ~/.claude/CLAUDE.md に、Cursor は User Rules に貼る（社長の作業。貼り先は tmp/DEPLOYED.md）"
+echo "deploy: 次は常時ルールの本文（$DEST/tmp/cursor-user-rule.md）を、Claude Code は ~/.claude/CLAUDE.md に、Cursor は User Rules に貼る（依頼者の作業。貼り先は tmp/DEPLOYED.md）"

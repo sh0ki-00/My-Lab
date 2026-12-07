@@ -37,7 +37,7 @@ why=""
 if under "$home_lc/.cursor";                              then why="~/.cursor の下（Cursor の hooks の登録と守りの設定）"
 elif [ "$real_lc" = "$home_lc/.claude/settings.json" ];   then why="~/.claude/settings.json（Mac 全体の hooks の登録）"
 elif under "$home_lc/.claude/hooks";                      then why="~/.claude/hooks の下"
-elif [ "$real_lc" = "$home_lc/.claude/claude.md" ];       then why="~/.claude/CLAUDE.md（常時ルール。本文は社長が貼る）"
+elif [ "$real_lc" = "$home_lc/.claude/claude.md" ];       then why="~/.claude/CLAUDE.md（常時ルール。本文は依頼者が貼る）"
 elif under "$guard_lc";                                   then why="${guard_dir}（守りの設定の置き場）"
 elif under "$lab_lc/hooks";                               then why="My-Lab の hooks/ の下（守りの本体）"
 elif [ "$real_lc" = "$lab_lc/.claude/settings.json" ];    then why="My-Lab の .claude/settings.json（hooks の登録）"
@@ -45,7 +45,7 @@ elif [ "$real_lc" = "$lab_lc/.cursor/hooks.json" ];       then why="My-Lab の .
 fi
 
 if [ -n "$why" ]; then
-  reason="${why}は AI が編集しない。守りの設定と hooks は社長が自分の端末で書く。直す必要があれば、差分を tmp/ に置いて社長に示す。"
+  reason="${why}は AI が編集しない。守りの設定と hooks は依頼者が自分の端末で書く。直す必要があれば、差分を tmp/ に置いて依頼者に示す。"
 else
   # パスでは当たらなくても、書く先が名前を 2 つ以上持つ（ハードリンク）なら deny。どの名前が守りのファイルかはパスから分からない
   links=""; [ -f "$real" ] && links="$(link_count "$real")"

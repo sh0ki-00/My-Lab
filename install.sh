@@ -8,7 +8,7 @@
 #      書き換える前に <ファイル>.bak.<日時>.<番号> を作る。中身が変わらなければ、書き換えも退避もしない。
 #      登録する命令のパスは、空白や記号があるときだけ引用符で囲む。~/.cursor が無ければ Cursor の登録は飛ばす（作らない）。
 #   2) --remove-old-links: ~/.claude/skills/ と ~/.claude/hooks/、~/.cursor/hooks/ の、旧 cradle-skills の skills/ と hooks/ を指すリンクを外す（実体は消さない）。
-#   常時ルール（~/.claude/CLAUDE.md、Cursor の User Rules、~/.cursor/rules）には書き込まない。本文は router/ にあり、社長が貼る。
+#   常時ルール（~/.claude/CLAUDE.md、Cursor の User Rules、~/.cursor/rules）には書き込まない。本文は router/ にあり、依頼者が貼る。
 #   --dry-run は、書き込む内容と外すリンクを表示するだけで何も変えない。
 set -eu
 unset CDPATH
@@ -169,6 +169,6 @@ elif [ "$RM_LINKS" = 1 ]; then
   echo "install: 外す旧リンクは無い"
 fi
 
-echo "install: 常時ルールには書き込まない。Cursor の User Rules には router/cursor-user-rule.md、~/.claude/CLAUDE.md には router/claude-code.md の本文を社長が貼る"
+echo "install: 常時ルールには書き込まない。Cursor の User Rules には router/cursor-user-rule.md、~/.claude/CLAUDE.md には router/claude-code.md の本文を依頼者が貼る"
 echo "install: 確認は bash $LAB/hooks/selftest.sh と、Claude Code の /hooks"
 [ "$NG" -eq 0 ] || exit 1

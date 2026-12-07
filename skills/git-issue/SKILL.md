@@ -1,6 +1,6 @@
 ---
 name: git-issue
-description: 初めて見る人が質問せずに着手できる Issue 文を書く。題名は直し方ではなく症状、3 行の要約、背景と目的、起きていること（不具合は再現手順・期待する結果・実際の結果・頻度・環境）、確認方法つきの完了の条件、やらないこと、手がかり、用語、未確定の順。1 つの Issue に 1 つの問題、優先度は書かない。tmp/ISSUE_<日付>_<件名>.md に書いて止まり、起票は社長の承認を得てから行う。Use when creating or updating GitHub issues or tickets, turning review findings or postmortem actions into tickets, or splitting large work into child issues. Triggers: Issue, イシュー, チケット, 起票, チケットを切る, 課題を作る, タスク化, 子 Issue, GitHub issue.
+description: 初めて見る人が質問せずに着手できる Issue 文を書く。題名は直し方ではなく症状、3 行の要約、背景と目的、起きていること（不具合は再現手順・期待する結果・実際の結果・頻度・環境）、確認方法つきの完了の条件、やらないこと、手がかり、用語、未確定の順。1 つの Issue に 1 つの問題、優先度は書かない。tmp/ISSUE_<日付>_<件名>.md に書いて止まり、起票は依頼者の承認を得てから行う。Use when creating or updating GitHub issues or tickets, turning review findings or postmortem actions into tickets, or splitting large work into child issues. Triggers: Issue, イシュー, チケット, 起票, チケットを切る, 課題を作る, タスク化, 子 Issue, GitHub issue.
 ---
 
 # git-issue — 初めて見る人が、質問せずに着手できる Issue
@@ -32,25 +32,25 @@ description: 初めて見る人が質問せずに着手できる Issue 文を書
 4. `scripts/issue-check.sh <ファイル>` と `tools/check-file.sh <ファイル>`（他のプロジェクトでは `tmp/tools/check-file.sh`）を通す。終わりの印: どちらも `RESULT: PASS`。
 5. `skills/ja-fluent/scripts/fluency-check.sh <ファイル>` を通し、文の運びを直す。終わりの印: `RESULT: PASS`。
 6. 別コンテキスト（Claude Code は `editor`、Cursor は新しいチャット）に Issue だけを渡し、「何をすれば終わりか」「最初に何をするか」を答えさせる。終わりの印: 2 問とも Issue の文だけで正答。
-7. ファイルのパスを報告して止まる。起票（`gh issue create`）は社長の承認を得てから行う。
+7. ファイルのパスを報告して止まる。起票（`gh issue create`）は依頼者の承認を得てから行う。
 
 ## 出力と受け渡し
 
 | 成果物 | 置き場 | 渡す先 |
 |---|---|---|
-| Issue 文 | `tmp/ISSUE_<日付>_<件名>.md` | 秘書が門で検査し、社長に出す。承認後に起票 |
+| Issue 文 | `tmp/ISSUE_<日付>_<件名>.md` | 秘書が門で検査し、依頼者に出す。承認後に起票 |
 | 子 Issue の一覧 | 親の Issue 文の「手がかり」の下に表で | 同上 |
 
 My-Lab では `.github/ISSUE_TEMPLATE/` のフォームが GitHub の新規作成の画面に出る。他のプロジェクトではフォームを置けないので、Markdown の雛形で書き、本文を貼る。
 
 ## 禁止
 
-- 優先度（優先度、P0、高優先、緊急度）を書くこと。優先は社長が決める。
+- 優先度（優先度、P0、高優先、緊急度）を書くこと。優先は依頼者が決める。
 - 題名に直し方を書くこと。症状を書く。
 - 確認方法の無い完了の条件を書くこと。
 - 見当を事実のように書くこと。見当は「見当（未確認）」と印を付ける。
 - 2 つ以上の問題を 1 つの Issue に入れること。
-- 社長の承認なしに `gh issue create` を実行すること。ファイルに書いて止まる。
+- 依頼者の承認なしに `gh issue create` を実行すること。ファイルに書いて止まる。
 
 ## 提出前の確認
 
