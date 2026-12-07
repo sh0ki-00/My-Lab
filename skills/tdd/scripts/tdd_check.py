@@ -22,9 +22,10 @@ SKILL = HERE.parent
 EXAMPLE = SKILL / "examples" / "tdd-example.md"
 TEMPLATE = SKILL / "templates" / "tdd-log.md"
 
-CODE_EXT = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".sh", ".bash"}
+CODE_EXT = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".sh", ".bash", ".cs"}
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec|evals)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$"
-                       r"|[-_.]test\.(sh|bash)$|(^|/)test-[^/]*\.(sh|bash)$")
+                       r"|[-_.]test\.(sh|bash)$|(^|/)test-[^/]*\.(sh|bash)$"
+                       r"|(^|/)[\w.]*\.Tests?/|Tests?\.cs$")  # C# は code-check の CS_TEST_PATH と同じ
 NOT_IMPL = re.compile(r"(^|/)(examples|templates|fixtures|docs)/")
 FIX_SUBJECT = re.compile(r"^(?:fix|bugfix|hotfix)\b", re.I)
 REPORT_PATH = re.compile(r"^tmp/flow/[^/]+/completion-report\.md$")
@@ -187,6 +188,11 @@ SCENARIOS = (  # (名前, [(commit の題, [ファイル])], 報告を渡すか,
     ("直前に試験のある fix", [("test: 再現の試験", ["test_cart.py"]), ("fix: 会員でない客", ["cart.py"])], True, set()),
     ("試験が後", [("feat: 一覧", ["src/list.ts"]), ("test: 一覧の試験", ["src/list.spec.ts"])], True, {("WARN", "順番")}),
     ("報告が無い", [("test: 試験", ["tests/test_a.py"]), ("feat: 実装", ["a.py"])], False, {("WARN", "レッド")}),
+    ("C# の試験の置き場", [("test: 割引の試験", ["Shop.Tests/DiscountFacts.cs"]), ("feat: 割引", ["src/Shop/Cart.cs"])],
+     True, set()),
+    ("C# の試験の名前", [("test: 割引の試験", ["src/Shop/CartTests.cs"]), ("feat: 割引", ["src/Shop/Cart.cs"])],
+     True, set()),
+    ("C# の実装だけ", [("feat: 割引", ["src/Shop/Cart.cs"])], True, {("FAIL", "試験の欠け")}),
 )
 
 

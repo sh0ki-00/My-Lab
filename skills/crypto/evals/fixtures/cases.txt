@@ -144,3 +144,115 @@ const legacyGroup = "X25519Kyber768Draft00"
 === rule=古い方式 lang=py expect=PASS
 # ML-KEM は CRYSTALS-Kyber768 をもとに標準になった
 kem = "ML-KEM-768"
+=== rule=ハッシュ lang=cs expect=FAIL
+var digest = MD5.HashData(body);
+=== rule=ハッシュ lang=cs expect=FAIL
+using var mac = new HMACSHA1(key);
+=== rule=ハッシュ lang=cs expect=FAIL
+using var algo = HashAlgorithm.Create("SHA1");
+=== rule=ハッシュ lang=cs expect=FAIL
+var hash = SHA1.Create().ComputeHash(body);
+=== rule=ハッシュ lang=cs expect=PASS
+// 暗号ではない: キャッシュのキーに使うだけで、改ざんの検出には使わない
+var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(url)));
+=== rule=ハッシュ lang=cs expect=PASS
+var etag = MD5.HashData(body); // 暗号ではない: 画像の etag を揃えるだけ
+=== rule=ハッシュ lang=cs expect=FAIL
+var label = "// 暗号ではない: 文字列の中の注釈は通さない"; var digest = MD5.HashData(body);
+=== rule=ハッシュ lang=cs expect=FAIL
+// 暗号ではない:
+var digest = MD5.HashData(body);
+=== rule=ハッシュ lang=cs expect=PASS
+var note = "MD5.Create() と SHA1.HashData( は使わない";
+/* MD5.HashData(body) は使わない。コメントの中の語では鳴らない */
+var digest = SHA256.HashData(body);
+=== rule=パスワード lang=cs expect=FAIL
+var stored = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+=== rule=パスワード lang=cs expect=FAIL
+// 暗号ではない: 注釈があってもパスワードは通さない
+var stored = MD5.HashData(Encoding.UTF8.GetBytes(user.Password));
+=== rule=モード lang=cs expect=FAIL
+aes.Mode = CipherMode.ECB;
+=== rule=モード lang=cs expect=FAIL
+var sealedBytes = aes.EncryptEcb(plain, PaddingMode.PKCS7);
+=== rule=モード lang=cs expect=FAIL
+using var cipher = TripleDES.Create();
+=== rule=モード lang=cs expect=FAIL
+using var cipher = new DESCryptoServiceProvider();
+=== rule=モード lang=cs expect=FAIL
+using var cipher = SymmetricAlgorithm.Create("RC2");
+=== rule=モード lang=cs expect=WARN
+aes.Mode = CipherMode.CBC;
+=== rule=モード lang=cs expect=PASS
+using var gcm = new AesGcm(key, AesGcm.TagByteSizes.MaxSize);
+=== rule=nonce lang=cs expect=FAIL
+aes.IV = new byte[16];
+=== rule=nonce lang=cs expect=FAIL
+var nonce = Encoding.ASCII.GetBytes("fixed-nonce!");
+=== rule=nonce lang=cs expect=FAIL
+gcm.Encrypt(new byte[12], plain, cipherText, tag);
+=== rule=nonce lang=cs expect=PASS
+var nonce = RandomNumberGenerator.GetBytes(AesGcm.NonceByteSizes.MaxSize);
+gcm.Encrypt(nonce, plain, cipherText, tag);
+=== rule=乱数 lang=cs expect=FAIL
+var resetToken = new Random().Next().ToString("x8");
+=== rule=乱数 lang=cs expect=FAIL
+var key = new byte[32];
+Random.Shared.NextBytes(key);
+=== rule=乱数 lang=cs expect=PASS
+var delayMs = baseMs * (1 + Random.Shared.NextDouble());
+=== rule=乱数 lang=cs expect=PASS
+// 暗号ではない: 試験の並びを混ぜるだけで、鍵には使わない
+var sessionOrder = new Random(seed).Next();
+=== rule=乱数 lang=cs expect=PASS
+var apiKey = RandomNumberGenerator.GetHexString(64);
+=== rule=比較 lang=cs expect=FAIL
+if (Convert.ToHexString(expected) == signature) { Accept(); }
+=== rule=比較 lang=cs expect=FAIL
+var valid = computedMac.SequenceEqual(receivedMac);
+=== rule=比較 lang=cs expect=PASS
+var valid = CryptographicOperations.FixedTimeEquals(computedMac, receivedMac);
+=== rule=証明書 lang=cs expect=FAIL
+handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;
+=== rule=証明書 lang=cs expect=FAIL
+var handler = new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
+};
+=== rule=証明書 lang=cs expect=FAIL
+var options = new SslClientAuthenticationOptions
+{
+    RemoteCertificateValidationCallback = (sender, cert, chain, errors) =>
+    {
+        return true;
+    },
+};
+=== rule=証明書 lang=cs expect=FAIL
+ServicePointManager.ServerCertificateValidationCallback += delegate { return true; };
+=== rule=証明書 lang=cs expect=FAIL
+var tls = new SslStream(inner, false, new RemoteCertificateValidationCallback((s, c, ch, e) => true));
+=== rule=証明書 lang=cs expect=WARN
+ServicePointManager.ServerCertificateValidationCallback = PinnedCertificate.Validate;
+=== rule=証明書 lang=cs expect=PASS
+handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => errors == SslPolicyErrors.None && Pinned.Matches(cert);
+=== rule=JWT lang=cs expect=FAIL
+var parameters = new TokenValidationParameters { ValidateIssuerSigningKey = false };
+=== rule=JWT lang=cs expect=FAIL
+parameters.ValidateLifetime = false;
+=== rule=JWT lang=cs expect=FAIL
+options.TokenValidationParameters.RequireSignedTokens = false;
+=== rule=JWT lang=cs expect=PASS
+var parameters = new TokenValidationParameters { ValidateIssuerSigningKey = true, ValidateLifetime = true, RequireSignedTokens = true };
+=== rule=RSA lang=cs expect=FAIL
+using var rsa = RSA.Create(2048);
+=== rule=RSA lang=cs expect=FAIL
+using var rsa = new RSACryptoServiceProvider(1024);
+=== rule=RSA lang=cs expect=FAIL
+var sealedKey = rsa.Encrypt(dataKey, RSAEncryptionPadding.Pkcs1);
+=== rule=RSA lang=cs expect=PASS
+using var rsa = RSA.Create(4096);
+var sealedKey = rsa.Encrypt(dataKey, RSAEncryptionPadding.OaepSHA256);
+=== rule=RSA lang=cs expect=PASS
+aes.KeySize = 256;
+=== rule=古い方式 lang=cs expect=FAIL
+const string LegacyGroup = "X25519Kyber768Draft00";

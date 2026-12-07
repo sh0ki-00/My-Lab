@@ -17,6 +17,7 @@
 | *.spec.ts・*.spec.js（同上） | JavaScript・TypeScript | cart.spec.ts | Jest・Vitest・Playwright（ブラウザの自動操作）の既定の探し方 |
 | *-test.sh・*_test.sh・*.test.sh | シェル | route-test.sh | 社内の決め |
 | test-*.sh | シェル | test-route.sh | 社内の決め |
+| *Test.cs・*Tests.cs | C# | CartTests.cs | xUnit・NUnit・MSTest の試験のクラスの名付けの慣習 |
 
 ## 2. 置き場の型
 
@@ -28,6 +29,7 @@
 | \_\_tests\_\_/ | src/\_\_tests\_\_/cart.ts | Jest の既定の探し方 |
 | spec/ | spec/cart_spec.rb | RSpec の慣習。言語によらず試験の置き場と見る |
 | evals/ | skills/coding/evals/run.sh | このリポジトリの慣習。スキルの試験を置く |
+| 名前が .Tests・.Test で終わるディレクトリ | Shop.Tests/DiscountFacts.cs | C# の試験のプロジェクトの慣習。名前は大文字と小文字を区別する |
 
 ## 3. 試験に数えない物
 

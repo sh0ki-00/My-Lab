@@ -1,0 +1,6 @@
+public static class CacheKey
+{
+    // 暗号ではない: 一覧のキャッシュのキーを揃えるだけ
+    public static string Of(string url) => Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(url)));
+    public const string Note = "MD5.HashData と new Random() token は文字列の中";
+}

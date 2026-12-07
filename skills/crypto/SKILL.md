@@ -1,6 +1,6 @@
 ---
 name: crypto
-description: 暗号を使うコードと設計書を、守りの側の 16 の決まりで書き、検査で落とす。共通鍵は認証つき暗号（AES-GCM か ChaCha20-Poly1305）にして ECB を使わず、nonce は鍵ごとに 1 回だけ作り、MD5 と SHA-1 を改ざんの検出と署名に使わない。鍵とトークンは暗号用の乱数で作り、MAC と署名は定数時間で比べ、証明書の検証を切らず、JWT は alg を固定し、RSA は 3072 ビット以上と OAEP か PSS にする。鍵はエンベロープ暗号で包み、入れ替えの周期と漏れたときの作り直しを設計書の暗号の表に書く。量子への備えとして、表に守る年数と、公開鍵の移す先（ML-KEM・ML-DSA）と期限（2030 年に非推奨）を書き、新しい通信の鍵交換は X25519MLKEM768 を先頭に置き、標準前の Kyber の名前を使わない。crypto-check は既定で main との差分の足した行だけを見て、Python・JavaScript・TypeScript・シェル（openssl）と TLS の鍵交換の設定の誤りを落とす。暗号でない用途の MD5 は「暗号ではない: 理由」の注釈で通す。パスワードの保存の決まりは security の auth-and-session.md が持つ。攻撃のコードは書かない。Use when writing or reviewing code or designs that encrypt, hash, sign, verify, generate keys or tokens, configure TLS, or handle JWTs and key management, or plan a post-quantum migration. Triggers: 暗号, 暗号化, 復号, ハッシュ, 署名, 鍵の管理, 鍵の入れ替え, TLS の設定, 証明書の検証, 乱数, HMAC, nonce, JWT の検証, KMS, エンベロープ暗号, 耐量子, 量子, ML-KEM, ML-DSA, X25519MLKEM768, post-quantum, crypto-check.
+description: 暗号を使うコードと設計書を、守りの側の 16 の決まりで書き、検査で落とす。共通鍵は認証つき暗号（AES-GCM か ChaCha20-Poly1305）にして ECB を使わず、nonce は鍵ごとに 1 回だけ作り、MD5 と SHA-1 を改ざんの検出と署名に使わない。鍵とトークンは暗号用の乱数で作り、MAC と署名は定数時間で比べ、証明書の検証を切らず、JWT は alg を固定し、RSA は 3072 ビット以上と OAEP か PSS にする。鍵はエンベロープ暗号で包み、入れ替えの周期と漏れたときの作り直しを設計書の暗号の表に書く。量子への備えとして、表に守る年数と、公開鍵の移す先（ML-KEM・ML-DSA）と期限（2030 年に非推奨）を書き、新しい通信の鍵交換は X25519MLKEM768 を先頭に置き、標準前の Kyber の名前を使わない。crypto-check は既定で main との差分の足した行だけを見て、Python・JavaScript・TypeScript・シェル（openssl）・C# と TLS の鍵交換の設定の誤りを落とす。暗号でない用途の MD5 は「暗号ではない: 理由」の注釈で通す。パスワードの保存の決まりは security の auth-and-session.md が持つ。攻撃のコードは書かない。Use when writing or reviewing code or designs that encrypt, hash, sign, verify, generate keys or tokens, configure TLS, or handle JWTs and key management, or plan a post-quantum migration. Triggers: 暗号, 暗号化, 復号, ハッシュ, 署名, 鍵の管理, 鍵の入れ替え, TLS の設定, 証明書の検証, 乱数, HMAC, nonce, JWT の検証, KMS, エンベロープ暗号, 耐量子, 量子, ML-KEM, ML-DSA, X25519MLKEM768, post-quantum, crypto-check.
 ---
 
 # crypto — 暗号を使う所を、決まりと差分の検査で守る
@@ -15,7 +15,7 @@ description: 暗号を使うコードと設計書を、守りの側の 16 の決
 - `references/choosing-algorithms.md`（守りたい性質から方式を選ぶ表、長さと数値）。
 - `references/envelope-and-rotation.md`（エンベロープ暗号の仕組み、通常の入れ替え、漏れたときの作り直し）。
 - `templates/crypto-table.md`（設計書に置く暗号の表の雛形）。
-- `examples/safe-usage.md`（安全な使い方のコード片）と `examples/crypto-table-example.md`（暗号の表の記入例）。
+- `examples/safe-usage.md`（安全な使い方のコード片。C# の節もある）と `examples/crypto-table-example.md`（暗号の表の記入例）。
 - `.company/rules/writing.md`。他のプロジェクトでは `tmp/.company/rules/`。
 
 ## 判断の観点

@@ -1,0 +1,7 @@
+public static class LegacyHttp
+{
+    public static HttpClientHandler Handler() => new()
+    {
+        ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true,
+    };
+}

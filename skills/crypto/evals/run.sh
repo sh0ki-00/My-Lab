@@ -5,6 +5,7 @@
 #   3) 改善提案書の 12.4 節の形: fixtures/src-12-4/ の 4 種類の誤り（乱数・比較・nonce・証明書）が落ち、注釈つきの MD5 は通る。
 #   4) 差分の行だけ: 分岐点より前に入った 4 つの誤りは鳴らず、足した行の 1 つだけが鳴る。--all では全部が鳴る。
 #   5) 量子への備え: 鍵交換の群の欠けは WARN、Kyber の名前は FAIL。暗号の表の古い 5 列は WARN、10 年を超える行の鍵交換は FAIL。
+#   6) C#: fixtures/src-cs/ の 6 種類の誤り（乱数・比較・証明書・JWT・モード・RSA）が落ち、注釈つきの MD5 と文字列の中の語は通る。
 # 負例は使い方の誤りを示す 1〜3 行のコード片だけで、動くアプリや攻撃の道具は置かない。fixtures の .txt は、試験のときだけ拡張子を戻す。
 # 出力: ケースごとの行と、最後に RESULT: PASS|FAIL evals crypto (<合格>/<全部>)。
 set -u
@@ -91,6 +92,24 @@ printf '%s\n' '## 暗号の表' '' "${H5} 守る年数 | 量子への備え |" "
   '| 契約書の送り | TLS 1.3（X25519） | 証明書は KMS | 90 日ごと | 失効させて出し直す | 15 年 | 証明書の署名は 2030 年までに ML-DSA へ |' > "${TMP:?}/pq/long-table.md"
 if bash "$CHECK" --table "${TMP:?}/pq/long-table.md" 2>&1 | grep -q '^FAIL .*\[守る年数\]'; then got=FAIL; else got=PASS; fi
 judge "量子: 15 年守る通信の鍵交換が X25519 のままだと FAIL" FAIL "$got"
+
+# 6) C#。.cs.txt を拡張子を戻して写す
+mkdir -p "${TMP:?}/cs"
+(cd "$HERE/fixtures/src-cs" && find . -name '*.cs.txt' -type f) | while IFS= read -r f; do
+  dest="${TMP:?}/cs/src/${f%.txt}"
+  mkdir -p "$(dirname "$dest")"
+  cp "$HERE/fixtures/src-cs/$f" "$dest"
+done
+out="$(cd "${TMP:?}/cs" && bash "$CHECK" --all src 2>&1)"
+for want in "src/Auth/ResetToken.cs:3 [乱数]" "src/Billing/WebhookVerifier.cs:3 [比較]" "src/Client/LegacyHttp.cs:5 [証明書]" \
+            "src/Auth/JwtSetup.cs:5 [JWT]" "src/Storage/LegacyCipher.cs:3 [モード]" "src/Keys/Wrap.cs:3 [RSA]"; do
+  if printf '%s\n' "$out" | grep -qF "FAIL $want"; then got=FAIL; else got=PASS; fi
+  judge "C#: $want が落ちる" FAIL "$got"
+done
+if printf '%s\n' "$out" | grep -q '^FAIL src/Util/CacheKey.cs'; then got=FAIL; else got=PASS; fi
+judge "C#: 注釈つきの MD5 と、文字列の中の語は通る" PASS "$got"
+if printf '%s\n' "$out" | grep -q '^RESULT: FAIL crypto-check (FAIL 6、'; then got=PASS; else got=FAIL; fi
+judge "C#: FAIL がちょうど 6 件" PASS "$got"
 
 if [ "$pass" -eq "$total" ] && [ "$total" -gt 0 ]; then echo "RESULT: PASS evals crypto ($pass/$total)"; exit 0; fi
 echo "RESULT: FAIL evals crypto ($pass/$total)"; exit 1

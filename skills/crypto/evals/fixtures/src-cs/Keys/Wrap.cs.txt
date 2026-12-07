@@ -1,0 +1,4 @@
+public static class Wrap
+{
+    public static byte[] Seal(RSA rsa, byte[] dataKey) => rsa.Encrypt(dataKey, RSAEncryptionPadding.Pkcs1);
+}

@@ -1,7 +1,7 @@
 # 完成例: 暗号の安全な使い方のコード片
 
 > **3 行でわかる要約**
-> 1. 暗号を使う所で写してよい書き方の完成例です。Python・TypeScript・シェル・nginx・Go で並べました。
+> 1. 暗号を使う所で写してよい書き方の完成例です。Python・TypeScript・シェル・C#・nginx・Go で並べました。
 > 2. どのコード片も、標準のライブラリの高い水準の API だけを使い、`scripts/crypto-check.sh` を通ります。
 > 3. 鍵は KMS（鍵を預かる管理の仕組み）か秘密の置き場から読む前提で、コードに鍵の値は書いていません。
 
@@ -141,6 +141,44 @@ openssl rand -hex 32
 ```
 
 RSA の暗号化がどうしても要るときは、`openssl pkeyutl -encrypt -pkeyopt rsa_padding_mode:oaep` のように OAEP を付けます。
+
+## 暗号化と比較とトークンと JWT（C#）
+
+.NET の `System.Security.Cryptography` の型だけで書きます。nonce とトークンは `RandomNumberGenerator` で作り、`System.Random` は使いません。証明書の検証は `HttpClient` の既定のままにし、呼び戻しを書きません。
+
+```csharp
+using System.Security.Cryptography;
+using Microsoft.IdentityModel.Tokens;
+
+public static class SealedBox
+{
+    public static byte[] Seal(byte[] dataKey, byte[] plain)
+    {
+        var nonce = RandomNumberGenerator.GetBytes(AesGcm.NonceByteSizes.MaxSize);
+        var tag = new byte[AesGcm.TagByteSizes.MaxSize];
+        var sealedBytes = new byte[plain.Length];
+        using var gcm = new AesGcm(dataKey, tag.Length);
+        gcm.Encrypt(nonce, plain, sealedBytes, tag);
+        return [.. nonce, .. tag, .. sealedBytes];
+    }
+
+    public static bool IsSignedBy(byte[] macKey, byte[] body, byte[] receivedMac) =>
+        CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(macKey, body), receivedMac);
+
+    public static string NewResetToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+    public static TokenValidationParameters JwtRules(SecurityKey publicKey) => new()
+    {
+        ValidIssuer = "https://auth.example.invalid",
+        ValidAudience = "orders-api",
+        IssuerSigningKey = publicKey,
+        ValidateIssuerSigningKey = true,
+        ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+    };
+}
+```
+
+`ValidateLifetime` と `RequireSignedTokens` は既定の true のまま使い、`ValidateIssuerSigningKey` には true を書きます。既定が false だからです。RSA の暗号化が要るときは、`RSA.Create(3072)` と `RSAEncryptionPadding.OaepSHA256` で作ります。
 
 ## TLS の鍵交換を量子に備える（nginx・TypeScript・Go）
 
