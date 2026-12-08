@@ -29,7 +29,7 @@
 | インフラ | `.company/infra/CLAUDE.md` | `infra` | `infra` |
 | セキュリティ | `.company/security/CLAUDE.md` | `security` | `security` |
 | SRE | `.company/sre/CLAUDE.md` | `sre` | `sre` |
-| 共通の下地 | なし | `verify`、`ja-professor`、`ja-fluent`、`git-issue`、`git-pr`、`git-review`、`reply`、`documents`、`reviewer`、`coding`、`tdd`、`typescript`、`python`、`shell`、`c`、`cpp`、`csharp`、`sql`、`crypto`、`skill-authoring`、`debug`、`git-commit` | `editor`（別コンテキストの添削と読み手テスト）、`reviewer`（承認の前の設計の査読） |
+| 共通の下地 | なし | `verify`、`ja-professor`、`ja-fluent`、`git-issue`、`git-pr`、`git-review`、`reply`、`documents`、`article`、`reviewer`、`coding`、`tdd`、`typescript`、`python`、`shell`、`c`、`cpp`、`csharp`、`sql`、`crypto`、`skill-authoring`、`debug`、`git-commit` | `editor`（別コンテキストの添削と読み手テスト）、`reviewer`（承認の前の設計の査読） |
 
 サブエージェントの定義は `.claude/agents/` にあり、Cursor も互換で読む。他のプロジェクト（`tmp/` にコピーした版）ではサブエージェントは無いので、秘書が `tmp/.company/<役割>/CLAUDE.md` を読んで役割を順に演じる。
 
@@ -76,6 +76,7 @@
 | PR 文 | `tmp/PR_<番号>.md`（型は `skills/git-pr/templates/`） |
 | 他人の PR のレビュー文 | `tmp/REVIEW_<番号>.md`（型は `skills/git-review/templates/`） |
 | 返信・回答の文、失敗の連絡 | `tmp/REPLY_<日付>_<件名>.md`（型は `skills/reply/templates/`） |
+| note・Qiita・Zenn の記事の下書き | `tmp/ARTICLE_<日付>_<媒体>_<件名>.md`（型は `skills/article/templates/`）。投稿は依頼者が行う |
 | 検証の記録 | `docs/verify/<日付>.md` |
 
 AI はファイルに書いたところで止まり、パスを報告する。Issue と PR の作成、commit、push は承認を得てから行う。
