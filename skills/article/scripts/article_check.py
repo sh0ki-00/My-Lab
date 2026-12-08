@@ -115,20 +115,18 @@ class Draft:
         for i in range(self.body_start, len(self.lines)):
             line, number = self.lines[i], i + 1
             m = RX_FENCE.match(line)
-            if fence is None and m:
+            in_code = fence is not None
+            if not in_code and m:
                 fence = (m.group(1)[0], len(m.group(1)), number, m.group(2).strip())
                 content = []
                 self.body.append((number, line, True))
                 continue
-            if fence is not None:
-                if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
-                    self.fences.append((fence[2], fence[3], "\n".join(content)))
-                    fence = None
-                else:
-                    content.append(line)
-                self.body.append((number, line, True))
-                continue
-            self.body.append((number, line, False))
+            if in_code and m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
+                self.fences.append((fence[2], fence[3], "\n".join(content)))
+                fence = None
+            elif in_code:
+                content.append(line)
+            self.body.append((number, line, in_code))
         if fence is not None:
             self.fences.append((fence[2], fence[3], "\n".join(content)))
 
@@ -189,10 +187,8 @@ def check_meta(d: Draft, medium: str, template: bool) -> list[Finding]:
     out: list[Finding] = []
     first = 1
     # 12 置き場の印は、頭の欄（題名・タグ・emoji）の値にも掛ける
-    if not template:
-        for key, value in d.meta.items():
-            if RX_PLACEHOLDER.search(value) or any(RX_PLACEHOLDER.search(v) for v in d.meta_list.get(key, [])):
-                out.append(Finding("FAIL", d.meta_line.get(key, first), "置き場の印", f"`{key}` に雛形の山括弧の印が残っている"))
+    for key in ([] if template else meta_placeholder_keys(d)):
+        out.append(Finding("FAIL", d.meta_line.get(key, first), "置き場の印", f"`{key}` に雛形の山括弧の印が残っている"))
     for key in REQUIRED[medium]:
         if key not in d.meta:
             out.append(Finding("FAIL", first, "欄", f"front matter に `{key}` が無い。{medium} の欄は {'・'.join(REQUIRED[medium])}"))
@@ -212,10 +208,9 @@ def check_meta(d: Draft, medium: str, template: bool) -> list[Finding]:
     # 1 公開の印
     if medium == "zenn" and d.meta.get("published") == "true":
         out.append(Finding("FAIL", d.meta_line["published"], "公開の印", "`published: false` のまま渡す。公開は依頼者が変える"))
-    if medium == "qiita":
-        for key in ("ignorePublish", "private"):
-            if d.meta.get(key) == "false":
-                out.append(Finding("FAIL", d.meta_line[key], "公開の印", f"`{key}: true` のまま渡す。公開は依頼者が変える"))
+    for key in (("ignorePublish", "private") if medium == "qiita" else ()):
+        if d.meta.get(key) == "false":
+            out.append(Finding("FAIL", d.meta_line[key], "公開の印", f"`{key}: true` のまま渡す。公開は依頼者が変える"))
     # 3・4 題名
     title, line = d.title(), d.meta_line.get("title", first)
     if "title" in d.meta and not title:
@@ -225,23 +220,42 @@ def check_meta(d: Draft, medium: str, template: bool) -> list[Finding]:
             out.append(Finding("FAIL", line, "題名", f"Zenn の題名は {ZENN_TITLE_MAX} 字まで（いま {len(title)} 字）"))
         if title and len(title) > TITLE_HINT[medium]:
             out.append(Finding("WARN", line, "題名の目安", f"{TITLE_HINT[medium]} 字を超えた（いま {len(title)} 字）。中身が浮かぶ短い題にする"))
-    # 5 タグ
-    tags = [t for t in d.meta_list.get(list_key, [])]
-    if list_key in d.meta_list and not (template and any("〈" in t for t in tags)):
-        tline = d.meta_line.get(list_key, first)
-        if not 1 <= len(tags) <= TAG_MAX[medium]:
-            out.append(Finding("FAIL", tline, "タグ", f"{list_key} は 1〜{TAG_MAX[medium]} 個（いま {len(tags)} 個）"))
-        for tag in tags:
-            name = tag.lstrip("#") if medium == "note" else tag
-            if not name:
-                out.append(Finding("FAIL", tline, "タグ", "空のタグがある"))
-            elif medium == "zenn" and (len(name) > ZENN_TOPIC_CHARS or RX_ZENN_TOPIC_BAD.search(name)):
-                out.append(Finding("FAIL", tline, "タグ", f"Zenn の topics「{name}」は {ZENN_TOPIC_CHARS} 字以内で、半角の空白と記号を使わない"))
-            elif medium == "qiita" and re.search(r"[/\s]", name):
-                out.append(Finding("FAIL", tline, "タグ", f"Qiita のタグ「{name}」に / と空白は使えない"))
-            elif medium == "note" and (len(name) > NOTE_TAG_CHARS or re.search(r"[-－]", name)):
-                out.append(Finding("FAIL", tline, "タグ", f"note のハッシュタグ「{name}」は {NOTE_TAG_CHARS} 字以内で、ハイフンを使わない"))
+    return out + check_tags(d, medium, template)
+
+
+def meta_placeholder_keys(d: Draft) -> list[str]:
+    return [key for key, value in d.meta.items()
+            if RX_PLACEHOLDER.search(value) or any(RX_PLACEHOLDER.search(v) for v in d.meta_list.get(key, []))]
+
+
+def check_tags(d: Draft, medium: str, template: bool) -> list[Finding]:
+    """5 タグ。数と、媒体ごとに使えない字を見る。"""
+    list_key = LISTS[medium]
+    tags = list(d.meta_list.get(list_key, []))
+    if list_key not in d.meta_list or (template and any("〈" in t for t in tags)):
+        return []
+    tline = d.meta_line.get(list_key, 1)
+    out: list[Finding] = []
+    if not 1 <= len(tags) <= TAG_MAX[medium]:
+        out.append(Finding("FAIL", tline, "タグ", f"{list_key} は 1〜{TAG_MAX[medium]} 個（いま {len(tags)} 個）"))
+    for tag in tags:
+        problem = tag_problem(tag, medium)
+        if problem:
+            out.append(Finding("FAIL", tline, "タグ", problem))
     return out
+
+
+def tag_problem(tag: str, medium: str) -> str:
+    name = tag.lstrip("#") if medium == "note" else tag
+    if not name:
+        return "空のタグがある"
+    if medium == "zenn" and (len(name) > ZENN_TOPIC_CHARS or RX_ZENN_TOPIC_BAD.search(name)):
+        return f"Zenn の topics「{name}」は {ZENN_TOPIC_CHARS} 字以内で、半角の空白と記号を使わない"
+    if medium == "qiita" and re.search(r"[/\s]", name):
+        return f"Qiita のタグ「{name}」に / と空白は使えない"
+    if medium == "note" and (len(name) > NOTE_TAG_CHARS or re.search(r"[-－]", name)):
+        return f"note のハッシュタグ「{name}」は {NOTE_TAG_CHARS} 字以内で、ハイフンを使わない"
+    return ""
 
 
 def check_syntax(d: Draft, medium: str) -> list[Finding]:
@@ -258,17 +272,23 @@ def check_syntax(d: Draft, medium: str) -> list[Finding]:
         if wrong:
             out.append(Finding("FAIL", number, "記法の取り違え", wrong))
         # 7 note に無い書式
-        if medium == "note":
-            if text.startswith("|"):
-                out.append(Finding("WARN", number, "note に無い書式", "表は note の公式の書式に無い。箇条書きか文にする"))
-            elif re.search(r"\[\^", line):
-                out.append(Finding("WARN", number, "note に無い書式", "脚注は note の公式の書式に無い。本文に括弧で書く"))
-            elif "`" in line:
-                out.append(Finding("WARN", number, "note に無い書式", "行内のコードは note で確かめられていない。語を「」で囲む"))
+        missing = note_missing_format(line, text) if medium == "note" else ""
+        if missing:
+            out.append(Finding("WARN", number, "note に無い書式", missing))
     for number, info, _ in d.fences:
         if medium == "zenn" and info.startswith("diff_"):
             out.append(Finding("FAIL", number, "記法の取り違え", "diff_lang は Qiita の書き方。Zenn は ```diff js"))
     return out
+
+
+def note_missing_format(line: str, text: str) -> str:
+    if text.startswith("|"):
+        return "表は note の公式の書式に無い。箇条書きか文にする"
+    if re.search(r"\[\^", line):
+        return "脚注は note の公式の書式に無い。本文に括弧で書く"
+    if "`" in line:
+        return "行内のコードは note で確かめられていない。語を「」で囲む"
+    return ""
 
 
 def check_headings(d: Draft, medium: str) -> list[Finding]:
@@ -335,10 +355,9 @@ def check_prose(d: Draft, medium: str, kind: str, template: bool) -> list[Findin
             out.append(Finding("FAIL", number, "置き場の印", "雛形の印か TODO・要確認が残っている。埋めるか、節ごと消す"))
         if RX_BOILERPLATE.search(text):
             out.append(Finding("FAIL", number, "決まり文句", "決まり文句を消す。締めは読み手が持ち帰る 1〜3 文にする"))
-    if not template:
-        for number, info, content in d.fences:
-            if RX_PLACEHOLDER.search(info + "\n" + content):
-                out.append(Finding("FAIL", number, "置き場の印", "コードブロックに雛形の印が残っている"))
+    for number, info, content in ([] if template else d.fences):
+        if RX_PLACEHOLDER.search(info + "\n" + content):
+            out.append(Finding("FAIL", number, "置き場の印", "コードブロックに雛形の印が残っている"))
     if RX_BOILERPLATE.search(d.title()):
         out.append(Finding("FAIL", d.meta_line.get("title", 1), "決まり文句", "題名の煽り（徹底解説・完全ガイドなど）を消す"))
     # 14 太字と箇条書き
@@ -381,24 +400,22 @@ def check_prose(d: Draft, medium: str, kind: str, template: bool) -> list[Findin
 def check_notes(text: str) -> list[Finding]:
     """取材メモの表で、「出どころ」と「確かめ方」の列が空の行を落とす。"""
     out: list[Finding] = []
-    lines = text.split("\n")
     found_table = False
-    i = 0
-    while i < len(lines):
-        head = lines[i].strip()
-        if head.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
-            cells = [c.strip() for c in head.strip("|").split("|")]
-            cols = [k for k, c in enumerate(cells) if "出どころ" in c or "確かめ方" in c]
-            i += 2
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                row = [c.strip() for c in lines[i].strip().strip("|").split("|")]
-                if len(cols) == 2:
-                    found_table = True
-                    if any(k >= len(row) or not row[k] or RX_PLACEHOLDER.search(row[k]) for k in cols):
-                        out.append(Finding("FAIL", i + 1, "取材メモ", "出どころか確かめ方が空の行。埋めるか、その事実を記事から消す"))
-                i += 1
+    cols: Optional[list[int]] = None  # 表の見出しで決めた、出どころと確かめ方の列。表の外では None
+    for i, raw in enumerate(text.split("\n"), start=1):
+        line = raw.strip()
+        if not line.startswith("|"):
+            cols = None
             continue
-        i += 1
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cols is None:
+            cols = [k for k, c in enumerate(cells) if "出どころ" in c or "確かめ方" in c]
+            continue
+        if re.match(r"^\|[\s:|-]+\|$", line) or len(cols) != 2:
+            continue
+        found_table = True
+        if any(k >= len(cells) or not cells[k] or RX_PLACEHOLDER.search(cells[k]) for k in cols):
+            out.append(Finding("FAIL", i, "取材メモ", "出どころか確かめ方が空の行。埋めるか、その事実を記事から消す"))
     if not found_table:
         out.append(Finding("FAIL", 1, "取材メモ", "取材メモに、出どころと確かめ方の列を持つ表が無い"))
     return out
