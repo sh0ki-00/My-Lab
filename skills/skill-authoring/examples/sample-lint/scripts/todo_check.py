@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""todo-check: 文書の TODO に、担当か Issue の番号が付いているかを見る。決まりは references/todo-rules.md にある。
+"""todo-check: 文書の TODO に担当が付き、Issue の番号が付いていないかを見る。決まりは references/todo-rules.md にある。
 
 skills/skill-authoring/templates/x_check.py を写し、RULES と WANTED_SUFFIXES と TOOL_NAME と自己試験の例だけを書き換えた。
 使い方: todo-check.sh [--base <ブランチ>] [--all] [<ディレクトリ>]   /   todo-check.sh --selftest
@@ -25,8 +25,8 @@ TOOL_TIMEOUT_S = 600
 TOOL_NAME = ""  # 回す道具は無い。字句の照合だけで判定する
 WANTED_SUFFIXES = (".md",)
 RULES = {
-    "TODO の担当": (re.compile(r"\bTODO\b(?!\([^)\s]+\)|\s*#\d+|\(#\d+\))"),
-                  "TODO に担当か番号を付ける。例: TODO(sato): か TODO #12:"),
+    "TODO の担当": (re.compile(r"\bTODO\b(?!\(\s*[^)\s#][^)]*\))"),  # 番号は書き直されずに古びるので、担当に数えない
+                  "TODO に担当を付ける。例: TODO(sato):。Issue の番号は commit 文か PR 本文に書く"),
 }
 RX_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(?P<start>\d+)(?:,(?P<count>\d+))? @@")
 CASES_PER_RULE = 2  # 決まりごとに負例と正例
@@ -133,7 +133,8 @@ def main(argv: list[str]) -> int:
 def selftest() -> int:
     """決まりごとに、落ちる例（負例）と落ちない例（正例）を 1 つずつ回す。"""
     ok = True
-    cases = [("TODO の担当", "前の行\nTODO: 表を直す\n", "TODO(sato): 表を直す\nTODO #12: 数え直す\n")]
+    cases = [("TODO の担当", "前の行\nTODO: 表を直す\nTODO #12: 数え直す\nTODO(#12): 数え直す\n",
+              "TODO(sato): 表を直す\nTODO(tanaka): 数え直す\n")]
     for name, bad, good in cases:
         ok &= any(f"[{name}]" in line for line in check_text("bad.md", bad, None))
         ok &= not check_text("good.md", good, None)
