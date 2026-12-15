@@ -47,6 +47,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | commit 文、commit の切り方の表 | `tmp/skills/git-commit/templates/commit-message.txt`（型つきの履歴なら `commit-message-typed.txt`、組が 2 つ以上なら `commit-plan.md`。書き方は `tmp/skills/git-commit/SKILL.md`。書いたら commit-check を回す） |
 | Issue 文 | `tmp/skills/git-issue/templates/issue-template.md`（書き方は `tmp/skills/git-issue/SKILL.md`） |
 | 返信・回答の文、失敗の連絡 | `tmp/skills/reply/templates/qa-reply.md` か `tmp/skills/reply/templates/failure-notice.md`（書き方は `tmp/skills/reply/SKILL.md`。質問に 1 問ずつ結論から答える） |
+| note・Qiita・Zenn の記事の下書き | `tmp/skills/article/templates/<媒体>-<型>.md` と、取材メモの `tmp/skills/article/templates/article-notes.md`（書き方は `tmp/skills/article/SKILL.md`。tmp/ARTICLE_<日付>_<媒体>_<件名>.md に書き、公開の印は下書きのまま。書いたら article-check を回す） |
 | 他人の PR のレビュー文 | `tmp/skills/git-review/templates/review-template.md`（書き方は `tmp/skills/git-review/SKILL.md`。差分より先に紐づく Issue を読む） |
 | TypeScript の設定（tsconfig.json） | `tmp/skills/typescript/templates/tsconfig.json`（書き方は `tmp/skills/typescript/SKILL.md`。書いたら ts-check を回す） |
 | Node の版と ES モジュールの設定（package.json） | `tmp/skills/typescript/templates/package.json`（書き方は `tmp/skills/typescript/SKILL.md`。engines に長期サポートの版を下限に書き、ts-check を回す） |
@@ -80,7 +81,7 @@ My-Lab の中では同じ内容を正本の `.cursor/rules/company.mdc` が担�
 | 試すことの TODO リストとレッド・グリーンの証拠 | `tmp/skills/tdd/templates/tdd-log.md`（書き方は `tmp/skills/tdd/SKILL.md`。完了の報告に写す） |
 | コードの自己点検 | `tmp/skills/coding/templates/code-self-check.md`（書き方は `tmp/skills/coding/SKILL.md`。完了の報告か PR 文に写す） |
 
-PR 文は tmp/PR_<番号>.md、Issue 文は tmp/ISSUE_<日付>_<件名>.md、レビュー文は tmp/REVIEW_<番号>.md、返信の文は tmp/REPLY_<日付>_<件名>.md に書いて止まる。PR と Issue を作るのも、レビューを PR に投稿するのも、返信を相手に送るのも、依頼者の承認のあとである。
+PR 文は tmp/PR_<番号>.md、Issue 文は tmp/ISSUE_<日付>_<件名>.md、レビュー文は tmp/REVIEW_<番号>.md、返信の文は tmp/REPLY_<日付>_<件名>.md に書いて止まる。記事の下書きは tmp/ARTICLE_<日付>_<媒体>_<件名>.md に書いて止まり、投稿は依頼者が行う。PR と Issue を作るのも、レビューを PR に投稿するのも、返信を相手に送るのも、依頼者の承認のあとである。
 
 ### 守り
 
