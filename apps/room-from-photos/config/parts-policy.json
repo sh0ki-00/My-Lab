@@ -1,0 +1,6 @@
+{
+  "description": "部品の決まり（仕様書 9 章の「AI なし」と「費用」）。許す許諾、配る部品、学習済みのモデルの形のファイルの拡張子。部品を足すときは、ここに足す前に許諾と中身を確かめる。",
+  "allowedLicenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "BlueOak-1.0.0", "MPL-2.0"],
+  "runtimePackages": ["three"],
+  "modelFileExtensions": [".onnx", ".tflite", ".pb", ".safetensors", ".gguf", ".pt", ".pth", ".h5", ".mlmodel", ".caffemodel"]
+}
