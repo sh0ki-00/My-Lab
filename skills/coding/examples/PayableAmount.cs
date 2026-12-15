@@ -43,7 +43,7 @@ public static class PayableAmount
 
     #endregion
 
-    // TODO(#12): 送料の計算を足す
+    // TODO(tanaka): 送料の計算を足す
     public static bool IsCacheFresh(DateTimeOffset pricedAt, TimeProvider clock)
     {
         try

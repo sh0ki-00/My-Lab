@@ -22,7 +22,7 @@
 
 ```text
 $ bash skills/coding/scripts/code-check.sh --all src/order/price.ts src/order/sync.py
-FAIL src/order/price.ts:2 [TODO] 持ち主の無い TODO。「TODO(担当名 または #番号):」にする
+FAIL src/order/price.ts:2 [TODO] 持ち主の無い TODO。「TODO(担当名):」にする
 FAIL src/order/price.ts:3 [名前] 「data」は中身を表さない。何の値かを名前にする（例: cartItems）
 FAIL src/order/price.ts:6 [入れ子] 入れ子が 4 段。ガード節で早めに return する
 WARN src/order/price.ts:7 [数値の直書き] 0.9 に名前が無い。定数にする（例: TAX_RATE）
@@ -30,7 +30,7 @@ FAIL src/order/price.ts:17 [握りつぶし] 空の catch。扱うか、理由�
 FAIL src/order/sync.py:2 [否定の名前] 「disable_retry」は否定の名前。肯定の is・has・can・should で始める（例: disable_ssl → use_ssl）
 FAIL src/order/sync.py:9 [握りつぶし] except: pass。扱うか、理由を書いて投げ直す
 FAIL src/order/sync.py:11 [コメントアウト] コメントアウトしたコードが残っている。消す（履歴は git に残る）
-FAIL src/order/sync.py:12 [TODO] 持ち主の無い FIXME。「FIXME(担当名 または #番号):」にする
+FAIL src/order/sync.py:12 [TODO] 持ち主の無い FIXME。「FIXME(担当名):」にする
 RESULT: FAIL code-check (FAIL 8、WARN 1、見た行 33)
 ```
 
@@ -49,7 +49,7 @@ RESULT: FAIL code-check (FAIL 8、WARN 1、見た行 33)
 | 否定の名前 | disable_retry をやめ、送り直しの回数 MAX_ATTEMPTS にした | 3 |
 | except: pass | 回線の切れだけを捕まえて送り直し、回数を超えたら SyncError を投げた | 9 |
 | コメントアウト | 消した。前の書き方は git の履歴に残る | 5 |
-| 持ち主の無い TODO と FIXME | その場で直し、印を消した。残すなら TODO(#12): の形にする | 6 |
+| 持ち主の無い TODO と FIXME | その場で直し、印を消した。残すなら TODO(担当名): の形にし、Issue の番号は commit 文か PR 本文に書く | 6 |
 
 客の種類の switch には、never の型で表明を置きました。新しい種類を足したとき、case の書き忘れを型の検査が止めます。
 

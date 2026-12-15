@@ -499,7 +499,8 @@ CODEY = {
 }
 DIRECTIVE = re.compile(r"^(?:!|eslint|@ts-|prettier|shellcheck|noqa|type:|pylint|pragma|-\*-|region|endregion|istanbul|c8|jshint|global\s|:)")
 TODO_MARK = re.compile(r"^[\s*]*(TODO|FIXME|XXX|HACK)\b")  # コメントの頭にある印だけを見る。文の中で語に触れただけでは鳴らさない
-TODO_OWNER = re.compile(r"^\s*\(\s*[^)\s][^)]*\)|^\s*:?\s*\(?#\d+")
+TODO_OWNER = re.compile(r"^\s*\(\s*[^)\s#][^)]*\)")  # 持ち主は名前だけ。番号は書き直されずに古びるので数えない
+TODO_NUMBER = re.compile(r"^\s*:?\s*\(?\s*#\d+")
 JS_EMPTY_CATCH = re.compile(r"\bcatch\s*(?:\([^()]*\))?\s*\{\s*\}|\.catch\(\s*(?:\(\s*[\w$]*\s*\)|[\w$]+)\s*=>\s*(?:\{\s*\}|undefined|null|void 0)\s*\)")
 PY_EXCEPT = re.compile(r"^\s*except\b.*:")
 CS_EMPTY_CATCH = re.compile(r"\bcatch\s*(?:\([^()]*\))?\s*(?:when\s*\((?:[^()]|\([^()]*\))*\)\s*)?\{\s*\}")
@@ -576,8 +577,12 @@ class Source:
     def check_comments(self):
         for no, text in enumerate(self.comment, 1):
             mark = TODO_MARK.search(text)
-            if mark and not TODO_OWNER.match(text[mark.end():]):
-                self.out("FAIL", no, "TODO", f"持ち主の無い {mark.group(1)}。「{mark.group(1)}(担当名 または #番号):」にする")
+            if not mark or TODO_OWNER.match(text[mark.end():]):
+                continue
+            if TODO_NUMBER.match(text[mark.end():]):
+                self.out("FAIL", no, "TODO", f"{mark.group(1)} に Issue の番号がある。「{mark.group(1)}(担当名):」にし、番号は commit 文か PR 本文に書く")
+            else:
+                self.out("FAIL", no, "TODO", f"持ち主の無い {mark.group(1)}。「{mark.group(1)}(担当名):」にする")
         for no, text in enumerate(self.line_comment, 1):
             if looks_like_code(text, self.lang):
                 self.out("FAIL", no, "コメントアウト", "コメントアウトしたコードが残っている。消す（履歴は git に残る）")
@@ -752,6 +757,8 @@ NEGATIVES = (  # (決まり, ファイル名, 中身, 重さ)
     ("コメントアウト", "g_out.py", "# total = compute(items)\nvalue = 0\n", "FAIL"),
     ("コメントアウト", "h_out.ts", "// sendMail(order);\nexport const ok = true;\n", "FAIL"),
     ("TODO", "i_todo.sh", "# TODO: あとで直す\necho ok\n", "FAIL"),
+    ("TODO", "ia_todo.ts", "// TODO(#12): 一覧の並びを直す\nexport const ok = true;\n", "FAIL"),
+    ("TODO", "ib_todo.py", "# FIXME #12: 並びを直す\nvalue = 0\n", "FAIL"),
     ("入れ子", "j_nest.ts", "function calc(cart) {\n  if (cart) {\n    if (cart.items) {\n      if (cart.member) {\n"
      "        return cart.total;\n      }\n    }\n  }\n  return 0;\n}\n", "FAIL"),
     ("入れ子", "k_nest.py", "def calc(cart):\n    for item in cart:\n        if item:\n            while item.next:\n"
@@ -780,13 +787,13 @@ NEGATIVES = (  # (決まり, ファイル名, 中身, 重さ)
     ("残り", "rj_log.cs", "class A\n{\n    void Show(Order order) => Console.WriteLine(order);\n}\n", "WARN"),
 )
 CLEAN = ("z_clean.ts", "// 理由: 外部 API が 3 回目までに戻る例が多い\n// 画面の TODO の件数を数える\nconst MAX_RETRY = 3;\n"
-         "const label = \"data と TODO と 42 は文字列の中\";\n// TODO(#12): 一覧の並びを直す\n// TODO(sato): 文言を確かめる\n"
+         "const label = \"data と TODO と 42 は文字列の中\";\n// TODO(tanaka): 一覧の並びを直す\n// TODO(sato): 文言を確かめる\n"
          "export function retry(isReady: boolean) {\n  for (let i = 0; i < MAX_RETRY; i++) {\n    if (isReady) return label;\n  }\n  return -1;\n}\n")
 CLEAN_CS = ("z_clean.cs", "// 理由: 外の API は 3 回目までに戻る例が多い\nclass Retry\n{\n    private const int MaxRetry = 3;\n"
             "    private static readonly string Label = \"data と tmp と TODO と 42 は文字列の中 // コメントではない\";\n"
             "    private static readonly string Path = @\"C:\\temp\\\";\n"
             "    private static readonly string Raw = \"\"\"\n        // var tmp = 99;\n        \"\"\";\n"
-            "    // TODO(#12): 一覧の並びを直す\n    /// <summary>XML の説明は Run(); と書いてもコードと見ない</summary>\n"
+            "    // TODO(tanaka): 一覧の並びを直す\n    /// <summary>XML の説明は Run(); と書いてもコードと見ない</summary>\n"
             "    public string Run(bool isReady)\n    {\n        for (var i = 0; i < MaxRetry; i++)\n        {\n"
             "            if (isReady) return $\"{Label} {i * 7}\";\n        }\n        return Path + Raw + '/';\n    }\n}\n")
 CS_TEST = ("Shop.Tests/PriceTests.cs", "public class PriceTests\n{\n    public void Member() => Assert.Equal(1200m, Price.Of(1333m));\n}\n")

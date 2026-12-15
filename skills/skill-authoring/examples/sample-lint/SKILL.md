@@ -1,16 +1,16 @@
 ---
 name: sample-lint
-description: 文書に残した TODO に、担当か Issue の番号が付いているかを見る小さな見本のスキル。skill-authoring の手順で作った完成例で、todo-check が文書の足した行だけを見て落とす。Use when reading how a small skill is laid out. Triggers: TODO の担当, todo-check.
+description: 文書に残した TODO に担当が付き、Issue の番号が付いていないかを見る小さな見本のスキル。skill-authoring の手順で作った完成例で、todo-check が文書の足した行だけを見て落とす。Use when reading how a small skill is laid out. Triggers: TODO の担当, todo-check.
 ---
 
 # sample-lint — 文書の TODO を、誰が片付けるか分かる形で残す
 
 > **3 行でわかる要約**
-> 1. 文書の TODO に、担当か Issue の番号を付けさせる小さな見本のスキルである。
+> 1. 文書の TODO に担当を付けさせ、Issue の番号を書かせない小さな見本のスキルである。
 > 2. todo-check が、文書の足した行の TODO だけを見て落とす。
 > 3. skill-authoring の完成例なので、振り分けに載せない（依頼からは選ばない）。
 
-持ち主の無い TODO は、誰も片付けずに残る。このスキルは、文書の TODO に担当か番号を付けさせる。
+持ち主の無い TODO は、誰も片付けずに残る。このスキルは文書の TODO に担当を付けさせ、古びる番号は commit 文か PR 本文に書かせる。
 
 ## いつ使うか
 
@@ -29,13 +29,13 @@ description: 文書に残した TODO に、担当か Issue の番号が付いて
 観点は 2 つで、どちらも TODO を読む人の側から見る。
 
 1. TODO を読んだ人が、誰に聞けばよいか分かるか。
-2. 片付けたら消す物か、Issue に移す物か。
+2. 片付けたら消す物か、Issue に移して TODO の行を消す物か。
 
 ## 手順
 
 手順は 2 段で、書いたら検査を回す。
 
-1. TODO を書く。担当か番号を括弧で付ける。終わりの印: 全部の TODO に担当か番号がある。
+1. TODO を書く。担当を括弧で付ける。終わりの印: 全部の TODO に担当があり、番号が無い。
 2. `scripts/todo-check.sh` を回す。終わりの印: `RESULT: PASS todo-check`。
 
 ## 出力と受け渡し
@@ -50,7 +50,7 @@ description: 文書に残した TODO に、担当か Issue の番号が付いて
 
 禁止は 2 つで、どちらも検査を回せば防げる。
 
-- 担当も番号も無い TODO を残すこと。
+- 担当の無い TODO と、Issue の番号の付いた TODO を残すこと。
 - 検査を回さずに「完了」と書くこと。
 
 ## 提出前の確認
