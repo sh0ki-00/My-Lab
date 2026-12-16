@@ -1,0 +1,2 @@
+# 組み立てた配る物は git に入れない（npm run build で作り直せる）
+dist/
