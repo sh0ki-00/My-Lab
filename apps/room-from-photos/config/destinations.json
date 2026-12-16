@@ -1,0 +1,4 @@
+{
+  "description": "送ってよい宛先の一覧（仕様書 6.1 節）。API・写真の置き場・ログインの住所の 3 つを、https の住所だけで書く。CSP の connect-src と画面の試験が、この一覧を読む。AWS の宛先はまだ無いので空。",
+  "destinations": []
+}

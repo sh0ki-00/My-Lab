@@ -1,0 +1,15 @@
+{
+  "title": "写真から部屋を組み立てる",
+  "emptyRoom": "部屋はまだありません。",
+  "sceneLabel": "部屋の立体（まだ空です）",
+  "sceneUnavailable": "この端末では WebGL2 を使えないため、立体を描けません。WebGL2 を使えるブラウザで開き直してください。",
+  "sampleHeading": "見本の計算",
+  "sampleLead": "道具の組み合わせを確かめるための、3 秒かかる仮の計算です。",
+  "startButton": "見本の計算を始める",
+  "pressButton": "押した数を数える",
+  "pressCount": "押した数: {count}",
+  "statusIdle": "まだ計算していません。",
+  "statusRunning": "計算中です。3 秒ほどかかります。",
+  "statusDone": "計算が終わりました。円周率の見積もりは {estimate} です（種 {seed}、{sampleCount} 回、{seconds} 秒）。",
+  "statusFailed": "計算を終えられませんでした。もう一度「見本の計算を始める」を押してください。"
+}
