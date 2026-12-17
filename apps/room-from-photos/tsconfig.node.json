@@ -18,5 +18,5 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["tests", "scripts", "config", "vite.config.ts", "playwright.config.ts"]
+  "include": ["tests", "scripts", "config", "vite.config.ts", "playwright.config.ts", "playwright.promises.config.ts"]
 }
