@@ -2,7 +2,7 @@
 // 返すのは欠けた項目の道筋（camera.position.x のような書き方）の一覧で、空なら欠けは 0 件。
 import { isFields, isFiniteNumber } from "../shared/narrow.ts";
 
-type FieldSpec =
+export type FieldSpec =
   | { readonly kind: "number" }
   | { readonly kind: "string" }
   | { readonly kind: "boolean" }
@@ -11,11 +11,13 @@ type FieldSpec =
   | { readonly kind: "list"; readonly item: FieldSpec }
   | { readonly kind: "nullable"; readonly inner: FieldSpec };
 
-const NUMBER: FieldSpec = { kind: "number" };
-const STRING: FieldSpec = { kind: "string" };
-const BOOLEAN: FieldSpec = { kind: "boolean" };
-const object = (fields: Readonly<Record<string, FieldSpec>>): FieldSpec => ({ kind: "object", fields });
-const list = (item: FieldSpec): FieldSpec => ({ kind: "list", item });
+// 項目の型を組む道具。作り物の家具の正解（furniture-truth-check.ts）でも使う
+export const NUMBER: FieldSpec = { kind: "number" };
+export const STRING: FieldSpec = { kind: "string" };
+export const BOOLEAN: FieldSpec = { kind: "boolean" };
+export const object = (fields: Readonly<Record<string, FieldSpec>>): FieldSpec => ({ kind: "object", fields });
+export const list = (item: FieldSpec): FieldSpec => ({ kind: "list", item });
+export const nullable = (inner: FieldSpec): FieldSpec => ({ kind: "nullable", inner });
 const VEC3 = object({ x: NUMBER, y: NUMBER, z: NUMBER });
 
 // 正解の 4 つ（寸法・カメラの位置・開口部の位置・間取り図）と、写真の上の正解の点
@@ -87,6 +89,13 @@ function collectMissing(value: unknown, spec: FieldSpec, path: string, missing: 
       throw new Error(`知らない項目の型 ${JSON.stringify(unreachable)}`);
     }
   }
+}
+
+// 型 spec に照らして、欠けた項目の道筋を返す
+export function listMissingFields(value: unknown, spec: FieldSpec): string[] {
+  const missing: string[] = [];
+  collectMissing(value, spec, "", missing);
+  return missing;
 }
 
 export function listMissingTruthFields(value: unknown): string[] {
