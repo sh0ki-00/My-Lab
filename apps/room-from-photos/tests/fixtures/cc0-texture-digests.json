@@ -1,0 +1,389 @@
+{
+  "description": "本物の CC0 の家具の模様を自作の復号で戻した画素の SHA-256（Issue #59）。scripts/cc0-furniture-report.ts --write-digests が書く",
+  "textures": {
+    "SchoolDesk_01/textures/SchoolDesk_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "3ade48cece20bab4b1c2648bb64c400cbeb9920c1a3d7fb56ae7d8caf488b220"
+    },
+    "SchoolDesk_01/textures/SchoolDesk_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "27e156f02a4a7c69108798fc13818b18f922114b5e224ab366260cf2214a94a7"
+    },
+    "SchoolDesk_01/textures/SchoolDesk_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "67f63507c055ad7def16e161bcec16bcb3678c1094a3be772b7bfff7c1ad1b9a"
+    },
+    "metal_office_desk/textures/metal_office_desk_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "28ccdffe5c1079042c15c3bc086fdd21a86e2d65c23f84ba4422facd307dd358"
+    },
+    "metal_office_desk/textures/metal_office_desk_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "edf58acad9f7e562aa3c03ad34ac12be7a706f48ae63e6558c0e3b5c537c1de1"
+    },
+    "metal_office_desk/textures/metal_office_desk_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "60d5cc93cd0c5129ecb76c8ddd885818fc71991d98e0b35deb5826a0d22a2402"
+    },
+    "round_wooden_table_01/textures/round_wooden_table_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "55e6e2d65a1f783d94a4a01484309be71de04a487e439c466d7ed814a2903458"
+    },
+    "round_wooden_table_01/textures/round_wooden_table_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "0186911d4e1a3261c8ce165be0e19772f75b15ea2f02d11f23755ca4f8a6ff32"
+    },
+    "round_wooden_table_01/textures/round_wooden_table_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "3421ed69d173945bea8c25509884d91d7c9a2df32bef10e3a1ecf67695d63ace"
+    },
+    "SchoolChair_01/textures/SchoolChair_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "dd4ac14fe4f095f8fbe970d969756bac621929dd80a6eb1a494fd6dbd2c80693"
+    },
+    "SchoolChair_01/textures/SchoolChair_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "ef784765f99ad2ad877bcb4f0aa1effdfe24221da37345fe2f6226d4653493a3"
+    },
+    "SchoolChair_01/textures/SchoolChair_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "5d3e81939ee528dff672046e032e1f9a4136859d9d3298ae103070e4af66a28e"
+    },
+    "plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "2af3c5390d0e4dc0e0c5340b06bcd4e168f7f111ac65ed95a53851634161ec1e"
+    },
+    "plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "c983e7dbb98b9215f987119c7cf4426bcc1f6f624029013521f855599f5734ad"
+    },
+    "plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "d79cdd87da2d2f5c472d52f3ad54a2248e07713983b98296001bc1066d0a9e48"
+    },
+    "GreenChair_01/textures/GreenChair_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "d983f6db2598278faeb8b7cbd8eb5bcec482a39cd2037d73ce831b164704ae7f"
+    },
+    "GreenChair_01/textures/GreenChair_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "12c5f9159273847b13578ff39cfcc277c4b361b234323bc3732373ac54fd9d74"
+    },
+    "GreenChair_01/textures/GreenChair_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "137fd8d2a84deafa15cfa1eea590c756be383ac261b1e8cb50e3808cc515a456"
+    },
+    "Sofa_01/textures/Sofa_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "b3cf28ea29c27cc80cd62a313e8513c92104e7df2d1c61a44ad49e8c64aac0c0"
+    },
+    "Sofa_01/textures/Sofa_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "d7f8dbf77d4762feb9cf3bf2290ecd0ef5ca53407eeb5d2755f5161743ee4da0"
+    },
+    "Sofa_01/textures/Sofa_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "76025d3e67f39d9d3b7ba6240cfd5b0ba2478c9298943ee8d8eb9f3d14567b5a"
+    },
+    "sofa_02/textures/sofa_02_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "77c496cb8e710a161dde7685d067d99bff315b8875b4b22fe9316016f7ed80ad"
+    },
+    "sofa_02/textures/sofa_02_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "ba5b88ea644e528f2eb62d4ed91fb1d7c65845152417abcfd2540dda0636430c"
+    },
+    "sofa_02/textures/sofa_02_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "397e777779097754e78a83bd01d278d68965e93bbdebf001b17f6eb6302d467e"
+    },
+    "sofa_03/textures/sofa_03_rough_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 1,
+      "sha256": "191ff5021b54cb6ee7e9478885eb96f189a8b51814afdba6a483652c88750a49"
+    },
+    "sofa_03/textures/sofa_03_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "02617b0c59106079147705cf458174651562ee9d51f3399981875ae0bffc5523"
+    },
+    "sofa_03/textures/sofa_03_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "539d282cd0da1b6ad431b2af809dac100280b5c18b7118b76f928597fd2ff5a0"
+    },
+    "wooden_display_shelves_01/textures/wooden_display_shelves_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "c26e66628f368ed898cd7c7a78d44d05b89de3f72c8a18dad2f9a3935b6ba76e"
+    },
+    "wooden_display_shelves_01/textures/wooden_display_shelves_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "2927eb7ced3b79e7e90231ab6aee6ed4138535a1d9fade8be915ae310aa5fc12"
+    },
+    "wooden_display_shelves_01/textures/wooden_display_shelves_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "02b93dbc77dad0ad61f490be4d2a0ffa6ba7d8298ad1a05b4795c0c9f6556aef"
+    },
+    "wooden_bookshelf_worn/textures/wooden_bookshelf_worn_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "4a734789c2c312bcb48df991174fed9a6ec82fc02db901da2540f82e60476c88"
+    },
+    "wooden_bookshelf_worn/textures/wooden_bookshelf_worn_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "098f0d3c25142881e088a172dc1a6ec2753d822f587c2a5f0eff9f2ae63749ce"
+    },
+    "wooden_bookshelf_worn/textures/wooden_bookshelf_worn_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "0d85b1117cb0c6f3175a63010e32461e136687adbef56f3f34f62f3a7b03db7a"
+    },
+    "painted_wooden_shelves/textures/painted_wooden_shelves_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "7379832bb51cd34aa1a4133a5cc7e2a7ea18307fef8152cc812d6551432e9a85"
+    },
+    "painted_wooden_shelves/textures/painted_wooden_shelves_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "f06e39f107a9d785a728770f797b7b89c550d22951b844cf3dd8894e98f579a9"
+    },
+    "painted_wooden_shelves/textures/painted_wooden_shelves_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "f9bda620eb25a1cb7864f9dfd2c0b8414da5d5ab754ce6e80148eba138de13f7"
+    },
+    "GothicCommode_01/textures/GothicCommode_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "47f848eee6054cdcc76169bb67238dc206c0c6694fbadbd1c39ae7f9fc7927a3"
+    },
+    "GothicCommode_01/textures/GothicCommode_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "3ba50c9c6d3f096f8e8595e8b017d910b11942cf91f834626f10381e49caa300"
+    },
+    "GothicCommode_01/textures/GothicCommode_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "86df33fb2e2a3eae5968e198eb046a3a114fa60d0a62a1ac1007ef9d8f6e48b3"
+    },
+    "ClassicNightstand_01/textures/ClassicNightstand_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "55d02e63f613fd0223e963c4be7d39f5144ede4932686e82de0198e02b0f44fa"
+    },
+    "ClassicNightstand_01/textures/ClassicNightstand_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "2fddce61531ac847f9f955d1cd1bae2d2632788184d20b0f8f29c392a551462d"
+    },
+    "ClassicNightstand_01/textures/ClassicNightstand_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "6ba19613f709a2ac2f1e1f7b28a006ce8d8c6fb2b092917fd906f7db6060e77e"
+    },
+    "vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "f8442349f56a9c2877a43e31f02510e6d5c65c4539143a366f18b879935b2da5"
+    },
+    "vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "012d57960f170cc5a23cce4e1edc1bcf670db090c858e3669cac13ac79890d28"
+    },
+    "vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "9764628cd28edf300a7e52051b5d60db5c1d933069df8ee79f54b8925a3279e8"
+    },
+    "GothicBed_01/textures/GothicBed_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "6b31543a5d595f890992d14ace88300fce834a7ed8122d3d18b5bdc5a92f944d"
+    },
+    "GothicBed_01/textures/GothicBed_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "29217092ff0c4110f514e03836a9de30cfa259673ed346c02fdc90b2b9d894cf"
+    },
+    "GothicBed_01/textures/GothicBed_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "8fbaa2663e9aad271b51e00d62dc4ad9e7289f4418e5e465f878535f924d2c85"
+    },
+    "vintage_day_bed/textures/vintage_day_bed_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "d97b7ffa1e9c6ad3ae7d58f5a6f70822070f3734708391377bcb8b8cc03213d7"
+    },
+    "vintage_day_bed/textures/vintage_day_bed_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "985d4b8aa6e3e2817b4c162482db69caa24ee41c826174c37b9714e9f6037b15"
+    },
+    "vintage_day_bed/textures/vintage_day_bed_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "e1b54493195f145289e9f74d43e7992fa567a0a2d266127dde1e419f09a406da"
+    },
+    "modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "c1acf94fb70b4c058ab8d4d69afffd96cca92edfeac6c8b9a2e6c555cb79ac42"
+    },
+    "modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "7899401ce1687eb9944789f14ff0cab0e1a26a35c3fe00df4d82df3b617bf7a4"
+    },
+    "modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "d0c078bededb6f65c1eb012b413fea502a26e6e3fa629584acfa0f3ac9c90c24"
+    },
+    "industrial_pipe_lamp/textures/industrial_pipe_lamp_emission_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "6a1c1da51dfcc3824bebd4ea6b90ab00bdb6a75143b0b7901c8b9cbbfe035c4f"
+    },
+    "industrial_pipe_lamp/textures/industrial_pipe_lamp_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "08a39347d0845364a97d2bb943e460c6b15a829ea0280076505b6d097d07b40d"
+    },
+    "industrial_pipe_lamp/textures/industrial_pipe_lamp_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "6bec5496a41f61c990ece50b936365d687b269d244172c2e5bd6bcbdb8ceed74"
+    },
+    "industrial_pipe_lamp/textures/industrial_pipe_lamp_arm_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "135af9ddc3e90894b9aeca0978b25e53c95e8fc01fffd45b193ef59cabab28a2"
+    },
+    "dirty_carpet/dirty_carpet_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "23a2b752a41a387a1cbd768ccd22ba3a826f76aa9a6a41858f13c2041570f293"
+    },
+    "dirty_carpet/dirty_carpet_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "619d1b07fe7e5f131c545e20b839c9cf3f4f506ee6af3bbd4e759a4e118a956b"
+    },
+    "dirty_carpet/dirty_carpet_rough_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1024,
+      "channels": 3,
+      "sha256": "b8829a96782bb3c0d82301fea4f9c607f4998e0ac8fc9268d5d74db91b0e461f"
+    },
+    "floral_jacquard/floral_jacquard_diff_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1553,
+      "channels": 3,
+      "sha256": "fdd1223ede546620640ac0b96d3fa8fdef2d3b8dd257c44a7115660ce9777972"
+    },
+    "floral_jacquard/floral_jacquard_nor_gl_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1553,
+      "channels": 3,
+      "sha256": "6adb740b20fc6aaed45e3ac19d170ece2002115a4010007ad8c90b6b744eb535"
+    },
+    "floral_jacquard/floral_jacquard_rough_1k.jpg": {
+      "widthPx": 1024,
+      "heightPx": 1553,
+      "channels": 1,
+      "sha256": "8c79abf1f65074d3fa91a83440570df4a00fd268aeea63d860faf9f9427a8123"
+    }
+  }
+}

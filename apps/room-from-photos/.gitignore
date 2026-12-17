@@ -1,2 +1,4 @@
 # 組み立てた配る物は git に入れない（npm run build で作り直せる）
 dist/
+# 本物の CC0 の家具（Poly Haven）の立体と模様は git に入れない。目録 tests/fixtures/cc0-furniture-manifest.json から npm run fetch:furniture で取り直せる
+.cache/

@@ -18,7 +18,8 @@
     "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
     "test:screen": "playwright test --trace off",
     "check:parts": "node scripts/check-parts.ts",
-    "check:size": "node scripts/measure-initial-js.ts"
+    "check:size": "node scripts/measure-initial-js.ts",
+    "fetch:furniture": "node scripts/fetch-cc0-furniture.ts"
   },
   "dependencies": {
     "three": "0.187.0"

@@ -1,0 +1,1838 @@
+{
+  "description": "本物の CC0 の家具の目録（Issue #59）。値は Poly Haven の API（info と files）から取った。中身は .cache/cc0-furniture/<id>/ に置き、git に入れない。敷物の 2 個は、形がこのリポジトリの式の板で、模様だけが Poly Haven の CC0。partCuts は部品の寸法を測る切り方の指定（家具の座標、mm）で、このリポジトリで断面を見て決めた。",
+  "source": "Poly Haven（https://polyhaven.com）",
+  "licenseUrl": "https://polyhaven.com/license",
+  "userAgent": "room-from-photos-fixture-fetch/1.0",
+  "fetchedOn": "2026-12-16",
+  "assets": [
+    {
+      "id": "SchoolDesk_01",
+      "kind": "desk",
+      "name": "School Desk 01",
+      "authors": [
+        {
+          "name": "Ethan Place",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/SchoolDesk_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          711.7760181427002,
+          545.9675788879395,
+          882.6298794883769
+        ],
+        "polycount": 4162,
+        "frontYawDeg": 180,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "SchoolDesk_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/SchoolDesk_01/SchoolDesk_01_1k.gltf",
+          "md5": "f327b010a117ab6af3dec7538cdf23ee",
+          "bytes": 2686
+        },
+        {
+          "path": "textures/SchoolDesk_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolDesk_01/SchoolDesk_01_diff_1k.jpg",
+          "md5": "f6be3e2428c88c86c1a328798b592e5e",
+          "bytes": 71566
+        },
+        {
+          "path": "textures/SchoolDesk_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolDesk_01/SchoolDesk_01_nor_gl_1k.jpg",
+          "md5": "b79a0c557ecea2c7d79433ac70547a43",
+          "bytes": 85765
+        },
+        {
+          "path": "textures/SchoolDesk_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolDesk_01/SchoolDesk_01_arm_1k.jpg",
+          "md5": "34b3a4444d2a2b0266e3bf3a6dfc9b2c",
+          "bytes": 134042
+        },
+        {
+          "path": "SchoolDesk_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/SchoolDesk_01/SchoolDesk_01.bin",
+          "md5": "af08b1337236d6b951ea9805032abd32",
+          "bytes": 127564
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            840,
+            900
+          ],
+          "xMm": [
+            -200,
+            200
+          ],
+          "zMm": [
+            -150,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            100,
+            300
+          ],
+          "xMm": [
+            300,
+            380
+          ],
+          "zMm": [
+            -270,
+            -170
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metal_office_desk",
+      "kind": "desk",
+      "name": "Metal Office Desk",
+      "authors": [
+        {
+          "name": "Ulan Cabanilla",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/metal_office_desk",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          2000.0003576278687,
+          947.2135305404663,
+          787.5000089406967
+        ],
+        "polycount": 6898,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "metal_office_desk_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_office_desk/metal_office_desk_1k.gltf",
+          "md5": "723956efef6da35ad41494efa5c3b820",
+          "bytes": 13510
+        },
+        {
+          "path": "textures/metal_office_desk_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_nor_gl_1k.jpg",
+          "md5": "bcf6793df61d9b5f097f2b9518866c45",
+          "bytes": 170875
+        },
+        {
+          "path": "textures/metal_office_desk_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_diff_1k.jpg",
+          "md5": "6a27263c95811fa902ddea6476d610e9",
+          "bytes": 470831
+        },
+        {
+          "path": "textures/metal_office_desk_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_arm_1k.jpg",
+          "md5": "fb76b1e17f07592608d3f144fce4bfce",
+          "bytes": 721614
+        },
+        {
+          "path": "metal_office_desk.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_office_desk/metal_office_desk.bin",
+          "md5": "96f258b9a64d36ca011f44de23da7c65",
+          "bytes": 229700
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            740,
+            800
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -200,
+            200
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            50,
+            150
+          ],
+          "xMm": [
+            -770,
+            -680
+          ],
+          "zMm": [
+            300,
+            390
+          ]
+        }
+      ]
+    },
+    {
+      "id": "round_wooden_table_01",
+      "kind": "desk",
+      "name": "Round Wooden Table 01",
+      "authors": [
+        {
+          "name": "Ulan Cabanilla",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/round_wooden_table_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1399.3489742279053,
+          1399.3489146232605,
+          1005.0213932991028
+        ],
+        "polycount": 8640,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "round_wooden_table_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/round_wooden_table_01/round_wooden_table_01_1k.gltf",
+          "md5": "9a2ad4a55a88ee7493a842026d944abc",
+          "bytes": 4089
+        },
+        {
+          "path": "textures/round_wooden_table_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_nor_gl_1k.jpg",
+          "md5": "3d0f124a495db5eeca16db53c188729d",
+          "bytes": 50832
+        },
+        {
+          "path": "textures/round_wooden_table_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_arm_1k.jpg",
+          "md5": "2dc3f86e564b407141c6c216760d8bb6",
+          "bytes": 134854
+        },
+        {
+          "path": "textures/round_wooden_table_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_diff_1k.jpg",
+          "md5": "4be9c5bc6b73f42541fb461c19169c56",
+          "bytes": 117911
+        },
+        {
+          "path": "round_wooden_table_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/round_wooden_table_01/round_wooden_table_01.bin",
+          "md5": "b907851fab9d7552cef8a12858acc869",
+          "bytes": 242688
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            940,
+            1010
+          ],
+          "xMm": [
+            -150,
+            150
+          ],
+          "zMm": [
+            250,
+            450
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            510,
+            590
+          ],
+          "xMm": [
+            -150,
+            150
+          ],
+          "zMm": [
+            -150,
+            150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SchoolChair_01",
+      "kind": "chair",
+      "name": "School Chair 01",
+      "authors": [
+        {
+          "name": "Ethan Place",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/SchoolChair_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          565.8532977104187,
+          675.2548813819885,
+          1006.035539903678
+        ],
+        "polycount": 5072,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "SchoolChair_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/SchoolChair_01/SchoolChair_01_1k.gltf",
+          "md5": "dea922d55d029fb99085b50196d1eec0",
+          "bytes": 2695
+        },
+        {
+          "path": "textures/SchoolChair_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_nor_gl_1k.jpg",
+          "md5": "223a0e5d115fb86cf1ae675fe73dc04a",
+          "bytes": 189532
+        },
+        {
+          "path": "textures/SchoolChair_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_diff_1k.jpg",
+          "md5": "2d5c9c77d97ba2edd5084a9d72b5dd63",
+          "bytes": 52590
+        },
+        {
+          "path": "textures/SchoolChair_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/SchoolChair_01/SchoolChair_01_arm_1k.jpg",
+          "md5": "559daea007902aae5b5d5623a34b3a13",
+          "bytes": 104994
+        },
+        {
+          "path": "SchoolChair_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/SchoolChair_01/SchoolChair_01.bin",
+          "md5": "d1f13f71f9f9979cde18c798e25dd9d3",
+          "bytes": 134912
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            350,
+            600
+          ],
+          "xMm": [
+            -100,
+            100
+          ],
+          "zMm": [
+            0,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            150,
+            300
+          ],
+          "xMm": [
+            -300,
+            -230
+          ],
+          "zMm": [
+            140,
+            270
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plastic_monobloc_chair_01",
+      "kind": "chair",
+      "name": "Plastic Monobloc Chair 01",
+      "authors": [
+        {
+          "name": "Kuutti Siitonen",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          641.8611407279968,
+          627.5919079780579,
+          879.8411972820759
+        ],
+        "polycount": 3356,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "plastic_monobloc_chair_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_1k.gltf",
+          "md5": "b0ac94e52b406e1815af47d9d84eadb4",
+          "bytes": 2892
+        },
+        {
+          "path": "plastic_monobloc_chair_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_monobloc_chair_01/plastic_monobloc_chair_01.bin",
+          "md5": "cff97136a9c4bb57c62937cbb7d33a79",
+          "bytes": 124808
+        },
+        {
+          "path": "textures/plastic_monobloc_chair_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_arm_1k.jpg",
+          "md5": "ce9271797fd8893a6c84f639f952d0b9",
+          "bytes": 634320
+        },
+        {
+          "path": "textures/plastic_monobloc_chair_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_diff_1k.jpg",
+          "md5": "c36dfe0f38d6ca1632ba426c598e6764",
+          "bytes": 560823
+        },
+        {
+          "path": "textures/plastic_monobloc_chair_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_monobloc_chair_01/plastic_monobloc_chair_01_nor_gl_1k.jpg",
+          "md5": "387f81f09c0754416298398277fb2a6d",
+          "bytes": 630024
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            350,
+            600
+          ],
+          "xMm": [
+            -100,
+            100
+          ],
+          "zMm": [
+            0,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            90,
+            140
+          ],
+          "xMm": [
+            -330,
+            -240
+          ],
+          "zMm": [
+            220,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GreenChair_01",
+      "kind": "chair",
+      "name": "Green Chair 01",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/GreenChair_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          673.0944514274597,
+          664.3875539302826,
+          1058.5118799936026
+        ],
+        "polycount": 4213,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "GreenChair_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/GreenChair_01/GreenChair_01_1k.gltf",
+          "md5": "a891e84c1aa77d8f163609b347c1b421",
+          "bytes": 2695
+        },
+        {
+          "path": "textures/GreenChair_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GreenChair_01/GreenChair_01_arm_1k.jpg",
+          "md5": "b986c428c4db443ed08f7925a08531f1",
+          "bytes": 140947
+        },
+        {
+          "path": "textures/GreenChair_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GreenChair_01/GreenChair_01_nor_gl_1k.jpg",
+          "md5": "19a8e67d3bf9153e9f68a28f1507aaee",
+          "bytes": 213507
+        },
+        {
+          "path": "textures/GreenChair_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GreenChair_01/GreenChair_01_diff_1k.jpg",
+          "md5": "7304f991bdcd2c534243bc7e86c62c43",
+          "bytes": 131727
+        },
+        {
+          "path": "GreenChair_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GreenChair_01/GreenChair_01.bin",
+          "md5": "9c84856d32c4d61b87fb5eba1f8339a3",
+          "bytes": 119168
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            350,
+            600
+          ],
+          "xMm": [
+            -120,
+            120
+          ],
+          "zMm": [
+            -50,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            60,
+            140
+          ],
+          "xMm": [
+            -330,
+            -250
+          ],
+          "zMm": [
+            240,
+            320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Sofa_01",
+      "kind": "sofa",
+      "name": "Sofa 01",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/Sofa_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1571.4675784111023,
+          658.0145359039307,
+          796.515051391907
+        ],
+        "polycount": 4101,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "Sofa_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Sofa_01/Sofa_01_1k.gltf",
+          "md5": "b5f8106d38a9e8dcb52b883663bbeed1",
+          "bytes": 2636
+        },
+        {
+          "path": "textures/Sofa_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Sofa_01/Sofa_01_diff_1k.jpg",
+          "md5": "a4d07c6c0fd696cb6fa4bd5bad1debc3",
+          "bytes": 134925
+        },
+        {
+          "path": "textures/Sofa_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Sofa_01/Sofa_01_nor_gl_1k.jpg",
+          "md5": "7e4aca2b86e09375d25182c7bd4580db",
+          "bytes": 154517
+        },
+        {
+          "path": "Sofa_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Sofa_01/Sofa_01.bin",
+          "md5": "77b6d42bd17eed825d5d65c769c71f0c",
+          "bytes": 111264
+        },
+        {
+          "path": "textures/Sofa_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Sofa_01/Sofa_01_arm_1k.jpg",
+          "md5": "c7b757edd1f5fb506341be0063b9a3eb",
+          "bytes": 114593
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            250,
+            500
+          ],
+          "xMm": [
+            250,
+            500
+          ],
+          "zMm": [
+            -50,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            20,
+            100
+          ],
+          "xMm": [
+            -800,
+            -710
+          ],
+          "zMm": [
+            240,
+            330
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa_02",
+      "kind": "sofa",
+      "name": "Sofa 02",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/sofa_02",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1807.1673512458801,
+          817.7513778209686,
+          709.4888985157013
+        ],
+        "polycount": 2728,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "sofa_02_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sofa_02/sofa_02_1k.gltf",
+          "md5": "ec2590dc8433a523d0fe9e507766c16f",
+          "bytes": 4183
+        },
+        {
+          "path": "textures/sofa_02_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg",
+          "md5": "0452c7d8dd3ef414d5ed3055085028a1",
+          "bytes": 86514
+        },
+        {
+          "path": "textures/sofa_02_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_arm_1k.jpg",
+          "md5": "78799d978a1117ba83dbffed9af0fa33",
+          "bytes": 121752
+        },
+        {
+          "path": "textures/sofa_02_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_nor_gl_1k.jpg",
+          "md5": "968528a369bced172d34275dba5aebf1",
+          "bytes": 139858
+        },
+        {
+          "path": "sofa_02.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/sofa_02/sofa_02.bin",
+          "md5": "024d6f57a7c2ee7915430cd6e1c2651e",
+          "bytes": 74864
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            250,
+            500
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            0,
+            200
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            10,
+            60
+          ],
+          "xMm": [
+            -810,
+            -750
+          ],
+          "zMm": [
+            350,
+            410
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa_03",
+      "kind": "sofa",
+      "name": "Sofa 03",
+      "authors": [
+        {
+          "name": "Fran Calvente",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/sofa_03",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          2731.17733001709,
+          925.0842034816742,
+          1118.2640366605483
+        ],
+        "polycount": 8004,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "sofa_03_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sofa_03/sofa_03_1k.gltf",
+          "md5": "27f31e0500c2dd83a21fd3339ade7821",
+          "bytes": 4465
+        },
+        {
+          "path": "textures/sofa_03_rough_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_03/sofa_03_rough_1k.jpg",
+          "md5": "c3fe733eb2cef0424d5530e067518d60",
+          "bytes": 170206
+        },
+        {
+          "path": "sofa_03.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/sofa_03/sofa_03.bin",
+          "md5": "aeebfb9aed3b40300b0fb73f0e27830e",
+          "bytes": 228984
+        },
+        {
+          "path": "textures/sofa_03_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_03/sofa_03_diff_1k.jpg",
+          "md5": "1f33a1431d98e1560a04b661e786b45b",
+          "bytes": 151815
+        },
+        {
+          "path": "textures/sofa_03_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_03/sofa_03_nor_gl_1k.jpg",
+          "md5": "dec3ec9d5d1ad2abf260e58b67e5cd0e",
+          "bytes": 112563
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            400,
+            700
+          ],
+          "xMm": [
+            -200,
+            200
+          ],
+          "zMm": [
+            0,
+            200
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            15,
+            60
+          ],
+          "xMm": [
+            -1150,
+            -1000
+          ],
+          "zMm": [
+            310,
+            460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wooden_display_shelves_01",
+      "kind": "shelf",
+      "name": "Wooden Display Shelves 01",
+      "authors": [
+        {
+          "name": "James Ray Cock",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/wooden_display_shelves_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1077.760934829712,
+          371.50970101356506,
+          1556.1838150024414
+        ],
+        "polycount": 3174,
+        "frontYawDeg": 90,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "wooden_display_shelves_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_display_shelves_01/wooden_display_shelves_01_1k.gltf",
+          "md5": "e807901382c7223238c5c3fd5bad5d8e",
+          "bytes": 6795
+        },
+        {
+          "path": "textures/wooden_display_shelves_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_arm_1k.jpg",
+          "md5": "526dc6c49a7ce366b61f04ab794107ee",
+          "bytes": 164353
+        },
+        {
+          "path": "textures/wooden_display_shelves_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_nor_gl_1k.jpg",
+          "md5": "696f1c48d08ffcc4bfc90e4aabc91286",
+          "bytes": 54739
+        },
+        {
+          "path": "wooden_display_shelves_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_display_shelves_01/wooden_display_shelves_01.bin",
+          "md5": "d26e27c0c3a7c6b247b220a49379298f",
+          "bytes": 105988
+        },
+        {
+          "path": "textures/wooden_display_shelves_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_diff_1k.jpg",
+          "md5": "b3f7519052957a3f0199e5fcd742a0b6",
+          "bytes": 139254
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            1500,
+            1560
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -100,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wooden_bookshelf_worn",
+      "kind": "shelf",
+      "name": "Wooden Bookshelf Worn",
+      "authors": [
+        {
+          "name": "Ulan Cabanilla",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1373.95179271698,
+          581.3020169734955,
+          2063.442051410675
+        ],
+        "polycount": 10106,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "wooden_bookshelf_worn_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+          "md5": "f8bb25dfb3c646e5c4f420d800276928",
+          "bytes": 2849
+        },
+        {
+          "path": "textures/wooden_bookshelf_worn_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_nor_gl_1k.jpg",
+          "md5": "0e6f33c00eec432dd17178a4e5feb4f2",
+          "bytes": 993276
+        },
+        {
+          "path": "wooden_bookshelf_worn.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_bookshelf_worn/wooden_bookshelf_worn.bin",
+          "md5": "3842de1943f58cdafb3a25d384b2400f",
+          "bytes": 267964
+        },
+        {
+          "path": "textures/wooden_bookshelf_worn_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_arm_1k.jpg",
+          "md5": "7252efe4bd18f6dfdc014a9f4ccdf065",
+          "bytes": 713979
+        },
+        {
+          "path": "textures/wooden_bookshelf_worn_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_diff_1k.jpg",
+          "md5": "8f92c92e6473010e7df9b11f32d1234a",
+          "bytes": 799126
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            2000,
+            2070
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -150,
+            150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "painted_wooden_shelves",
+      "kind": "shelf",
+      "name": "Painted Wooden Shelves",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/painted_wooden_shelves",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          511.115700006485,
+          367.09491535348883,
+          1125.072093855124
+        ],
+        "polycount": 524,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "painted_wooden_shelves_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_shelves/painted_wooden_shelves_1k.gltf",
+          "md5": "00af5933b9b5abbc4cad88eede28225c",
+          "bytes": 2858
+        },
+        {
+          "path": "textures/painted_wooden_shelves_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_nor_gl_1k.jpg",
+          "md5": "2a1f2f0dd9fd556ca8809fd7a133bf3d",
+          "bytes": 843073
+        },
+        {
+          "path": "painted_wooden_shelves.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_shelves/painted_wooden_shelves.bin",
+          "md5": "964b327c4effc165624d160cdf2ee96c",
+          "bytes": 20680
+        },
+        {
+          "path": "textures/painted_wooden_shelves_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_arm_1k.jpg",
+          "md5": "e97521e691aa2c5c15fa5634e7bdef8a",
+          "bytes": 734506
+        },
+        {
+          "path": "textures/painted_wooden_shelves_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_shelves/painted_wooden_shelves_diff_1k.jpg",
+          "md5": "42dc5354c0626a2e13619f8df6fc260f",
+          "bytes": 509573
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            690,
+            760
+          ],
+          "xMm": [
+            -120,
+            120
+          ],
+          "zMm": [
+            -160,
+            -20
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GothicCommode_01",
+      "kind": "chest",
+      "name": "Gothic Commode 01",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/GothicCommode_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1201.4026641845703,
+          580.6596577167511,
+          1212.042630148815
+        ],
+        "polycount": 3897,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "GothicCommode_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/GothicCommode_01/GothicCommode_01_1k.gltf",
+          "md5": "491a4bb1c267ecd9f6592c55308a5286",
+          "bytes": 7054
+        },
+        {
+          "path": "textures/GothicCommode_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCommode_01/GothicCommode_01_arm_1k.jpg",
+          "md5": "b4eacccbd3add26eb3c714ea8585a90d",
+          "bytes": 173750
+        },
+        {
+          "path": "textures/GothicCommode_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCommode_01/GothicCommode_01_nor_gl_1k.jpg",
+          "md5": "98f49cd397fc5ee4e95e7c33eef140f9",
+          "bytes": 148711
+        },
+        {
+          "path": "GothicCommode_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicCommode_01/GothicCommode_01.bin",
+          "md5": "4f691c34556ea46dd5bc59833e2d5ae9",
+          "bytes": 135224
+        },
+        {
+          "path": "textures/GothicCommode_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicCommode_01/GothicCommode_01_diff_1k.jpg",
+          "md5": "f4a5fb099986a9627f675efe1b77ae10",
+          "bytes": 139422
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            1150,
+            1215
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -150,
+            150
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            60,
+            140
+          ],
+          "xMm": [
+            -590,
+            -480
+          ],
+          "zMm": [
+            170,
+            280
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ClassicNightstand_01",
+      "kind": "chest",
+      "name": "Classic Nightstand 01",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/ClassicNightstand_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          567.7522718906403,
+          424.192875623703,
+          699.9649838462041
+        ],
+        "polycount": 2002,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "ClassicNightstand_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ClassicNightstand_01/ClassicNightstand_01_1k.gltf",
+          "md5": "8c2c91db450dd05773d052450e5b5816",
+          "bytes": 2754
+        },
+        {
+          "path": "textures/ClassicNightstand_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ClassicNightstand_01/ClassicNightstand_01_arm_1k.jpg",
+          "md5": "c935951f5c188a202957753dd42b2e70",
+          "bytes": 111670
+        },
+        {
+          "path": "ClassicNightstand_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/ClassicNightstand_01/ClassicNightstand_01.bin",
+          "md5": "a97360812af4796a6abf592b4f893b51",
+          "bytes": 68684
+        },
+        {
+          "path": "textures/ClassicNightstand_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ClassicNightstand_01/ClassicNightstand_01_nor_gl_1k.jpg",
+          "md5": "2238bf1c92152c6650cc3e45263e8b3d",
+          "bytes": 154306
+        },
+        {
+          "path": "textures/ClassicNightstand_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ClassicNightstand_01/ClassicNightstand_01_diff_1k.jpg",
+          "md5": "5c4482658007e18e9c73666e44b955b7",
+          "bytes": 107526
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            660,
+            705
+          ],
+          "xMm": [
+            -150,
+            150
+          ],
+          "zMm": [
+            -120,
+            120
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            60,
+            120
+          ],
+          "xMm": [
+            -290,
+            -215
+          ],
+          "zMm": [
+            140,
+            220
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vintage_wooden_drawer_01",
+      "kind": "chest",
+      "name": "Vintage Wooden Drawer 01",
+      "authors": [
+        {
+          "name": "James Ray Cock",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/vintage_wooden_drawer_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1715.1139974594116,
+          1006.912887096405,
+          1090.839296579361
+        ],
+        "polycount": 5184,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "vintage_wooden_drawer_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf",
+          "md5": "88e36661f5a778b4b5b2c4a3715c4e11",
+          "bytes": 11781
+        },
+        {
+          "path": "textures/vintage_wooden_drawer_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_wooden_drawer_01/vintage_wooden_drawer_01_nor_gl_1k.jpg",
+          "md5": "7210d2ca1ee093feb03758e21589c04f",
+          "bytes": 543379
+        },
+        {
+          "path": "textures/vintage_wooden_drawer_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_wooden_drawer_01/vintage_wooden_drawer_01_diff_1k.jpg",
+          "md5": "983becd2ca5b299d5ff79b25cafbd78e",
+          "bytes": 658616
+        },
+        {
+          "path": "textures/vintage_wooden_drawer_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_wooden_drawer_01/vintage_wooden_drawer_01_arm_1k.jpg",
+          "md5": "c51e23395d1dac759b4e433a54e8f934",
+          "bytes": 685803
+        },
+        {
+          "path": "vintage_wooden_drawer_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/vintage_wooden_drawer_01/vintage_wooden_drawer_01.bin",
+          "md5": "61ea9192d2199cd76f54623942b5bde4",
+          "bytes": 187680
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            960,
+            1095
+          ],
+          "xMm": [
+            -400,
+            400
+          ],
+          "zMm": [
+            -300,
+            200
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            20,
+            80
+          ],
+          "xMm": [
+            -870,
+            -740
+          ],
+          "zMm": [
+            260,
+            390
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GothicBed_01",
+      "kind": "bed",
+      "name": "Gothic Bed 01",
+      "authors": [
+        {
+          "name": "Kirill Sannikov",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/GothicBed_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1493.751883506775,
+          2039.9999022483826,
+          1533.8402975614968
+        ],
+        "polycount": 18741,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "GothicBed_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/GothicBed_01/GothicBed_01_1k.gltf",
+          "md5": "0635fcafb5d406ed9b10655a91f1eabb",
+          "bytes": 2683
+        },
+        {
+          "path": "textures/GothicBed_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicBed_01/GothicBed_01_diff_1k.jpg",
+          "md5": "d716199b889debf74c6fb2a8435f3625",
+          "bytes": 116672
+        },
+        {
+          "path": "textures/GothicBed_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicBed_01/GothicBed_01_nor_gl_1k.jpg",
+          "md5": "053bdd651a8cfe4e271c59976bd7c646",
+          "bytes": 196568
+        },
+        {
+          "path": "GothicBed_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicBed_01/GothicBed_01.bin",
+          "md5": "6311b36b274a2062e20083631acddd18",
+          "bytes": 658648
+        },
+        {
+          "path": "textures/GothicBed_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/GothicBed_01/GothicBed_01_arm_1k.jpg",
+          "md5": "a4e48dc5745de68a3ae2d68ba7a48f97",
+          "bytes": 180642
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            300,
+            600
+          ],
+          "xMm": [
+            -400,
+            400
+          ],
+          "zMm": [
+            -500,
+            500
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            100,
+            190
+          ],
+          "xMm": [
+            -700,
+            -620
+          ],
+          "zMm": [
+            -1020,
+            -940
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vintage_day_bed",
+      "kind": "bed",
+      "name": "Vintage Day Bed",
+      "authors": [
+        {
+          "name": "Aron Łyczek",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/vintage_day_bed",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          1972.5552201271057,
+          854.77614402771,
+          1127.3465404283343
+        ],
+        "polycount": 2715,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "vintage_day_bed_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_day_bed/vintage_day_bed_1k.gltf",
+          "md5": "1e252681b0bfdbe4aff997f52ea95101",
+          "bytes": 2791
+        },
+        {
+          "path": "textures/vintage_day_bed_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_day_bed/vintage_day_bed_nor_gl_1k.jpg",
+          "md5": "273b3d446777942c7df2154465789777",
+          "bytes": 856688
+        },
+        {
+          "path": "textures/vintage_day_bed_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_day_bed/vintage_day_bed_diff_1k.jpg",
+          "md5": "240104a7390e20898a234297b9030fac",
+          "bytes": 807128
+        },
+        {
+          "path": "textures/vintage_day_bed_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_day_bed/vintage_day_bed_arm_1k.jpg",
+          "md5": "d7278e9bb05a5e612a71ef7b493e0be9",
+          "bytes": 678880
+        },
+        {
+          "path": "vintage_day_bed.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/vintage_day_bed/vintage_day_bed.bin",
+          "md5": "845d084810f5361db23508b3903a0d45",
+          "bytes": 80292
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "seatHeightM",
+          "heightMm": [
+            400,
+            700
+          ],
+          "xMm": [
+            -400,
+            0
+          ],
+          "zMm": [
+            -50,
+            200
+          ]
+        },
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            20,
+            60
+          ],
+          "xMm": [
+            -980,
+            -910
+          ],
+          "zMm": [
+            -320,
+            -240
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modern_ceiling_lamp_01",
+      "kind": "lamp",
+      "name": "Modern Ceiling Lamp 01",
+      "authors": [
+        {
+          "name": "James Ray Cock",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          431.6493272781372,
+          431.6607564687729,
+          951.5514969825745
+        ],
+        "polycount": 5602,
+        "frontYawDeg": 0,
+        "armOcclusion": false
+      },
+      "files": [
+        {
+          "path": "modern_ceiling_lamp_01_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf",
+          "md5": "b85c212ffcc2cb9c74b9e68f314fec3b",
+          "bytes": 6177
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_arm_1k.jpg",
+          "md5": "6667aa4091a273a041715dccd3b83bc8",
+          "bytes": 124022
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_diff_1k.jpg",
+          "md5": "7197acc141761c4c417023b9fb58db95",
+          "bytes": 79705
+        },
+        {
+          "path": "modern_ceiling_lamp_01.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_ceiling_lamp_01/modern_ceiling_lamp_01.bin",
+          "md5": "48b86e7e6db78e6d3dfd85b765c3ab68",
+          "bytes": 146828
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_nor_gl_1k.jpg",
+          "md5": "f3ebd90aa565968ce1faf25a03b1f912",
+          "bytes": 79333
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            500,
+            800
+          ],
+          "xMm": [
+            -30,
+            30
+          ],
+          "zMm": [
+            -30,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "id": "industrial_pipe_lamp",
+      "kind": "lamp",
+      "name": "Industrial Pipe Lamp",
+      "authors": [
+        {
+          "name": "Mateusz Sadek",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/industrial_pipe_lamp",
+      "shape": {
+        "kind": "polyhaven-gltf",
+        "dimensionsMm": [
+          182.99034982919693,
+          262.07105815410614,
+          364.1493618488312
+        ],
+        "polycount": 8626,
+        "frontYawDeg": 0,
+        "armOcclusion": true
+      },
+      "files": [
+        {
+          "path": "industrial_pipe_lamp_1k.gltf",
+          "role": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/industrial_pipe_lamp/industrial_pipe_lamp_1k.gltf",
+          "md5": "d8bbade589e987381efdab60b09edfa8",
+          "bytes": 7419
+        },
+        {
+          "path": "textures/industrial_pipe_lamp_emission_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_pipe_lamp/industrial_pipe_lamp_emission_1k.jpg",
+          "md5": "2e2f1069b18bee34dba2bf9999f3d46d",
+          "bytes": 26599
+        },
+        {
+          "path": "textures/industrial_pipe_lamp_nor_gl_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_pipe_lamp/industrial_pipe_lamp_nor_gl_1k.jpg",
+          "md5": "0c32b4fc551b8fc15f2439905707398a",
+          "bytes": 602864
+        },
+        {
+          "path": "textures/industrial_pipe_lamp_diff_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_pipe_lamp/industrial_pipe_lamp_diff_1k.jpg",
+          "md5": "59d8793b0be49c50a7dcf239b5978386",
+          "bytes": 716999
+        },
+        {
+          "path": "textures/industrial_pipe_lamp_arm_1k.jpg",
+          "role": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_pipe_lamp/industrial_pipe_lamp_arm_1k.jpg",
+          "md5": "f8b38078596d89f70e3dc6e4320f03c0",
+          "bytes": 771842
+        },
+        {
+          "path": "industrial_pipe_lamp.bin",
+          "role": "buffer",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/industrial_pipe_lamp/industrial_pipe_lamp.bin",
+          "md5": "57b3afbb3332f86cfb3a693f3759c4f4",
+          "bytes": 282476
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "legThicknessM",
+          "heightMm": [
+            150,
+            210
+          ],
+          "xMm": [
+            -40,
+            40
+          ],
+          "zMm": [
+            -130,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dirty_carpet",
+      "kind": "rug",
+      "name": "Dirty Carpet",
+      "authors": [
+        {
+          "name": "Rohit Seervi",
+          "role": "All"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/dirty_carpet",
+      "shape": {
+        "kind": "self-made-slab",
+        "widthMm": 2000,
+        "depthMm": 1400,
+        "thicknessMm": 10,
+        "textureTileMm": [
+          599.9999046325684,
+          599.9999046325684
+        ]
+      },
+      "files": [
+        {
+          "path": "dirty_carpet_diff_1k.jpg",
+          "role": "diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_diff_1k.jpg",
+          "md5": "97c0a4b94e5660c117cc511b240aa3b3",
+          "bytes": 978020
+        },
+        {
+          "path": "dirty_carpet_nor_gl_1k.jpg",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_nor_gl_1k.jpg",
+          "md5": "f6835454628831b0d8feceba6202e7a1",
+          "bytes": 1089297
+        },
+        {
+          "path": "dirty_carpet_rough_1k.jpg",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_rough_1k.jpg",
+          "md5": "c2862c2725bddaa3ad6bbf5eb0ccb9d8",
+          "bytes": 434062
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            -1,
+            20
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -300,
+            300
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floral_jacquard",
+      "kind": "rug",
+      "name": "Floral Jacquard",
+      "authors": [
+        {
+          "name": "colormass",
+          "role": "Photography"
+        },
+        {
+          "name": "Rico Cilliers",
+          "role": "Processing"
+        }
+      ],
+      "license": "CC0-1.0",
+      "page": "https://polyhaven.com/a/floral_jacquard",
+      "shape": {
+        "kind": "self-made-slab",
+        "widthMm": 1600,
+        "depthMm": 2300,
+        "thicknessMm": 8,
+        "textureTileMm": [
+          252.9498182468769,
+          383.59999656677246
+        ]
+      },
+      "files": [
+        {
+          "path": "floral_jacquard_diff_1k.jpg",
+          "role": "diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floral_jacquard/floral_jacquard_diff_1k.jpg",
+          "md5": "465b278aab165f032234a462f8ce75e6",
+          "bytes": 1338234
+        },
+        {
+          "path": "floral_jacquard_nor_gl_1k.jpg",
+          "role": "normal",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floral_jacquard/floral_jacquard_nor_gl_1k.jpg",
+          "md5": "313038660aa5ee7d76e76626b97af498",
+          "bytes": 1483519
+        },
+        {
+          "path": "floral_jacquard_rough_1k.jpg",
+          "role": "roughness",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floral_jacquard/floral_jacquard_rough_1k.jpg",
+          "md5": "52eda71bfa0c06a39371b86c3bfdea3b",
+          "bytes": 1283819
+        }
+      ],
+      "partCuts": [
+        {
+          "part": "topThicknessM",
+          "heightMm": [
+            -1,
+            20
+          ],
+          "xMm": [
+            -300,
+            300
+          ],
+          "zMm": [
+            -300,
+            300
+          ]
+        }
+      ]
+    }
+  ]
+}

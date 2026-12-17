@@ -1,137 +1,102 @@
-// Issue #59 の条件 1: 21 個が種類ごとの数どおりにあり、全部の許諾が CC0。
-// 一覧の札だけでなく、種から作った正解の種類と許諾も数え直す。写真の 3 条件の混ざり方と、入れる寸法の誤差も見る。
-// 3 条件は札の数だけでなく、影の正解・レンズの長さ・描いた絵の背景の 3 つで、条件どおりに描き分けたかを確かめる。
+// Issue #59 の条件 1: 作り物の家具 21 個が種類ごとの数どおりにあり、写真の 3 条件が 7 個ずつ混ざる。
+// 2026-12-16 の依頼者の指示で、形は本物の CC0 の立体（Poly Haven）に替えた。一覧の行が目録の立体を 1 つずつ指し、
+// 種類に要る部品の切り方（partCuts）が目録にそろうかも見る。一覧と目録だけを読むので、置き場（.cache）が無くても回る。
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readCc0Manifest } from "../../scripts/cc0-furniture-cache.ts";
+import { parseCc0Manifest } from "../../src/synthetic/cc0/manifest.ts";
 import { FURNITURE_CATALOG } from "../../src/synthetic/furniture-catalog.ts";
-import { buildFurnitureTruth } from "../../src/synthetic/furniture-generator.ts";
-import { renderFurnitureView } from "../../src/synthetic/furniture-render.ts";
-import type { FurnitureKind, FurnitureTruth, PhotoCondition, SizeTruth } from "../../src/synthetic/furniture-types.ts";
+import { REQUIRED_PARTS_BY_KIND } from "../../src/synthetic/furniture-truth-check.ts";
+import type { FurnitureKind, PhotoCondition } from "../../src/synthetic/furniture-types.ts";
 
 // 仕様書 8 章の内訳。一覧の側の定数を使わず、ここに書き写して突き合わせる
-const SPEC_COUNTS: Readonly<Record<FurnitureKind, number>> = {
-  desk: 3,
-  chair: 3,
-  sofa: 3,
-  shelf: 3,
-  chest: 3,
-  bed: 2,
-  lamp: 2,
-  rug: 2,
-};
+const SPEC_COUNTS: Readonly<Record<FurnitureKind, number>> = { desk: 3, chair: 3, sofa: 3, shelf: 3, chest: 3, bed: 2, lamp: 2, rug: 2 };
 const SPEC_TOTAL = 21;
-const SPEC_LICENSE = "CC0-1.0";
 const CONDITIONS: readonly PhotoCondition[] = ["white-background", "drop-shadow", "telephoto"];
 const PER_CONDITION = 7;
-// 入れる寸法の誤差は 1cm まで。丸めの誤差だけを足して比べる
-const LABEL_ERROR_LIMIT_M = 0.01 + 1e-9;
-const CM_PER_M = 100;
-// 誤差を実際に足したかを見る下限。63 個の値の最大が 0.5cm 未満なら、足していないのと同じと見る
-const LABEL_ERROR_FLOOR_M = 0.005;
-// 仕様書 8 章のレンズ（35mm 換算）。標準は 50mm、望遠は 150mm。35mm 判の横幅 36mm を画像の幅に合わせる
-const STANDARD_LENS_MM = 50;
-const TELEPHOTO_LENS_MM = 150;
-const FULL_FRAME_WIDTH_MM = 36;
-const FOCAL_TOLERANCE_PX = 1e-9;
-const WHITE_RGB = [255, 255, 255] as const;
-const RGB_CHANNELS = 3;
-const BLUE = 2;
 
-const truths: readonly FurnitureTruth[] = FURNITURE_CATALOG.map((entry) => buildFurnitureTruth(entry));
-const SIZE_KEYS: readonly (keyof SizeTruth)[] = ["widthM", "depthM", "heightM"];
+const manifest = readCc0Manifest();
 
 describe("作り物の家具 21 個の内訳（Issue #59 の条件 1）", () => {
-  it("全部で 21 個あり、ID と種が重ならない", () => {
+  it("全部で 21 個あり、ID と種と立体が重ならない", () => {
     assert.equal(FURNITURE_CATALOG.length, SPEC_TOTAL);
-    assert.equal(new Set(FURNITURE_CATALOG.map((entry) => entry.id)).size, SPEC_TOTAL);
-    assert.equal(new Set(FURNITURE_CATALOG.map((entry) => entry.seed)).size, SPEC_TOTAL);
+    for (const key of ["id", "seed", "assetId"] as const) {
+      assert.equal(new Set(FURNITURE_CATALOG.map((entry) => entry[key])).size, SPEC_TOTAL, `${key} が重なる`);
+    }
   });
 
   it("種類ごとの数が、机 3・椅子 3・ソファ 3・棚 3・たんす 3・ベッド 2・照明 2・敷物 2", () => {
-    for (const [kind, count] of Object.entries(SPEC_COUNTS)) {
-      assert.equal(FURNITURE_CATALOG.filter((entry) => entry.kind === kind).length, count, `一覧の ${kind}`);
-      assert.equal(truths.filter((truth) => truth.kind === kind).length, count, `正解の ${kind}`);
-    }
+    const counts = new Map<string, number>();
+    for (const entry of FURNITURE_CATALOG) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
+    assert.deepEqual(Object.fromEntries(counts), SPEC_COUNTS);
   });
 
-  it("同じ種類の中で、形の型が重ならない", () => {
-    for (const kind of Object.keys(SPEC_COUNTS)) {
-      const variants = FURNITURE_CATALOG.filter((entry) => entry.kind === kind).map((entry) => entry.variant);
-      assert.equal(new Set(variants).size, variants.length, kind);
+  it("どの行も目録の立体を指し、種類が目録と同じ。目録の 21 個を 1 回ずつ使う", () => {
+    for (const entry of FURNITURE_CATALOG) {
+      const asset = manifest.assets.find((candidate) => candidate.id === entry.assetId);
+      assert.ok(asset !== undefined, `${entry.id} の ${entry.assetId} が目録に無い`);
+      assert.equal(asset.kind, entry.kind, entry.id);
     }
+    assert.deepEqual(manifest.assets.map((asset) => asset.id).sort(), FURNITURE_CATALOG.map((entry) => entry.assetId).sort());
   });
 
-  it("一覧と正解の許諾の欄が、21 個とも CC0 で、出どころが書いてある", () => {
-    const licenses = [...FURNITURE_CATALOG.map((entry) => entry.license), ...truths.map((truth) => truth.license)];
-    assert.equal(licenses.length, SPEC_TOTAL * 2);
-    for (const license of licenses) {
-      assert.equal(license.spdx, SPEC_LICENSE);
-      assert.ok(license.source.length > 0, "出どころが空");
-      const isExternal = license.origin === "external";
-      if (isExternal) assert.match(license.source, /^https:\/\//, "外から取った物は、出どころの URL を持つ");
-    }
+  it("形は、Poly Haven の立体が 19 個、自作の板に CC0 の布の模様を貼った敷物が 2 個", () => {
+    const shapeOf = (assetId: string): string | undefined => manifest.assets.find((asset) => asset.id === assetId)?.shape.kind;
+    const rugs = FURNITURE_CATALOG.filter((entry) => shapeOf(entry.assetId) === "self-made-slab");
+    assert.equal(FURNITURE_CATALOG.filter((entry) => shapeOf(entry.assetId) === "polyhaven-gltf").length, SPEC_TOTAL - SPEC_COUNTS.rug);
+    assert.deepEqual(rugs.map((entry) => entry.kind), ["rug", "rug"]);
   });
 });
 
-describe("写真の 3 条件と、入れる寸法の誤差（Issue #59 の条件 1）", () => {
+describe("写真の 3 条件（Issue #59 の条件 1）", () => {
   it("白い背景・足した影・望遠が 7 個ずつで、3 個ある種類には 3 つとも入り、2 個の種類は 2 つが違う", () => {
     for (const condition of CONDITIONS) {
-      assert.equal(truths.filter((truth) => truth.condition === condition).length, PER_CONDITION, condition);
+      assert.equal(FURNITURE_CATALOG.filter((entry) => entry.condition === condition).length, PER_CONDITION, condition);
     }
     for (const [kind, count] of Object.entries(SPEC_COUNTS)) {
-      const conditions = new Set(truths.filter((truth) => truth.kind === kind).map((truth) => truth.condition));
-      assert.equal(conditions.size, count, kind);
+      const conditions = new Set(FURNITURE_CATALOG.filter((entry) => entry.kind === kind).map((entry) => entry.condition));
+      assert.equal(conditions.size, count, `${kind} の条件が重なる`);
     }
-  });
-
-  it("入れる寸法は、正解から 1cm 以内にずれていて、ずれが 0 ばかりではない", () => {
-    const errors = truths.flatMap((truth) => SIZE_KEYS.map((key) => Math.abs(truth.labelledSize[key] - truth.size[key])));
-    assert.equal(errors.length, SPEC_TOTAL * SIZE_KEYS.length);
-    const tooLarge = errors.filter((error) => error > LABEL_ERROR_LIMIT_M);
-    assert.deepEqual(tooLarge, [], `1cm を超えた誤差 ${tooLarge.map((error) => (error * CM_PER_M).toFixed(2)).join("、")}cm`);
-    assert.ok(Math.max(...errors) >= LABEL_ERROR_FLOOR_M, "誤差がほとんど足されていない");
   });
 });
 
-// 家具の外（mask が 0）で、白でない画素の数
-const countNonWhiteBackground = (rgb: Uint8Array, mask: Uint8Array): number => {
-  let count = 0;
-  for (let pixel = 0; pixel < mask.length; pixel += 1) {
-    if (mask[pixel] === 1) continue;
-    const offset = pixel * RGB_CHANNELS;
-    const isWhite = rgb[offset] === WHITE_RGB[0] && rgb[offset + 1] === WHITE_RGB[1] && rgb[offset + BLUE] === WHITE_RGB[BLUE];
-    if (!isWhite) count += 1;
-  }
-  return count;
-};
-
-describe("写真の 3 条件の描き分け（Issue #59 の条件 1）", () => {
-  it("背景は 21 個とも白で、影の正解（backdrop.shadow）を持つのは足した影の 7 個だけ", () => {
-    for (const truth of truths) {
-      assert.deepEqual(truth.backdrop.rgb, WHITE_RGB, truth.id);
-      assert.equal(truth.backdrop.shadow !== null, truth.condition === "drop-shadow", `${truth.id}（${truth.condition}）の影`);
-    }
-    assert.equal(truths.filter((truth) => truth.backdrop.shadow !== null).length, PER_CONDITION);
-  });
-
-  it("レンズは、望遠の 7 個だけが 8 方向とも 150mm で、ほかの 14 個は 50mm。焦点の画素数もレンズと合う", () => {
-    for (const truth of truths) {
-      const expectedMm = truth.condition === "telephoto" ? TELEPHOTO_LENS_MM : STANDARD_LENS_MM;
-      for (const view of truth.views) {
-        const { lensMm, focalPx, imageWidthPx } = view.camera;
-        assert.equal(lensMm, expectedMm, `${truth.id}（${truth.condition}）の ${String(view.index)} 番`);
-        assert.ok(Math.abs(focalPx - (lensMm * imageWidthPx) / FULL_FRAME_WIDTH_MM) < FOCAL_TOLERANCE_PX, `${truth.id} の焦点`);
+describe("部品の切り方の指定（Issue #59 の部品の正解）", () => {
+  it("21 個とも、種類に要る部品の切り方が目録にちょうどそろい、範囲は下の端が上の端より小さい", () => {
+    let cuts = 0;
+    for (const entry of FURNITURE_CATALOG) {
+      const asset = manifest.assets.find((candidate) => candidate.id === entry.assetId);
+      assert.ok(asset !== undefined);
+      assert.deepEqual(asset.partCuts.map((cut) => cut.part).sort(), [...REQUIRED_PARTS_BY_KIND[entry.kind]].sort(), entry.id);
+      for (const cut of asset.partCuts) {
+        for (const range of [cut.heightMm, cut.xMm, cut.zMm]) assert.ok(range[0] < range[1], `${entry.id} の ${cut.part}`);
+        cuts += 1;
       }
     }
+    // 机 3×2・椅子 3×2・ソファ 3×2・棚 3×1・たんす 3×2・ベッド 2×2・照明 2×1・敷物 2×1
+    assert.equal(cuts, 35);
   });
 
-  it("0 番の向きを描くと、家具の外の白でない画素が、足した影の 7 個では 1 個以上あり、ほかの 14 個では 0 個", () => {
-    for (const truth of truths) {
-      const { photo, mask } = renderFurnitureView(truth, 0);
-      const nonWhite = countNonWhiteBackground(photo.rgb, mask);
-      const label = `${truth.id}（${truth.condition}）の背景の白でない画素 ${String(nonWhite)} 個`;
-      if (truth.condition === "drop-shadow") assert.ok(nonWhite > 0, label);
-      else assert.equal(nonWhite, 0, label);
-    }
+  it("天板の厚み・脚の太さ・座面の高さの 3 つが、どれも 1 種類以上で要る", () => {
+    const used = new Set(Object.values(REQUIRED_PARTS_BY_KIND).flat());
+    assert.deepEqual([...used].sort(), ["legThicknessM", "seatHeightM", "topThicknessM"]);
+  });
+
+  it("目録の切り方の部品の名前が違うか、同じ部品が 2 度あるか、範囲が小さい順の数 2 つでなければ、読まずに止まる", () => {
+    const raw: unknown = JSON.parse(JSON.stringify(manifest));
+    const withCuts = (partCuts: unknown): unknown => {
+      // raw は目録を読んで JSON に戻した物なので、assets の並びを持つ形が決まっている
+      const copy = structuredClone(raw) as { assets: { partCuts: unknown }[] };
+      const [first] = copy.assets;
+      assert.ok(first !== undefined);
+      first.partCuts = partCuts;
+      return copy;
+    };
+    const cut = { part: "topThicknessM", heightMm: [700, 760], xMm: [-100, 100], zMm: [-100, 100] };
+    assert.doesNotThrow(() => parseCc0Manifest(withCuts([cut])));
+    assert.throws(() => parseCc0Manifest(withCuts([{ ...cut, part: "armHeightM" }])), /partCuts\[0\]\.part/);
+    assert.throws(() => parseCc0Manifest(withCuts([cut, cut])), /同じ部品/);
+    assert.throws(() => parseCc0Manifest(withCuts([{ ...cut, heightMm: [700] }])), /heightMm/);
+    assert.throws(() => parseCc0Manifest(withCuts([{ ...cut, xMm: [100, -100] }])), /xMm/);
+    assert.throws(() => parseCc0Manifest(withCuts(undefined)), /partCuts/);
   });
 });
