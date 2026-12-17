@@ -14,10 +14,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json",
     "lint": "eslint . --max-warnings 0",
-    "test": "npm run test:unit && npm run test:screen",
+    "test": "npm run check:promises && npm run test:unit && npm run test:screen",
     "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
     "test:screen": "playwright test --trace off",
     "check:parts": "node scripts/check-parts.ts",
+    "check:promises": "node scripts/check-promises.ts",
     "check:size": "node scripts/measure-initial-js.ts",
     "fetch:furniture": "node scripts/fetch-cc0-furniture.ts"
   },
