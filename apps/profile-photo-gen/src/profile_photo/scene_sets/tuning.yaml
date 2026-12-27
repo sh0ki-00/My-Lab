@@ -1,0 +1,70 @@
+# 設定を決めるための、調整用の 5 場面（仕様書 5 章・8 章）。固定して使い、比べる途中で変えない。
+# prompt は土台のモデルに渡す英語の説明文。{person} は、本人を指す語に置き換える。
+format_version: 1
+scenes:
+  - id: station-square-night
+    place: 駅前の広場、夜
+    light: 左の街灯が白く、右側は暗い
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    background:
+      - {name: 街灯, side: 左, depth: 奥, kind: 大きな灯り}
+      - {name: 歩く人の影, side: 右, depth: 奥, kind: ふつうの物}
+    prompt: >-
+      Candid photo of {person} from the waist up in a station square at night, slightly
+      right of center. One white street lamp behind on the left, the right side of the
+      face dark. Motion-blurred passers-by far behind without visible faces. Black coat.
+      Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise
+      in the shadows.
+  - id: soba-shop-night
+    place: そば屋の店内の卓、夜
+    light: 天井の丸い灯りが 1 つ、少し左上から当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 壁の品書き, side: 右, depth: 奥, kind: 目立つ物}
+      - {name: 湯のみ, side: 左, depth: 手前, kind: ふつうの物}
+    prompt: >-
+      Candid photo of {person} from the waist up at a table in a small soba restaurant
+      at night, slightly left of center. One round ceiling lamp from the upper left.
+      Paper menus hung unevenly on the right wall, a tea cup on the near left. Casual
+      jacket, relaxed smile. Shot on a smartphone rear camera at 2x zoom, 1.5 m away,
+      eye level, slight noise in the shadows.
+  - id: entrance-window-morning
+    place: 玄関の窓の横、朝
+    light: 右の窓から低い朝の光が斜めに当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    has_glass: true
+    background:
+      - {name: 掛けた上着, side: 左, depth: 奥, kind: ふつうの物}
+      - {name: 窓枠, side: 右, depth: 手前, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up beside a hallway window in the morning,
+      slightly left of center. Low sunlight from the window on the right falls
+      diagonally across the shirt and one cheek. A coat hanging on the left wall. White
+      shirt. Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight
+      noise in the shadows.
+  - id: riverbank-cloudy
+    place: 川沿いの土手、曇りの昼
+    light: 曇り空の平らで弱い光
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    background:
+      - {name: 遠くの橋, side: 左, depth: 奥, kind: 名所}
+      - {name: 伸びた草, side: 右, depth: 手前, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up on a grassy riverbank on an overcast day,
+      slightly right of center. Flat grey light, soft shadow only under the chin. A
+      distant bridge on the left, uneven tall grass on the near right. Dark parka. Shot
+      on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise in the
+      shadows.
+  - id: bookstore-day
+    place: 書店の棚の前、昼
+    light: 天井の蛍光灯が上から当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 本棚, side: 右, depth: 奥, kind: ふつうの物}
+      - {name: 平積みの本, side: 左, depth: 手前, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up in front of shelves in a bookstore, slightly
+      left of center. Overhead fluorescent light, slightly cool. Books of different
+      heights, some leaning, a low pile on the near left. Striped shirt, holding a book.
+      Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise
+      in the shadows.

@@ -1,0 +1,149 @@
+# 評価セットの 10 場面（仕様書 5 章・8 章）。固定して使い、比べる途中で変えない。
+# prompt は土台のモデルに渡す英語の説明文。{person} は、本人を指す語に置き換える。
+format_version: 1
+scenes:
+  - id: sky-restaurant-night
+    place: 夜景の見える高層階の店の窓際、夜
+    light: 右手前の卓上の灯りが暖色で柔らかい。窓の外は暗い
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    has_glass: true
+    background:
+      - {name: 卓上の灯り, side: 右, depth: 手前, kind: 目立つ物}
+      - {name: 空いた席, side: 左, depth: 奥, kind: ふつうの物}
+      - {name: 窓に映る天井灯, side: 左, depth: 奥, kind: 目立つ物}
+    prompt: >-
+      Candid photo of {person} from the waist up, sitting by the window of a high-floor
+      restaurant at night, slightly right of center. One small warm table lamp on the
+      near right lights the face softly from that side; the other cheek stays darker.
+      The window faintly reflects the ceiling lights and the room, with scattered city
+      lights beyond. An empty, slightly crooked chair behind on the left. Dark jacket,
+      holding a glass, faint smile. Shot on a smartphone rear camera at 2x zoom, 1.5 m
+      away, eye level, slight noise in the shadows.
+  - id: bar-counter-night
+    place: バーの店内のカウンター、夜
+    light: 左奥の棚の灯りが弱く、顔の左側だけに当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 酒瓶の棚, side: 左, depth: 奥, kind: 目立つ物}
+      - {name: 紙の敷物とグラス, side: 右, depth: 手前, kind: ふつうの物}
+    prompt: >-
+      Candid photo of {person} from the waist up at a small bar counter at night,
+      slightly left of center. Dim amber light comes only from the bottle shelf at the
+      back left; the right side of the face falls into shadow. Unevenly spaced bottles,
+      a used coaster and a half-finished glass on the counter. Black shirt, body turned
+      a little, relaxed expression. Shot on a smartphone rear camera at 2x zoom, 1.5 m
+      away, eye level, slight noise in the shadows.
+  - id: cafe-window-day
+    place: カフェの店内の窓際、昼
+    light: 左の窓から白く柔らかい光。右側は暗め
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    has_glass: true
+    background:
+      - {name: コーヒーカップ, side: 左, depth: 手前, kind: ふつうの物}
+      - {name: 壁の絵, side: 右, depth: 奥, kind: 目立つ物}
+    prompt: >-
+      Photo of {person} from the waist up at a cafe table beside a window at midday,
+      slightly right of center. Soft white daylight from the window on the left, the far
+      cheek clearly darker. A coffee cup with a drip mark, a crumpled napkin, one framed
+      picture hanging a little off level on the right wall. Knit sweater, looking at the
+      camera. Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight
+      noise in the shadows.
+  - id: hotel-lobby-night
+    place: ホテルのロビー、夜
+    light: 天井からの暖色の光が上から当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 受付の台, side: 右, depth: 奥, kind: 目立つ物}
+      - {name: 観葉植物, side: 左, depth: 奥, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up standing in a hotel lobby at night, slightly
+      left of center. Warm ceiling light from above leaves light shadows under the brow
+      and chin. A reception desk out of focus on the right, one plant at the back left,
+      a blurred guest's suitcase near the wall. Dark suit, no tie, hands out of frame.
+      Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise
+      in the shadows.
+  - id: street-evening
+    place: 街の歩道、夕方
+    light: 低い日が右から当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 店の看板, side: 左, depth: 奥, kind: 目立つ物}
+      - {name: 止めた自転車, side: 右, depth: 奥, kind: ふつうの物}
+    prompt: >-
+      Candid photo of {person} from the waist up on a city sidewalk in the late
+      afternoon, slightly left of center. Low sun from the right brightens one side of
+      the face and hair; the street behind is in shade. One shop sign on the left, a
+      parked bicycle partly cut off by the frame on the right. Coat over a t-shirt,
+      small smile. Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level,
+      slight noise in the shadows.
+  - id: park-shade-day
+    place: 公園の木陰、昼
+    light: 木陰の柔らかい光。遠くの芝生は明るい
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    background:
+      - {name: 木の幹, side: 左, depth: 奥, kind: ふつうの物}
+      - {name: ベンチ, side: 右, depth: 奥, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up in the shade of a tree in a park at midday,
+      slightly right of center. Soft, slightly green shade on the face, a sunlit lawn
+      far behind that is brighter than the subject. Irregular leaves, a trunk on the
+      left, part of a bench on the right. White shirt with natural creases. Shot on a
+      smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise in the
+      shadows.
+  - id: office-window-cloudy
+    place: オフィスの窓際、曇りの昼
+    light: 右の窓から青みのある弱い光
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    has_glass: true
+    background:
+      - {name: 積んだ書類, side: 左, depth: 奥, kind: ふつうの物}
+      - {name: 窓に映る蛍光灯, side: 右, depth: 奥, kind: 目立つ物}
+    prompt: >-
+      Photo of {person} from the waist up by an office window on a cloudy day, slightly
+      left of center. Weak bluish daylight from the window on the right mixes with the
+      office ceiling light, and one tube light is reflected in the glass. An uneven
+      stack of papers on the left. Navy jacket, neutral friendly expression. Shot on a
+      smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise in the
+      shadows.
+  - id: living-room-night
+    place: 自宅の居間、夜
+    light: 左の床置きの灯りが暖色。部屋の奥は暗い
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    background:
+      - {name: 床置きの灯り, side: 左, depth: 奥, kind: 大きな灯り}
+      - {name: 本棚, side: 右, depth: 奥, kind: ふつうの物}
+    prompt: >-
+      Photo of {person} from the waist up sitting on a sofa in a living room at night,
+      slightly right of center. One warm floor lamp at the back left; the rest of the
+      room is dim. A bookshelf with unevenly placed books on the right, a wrinkled
+      blanket on the sofa. Grey sweatshirt, relaxed face. Shot on a smartphone rear
+      camera at 2x zoom, 1.5 m away, eye level, slight noise in the shadows.
+  - id: seaside-evening
+    place: 海沿いの遊歩道、夕方
+    light: 日が沈んだ直後の青い空。顔には弱い光だけが当たる
+    framing: 腰から上、人物は中央から少し左、縦 4:5
+    background:
+      - {name: 手すり, side: 右, depth: 奥, kind: ふつうの物}
+      - {name: 遠くの灯台, side: 右, depth: 奥, kind: 名所}
+    prompt: >-
+      Photo of {person} from the waist up on a seaside promenade just after sunset,
+      slightly left of center. Flat dim blue light from the sky, no fill light on the
+      face, hair moved by the wind. A railing leading away and a small distant
+      lighthouse at the far right. Light jacket, looking slightly off camera. Shot on a
+      smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight noise in the
+      shadows.
+  - id: salon-mirror-day
+    place: 美容室の店内の鏡の前、昼
+    light: 正面の鏡の上の灯りと、右の入口からの昼の光
+    framing: 腰から上、人物は中央から少し右、縦 4:5
+    has_glass: true
+    background:
+      - {name: 棚の道具, side: 左, depth: 奥, kind: ふつうの物}
+      - {name: 鏡, side: 右, depth: 奥, kind: 目立つ物}
+    prompt: >-
+      Photo of {person} from the waist up in a hair salon during the day, slightly right
+      of center. Daylight from the entrance on the right mixes with the mirror light. A
+      mirror behind on the right shows the back of the head and part of the room at a
+      consistent angle. Tools scattered on a shelf on the left. Plain shirt, faint
+      smile. Shot on a smartphone rear camera at 2x zoom, 1.5 m away, eye level, slight
+      noise in the shadows.

@@ -1,0 +1,26 @@
+# 顔写真・鍵・重みを、誤って git に入れないための守り（仕様書 6 章、NFR-E-001・003）。
+# iPhone は大文字の拡張子で書き出すので、大文字と小文字の両方に当てる。
+.venv
+__pycache__/
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cCfF]
+*.[hH][iI][fF]
+*.[wW][eE][bB][pP]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[dD][nN][gG]
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.age
+*.key
+*.partial
+*.tar
+*.onnx
+*.pt
+*.npy
+*.safetensors
+consent.json
+memo.csv
+out/
